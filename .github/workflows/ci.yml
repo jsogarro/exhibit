@@ -17,7 +17,7 @@ env:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -31,8 +31,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Install poppler-utils
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Install system tools (Poppler, FFmpeg, unzip)
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils ffmpeg unzip
 
       - name: Install pinned gitleaks
         run: |
@@ -88,7 +88,30 @@ jobs:
         run: npm run check:openapi
 
       - name: Run integration tests
+        id: integration
         run: npm run test:integration
+
+      - name: Report failed integration test files
+        if: failure() && steps.integration.outcome == 'failure'
+        run: |
+          node <<'EOF'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const reportPath = "reports/vitest-integration.json";
+          if (!fs.existsSync(reportPath)) process.exit(0);
+          const data = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+          const root = process.cwd();
+          for (const suite of data.testResults ?? []) {
+            const failedCount = (suite.assertionResults ?? []).filter((a) => a.status === "failed").length;
+            if (suite.status !== "failed" && failedCount === 0) continue;
+            const rawName = String(suite.name ?? "").replaceAll("\\", "/");
+            const rel = path.isAbsolute(rawName) ? path.relative(root, rawName).replaceAll("\\", "/") : rawName;
+            const safeRel = rel.replace(/^.*?\/(tests\/.+)$/, "$1").replace(/^\.\//, "");
+            const safeDisplay = safeRel.startsWith("tests/") ? safeRel : path.posix.basename(safeRel);
+            const count = failedCount > 0 ? failedCount : 1;
+            console.log(`${safeDisplay}: ${count} failed`);
+          }
+          EOF
 
       - name: Replay T1 evaluation
         run: npm run eval:t1
