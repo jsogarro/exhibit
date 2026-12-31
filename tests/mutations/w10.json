@@ -1,0 +1,112 @@
+[
+  {
+    "id": "w10-post-search-audit-action",
+    "file": "http/routes/search.ts",
+    "find": "  operationId: \"searchItems\",\n  permission: \"search\",\n  scope: \"read\",\n  rateClass: \"read\",\n  readOnly: true,",
+    "replace": "  operationId: \"searchItems\",\n  permission: \"search\",\n  scope: \"read\",\n  rateClass: \"read\",\n  audit: \"search.query\",",
+    "testFile": "tests/integration/http/audit-real.spec.ts",
+    "mustFail": [
+      "AC-17: every registered mutating route, called through compose() with fake external adapters, writes exactly one ids-only audit_event on success and none on rollback or idempotent replay"
+    ]
+  },
+  {
+    "id": "w10-allow-rollback-past-retained",
+    "file": "core/application/publish-hooks/index-handoff.ts",
+    "find": "    retentionInfo.supersededRank > SUPERSEDED_RETENTION_KEEP_COUNT &&",
+    "replace": "    false &&",
+    "testFile": "tests/integration/index/crash.spec.ts",
+    "mustFail": [
+      "AC-33: rollback re-points to a superseded version, re-syncs its index docs and audits who and why; corpus_stats equals count(*) after publish, delete and rollback"
+    ]
+  },
+  {
+    "id": "w10-post-filter-workspace-vector",
+    "file": "core/adapters/search-sqlite/vector-worker.ts",
+    "find": "  const clauses = [p.quantised ? \"embedding_q MATCH vec_int8(?)\" : \"embedding MATCH ?\", \"k = ?\", \"workspace_id = ?\"]\n  const args: unknown[] = [p.quantised ? quantizeInt8(p.vector) : p.vector, p.k, p.ws]",
+    "replace": "  const clauses = [p.quantised ? \"embedding_q MATCH vec_int8(?)\" : \"embedding MATCH ?\", \"k = ?\"]\n  const args: unknown[] = [p.quantised ? quantizeInt8(p.vector) : p.vector, p.k]",
+    "testFile": "tests/integration/search/tenancy.spec.ts",
+    "mustFail": [
+      "AC-38: with 1,000 matching items in workspace B and 1 in A, A's search returns that item at rank 1 with hasMore false"
+    ]
+  },
+  {
+    "id": "w10-share-fts5-table-across-workspaces",
+    "file": "core/adapters/search-sqlite/schema.ts",
+    "find": "export function ftsTableNameForWorkspace(corpusId: string, workspaceId: string, generation: number): string {\n  const c = sanitizeIdentPart(corpusId)\n  const w = sanitizeIdentPart(workspaceId)\n  return `doc_fts_cs_${c}_${w}_g${String(generation)}`\n}",
+    "replace": "export function ftsTableNameForWorkspace(corpusId: string, _workspaceId: string, generation: number): string {\n  const c = sanitizeIdentPart(corpusId)\n  return `doc_fts_cs_${c}_shared_g${String(generation)}`\n}",
+    "testFile": "tests/integration/search/tenancy.spec.ts",
+    "mustFail": [
+      "AC-38: the keyword arm alone returns identical BM25 scores for A with and without B's content"
+    ]
+  },
+  {
+    "id": "w10-drop-cursor-hmac-check",
+    "file": "core/domain/search/cursor.ts",
+    "find": "  if (sig.length === 0 || !signer.verify(body, sig)) {",
+    "replace": "  if (false) {",
+    "testFile": "tests/integration/search/paging.spec.ts",
+    "mustFail": [
+      "AC-44: a tampered cursor is 400 invalid_cursor and limit=101 is 400"
+    ]
+  },
+  {
+    "id": "w10-skip-replenishment",
+    "file": "core/application/search/service.ts",
+    "find": "export const MAX_REPLENISH_ROUNDS = 3",
+    "replace": "export const MAX_REPLENISH_ROUNDS = 1",
+    "testFile": "tests/unit/search/hydration.spec.ts",
+    "mustFail": [
+      "AC-43: with 90 % of a page dropped, the service replenishes and returns the requested count, reporting droppedRatio"
+    ]
+  },
+  {
+    "id": "w10-dropped-ratio-before-replenishment",
+    "file": "core/application/search/service.ts",
+    "find": "  const droppedRatio =\n    hydratedRes.totalConsidered > 0\n      ? Math.round((hydratedRes.totalDropped / hydratedRes.totalConsidered) * 1e6) / 1e6\n      : 0",
+    "replace": "  const droppedRatio = hydratedRes.firstRoundDroppedRatio",
+    "testFile": "tests/unit/search/hydration.spec.ts",
+    "mustFail": [
+      "AC-43: a post-replenishment drop ratio above 0.5 sets degradedReason index_stale"
+    ]
+  },
+  {
+    "id": "w10-drop-old-generation-before-switch",
+    "file": "core/application/index/jobs.ts",
+    "find": "    const buildRes = await indexAllLive(scope, {\n      targetIndex: nextIndex,\n      signal: options.signal,\n      onAfterBatch: options.onBatchBuilt ? () => options.onBatchBuilt?.() : undefined,\n    })\n\n    // Switch active generation BEFORE dropping old generation (AC-40)\n    await deps.store.switchActiveGeneration({\n      workspaceId: scope.workspaceId,\n      indexName: DEFAULT_INDEX_NAME,\n      oldGeneration: activeGen.generation,\n      newGeneration: nextGenNo,\n    })\n    deps.indexFactory.setActiveIndex(nextIndex)\n\n    // Drop switched-out old generation\n    await activeIndex.drop({ namespace: activeIndex.info.namespace })",
+    "replace": "    // Mutant: drop old generation BEFORE building & switching\n    await activeIndex.drop({ namespace: activeIndex.info.namespace })\n    const buildRes = await indexAllLive(scope, {\n      targetIndex: nextIndex,\n      signal: options.signal,\n      onAfterBatch: options.onBatchBuilt ? () => options.onBatchBuilt?.() : undefined,\n    })\n    await deps.store.switchActiveGeneration({\n      workspaceId: scope.workspaceId,\n      indexName: DEFAULT_INDEX_NAME,\n      oldGeneration: activeGen.generation,\n      newGeneration: nextGenNo,\n    })\n    deps.indexFactory.setActiveIndex(nextIndex)",
+    "testFile": "tests/integration/index/generations.spec.ts",
+    "mustFail": [
+      "AC-40: during a rebuild queries return the active generation, after the switch the new one, and the old generation is dropped"
+    ]
+  },
+  {
+    "id": "w10-fts-insert-without-delete",
+    "file": "core/adapters/search-sqlite/index.ts",
+    "find": "    deleteFtsRowInTx(db, oldFtsTable, existing)",
+    "replace": "    void oldFtsTable",
+    "testFile": "tests/contract/search-index.contract.ts",
+    "mustFail": [
+      "AC-37: one index write updates search_doc, doc_fts and the vector table in one transaction, and a crash at any statement leaves them agreeing"
+    ]
+  },
+  {
+    "id": "w10-vector-write-outside-index-tx",
+    "file": "core/adapters/search-sqlite/index.ts",
+    "find": "  const tx = db.transaction((batch: readonly IndexDoc[]) => {\n    for (const doc of batch) {\n      upsertSingleDocInTx(doc)\n    }\n  })\n  tx(params.docs)",
+    "replace": "  for (const doc of params.docs) {\n    upsertSingleDocInTx(doc)\n  }",
+    "testFile": "tests/contract/search-index.contract.ts",
+    "mustFail": [
+      "AC-37: one index write updates search_doc, doc_fts and the vector table in one transaction, and a crash at any statement leaves them agreeing"
+    ]
+  },
+  {
+    "id": "w10-embed-cache-without-owner-row",
+    "file": "core/adapters/embed-cache/index.ts",
+    "find": "      putOwnerStmt.run(\n        input.workspaceId,\n        input.documentVersionId,\n        input.model,\n        input.dims,\n        input.inputSha256,\n      )",
+    "replace": "      void putOwnerStmt",
+    "testFile": "tests/unit/index/embed-cache.spec.ts",
+    "mustFail": [
+      "AC-36: index.vectors writes one owner row per cache row it uses, in the same embeddings.db transaction"
+    ]
+  }
+]

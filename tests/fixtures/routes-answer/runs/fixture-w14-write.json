@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "cs.eval.run/1",
+  "runId": "fixture-w14-write",
+  "gateId": "AC-139",
+  "task": "answer.write",
+  "model": "google/gemini-2.5-flash-lite",
+  "provider": "Google AI Studio",
+  "tableVersion": "0000000000000000000000000000000000000000000000000000000000000000",
+  "promptSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "schemaSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "result": "pass",
+  "metrics": {},
+  "createdAt": "2026-12-28T00:00:00Z"
+}

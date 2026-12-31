@@ -1,0 +1,73 @@
+[
+  {
+    "id": "w09d-wal-no-busy-retry",
+    "file": "core/adapters/sqlite-pragmas.ts",
+    "find": "      if (!isSqliteBusyError(err) || Date.now() >= deadline) {",
+    "replace": "      if (true) {",
+    "testFile": "tests/integration/catalog/sqlite-open-busy.spec.ts",
+    "mustFail": [
+      "createSqliteSearchIndex switches to WAL without SQLITE_BUSY when another connection holds a RESERVED lock",
+      "retries up to busyTimeoutMs and throws SQLITE_BUSY when a RESERVED lock is never released"
+    ]
+  },
+  {
+    "id": "w09d-wal-drop-open-timeout",
+    "file": "core/adapters/sqlite-pragmas.ts",
+    "find": "  const openTimeout = Math.max(0, options.openBusyTimeoutMs ?? options.busyTimeoutMs)",
+    "replace": "  const openTimeout = 0",
+    "testFile": "tests/integration/catalog/sqlite-open-busy.spec.ts",
+    "mustFail": [
+      "CatalogWriter switches to WAL under a held RESERVED lock for both worker and web roles while preserving runtime busy_timeout"
+    ]
+  },
+  {
+    "id": "w09d-search-schema-bypass-helper",
+    "file": "core/adapters/search-sqlite/schema.ts",
+    "find": "  configureSqliteConnection(db, {\n    wal: !opts.isMemory,\n    synchronous: opts.synchronous ?? \"NORMAL\",\n    trustedSchema: false,\n    busyTimeoutMs: opts.busyTimeoutMs,\n    openBusyTimeoutMs: opts.openBusyTimeoutMs,\n  })",
+    "replace": "  if (!opts.isMemory) db.pragma(\"journal_mode = WAL\")\n  db.pragma(`synchronous = ${opts.synchronous ?? \"NORMAL\"}`)\n  db.pragma(\"trusted_schema = OFF\")\n  db.pragma(`busy_timeout = ${String(opts.busyTimeoutMs)}`)",
+    "testFile": "tests/integration/catalog/sqlite-open-busy.spec.ts",
+    "mustFail": [
+      "createSqliteSearchIndex switches to WAL without SQLITE_BUSY when another connection holds a RESERVED lock"
+    ]
+  },
+  {
+    "id": "w09d-migration-conn-bypass-helper",
+    "file": "core/adapters/catalog-sqlite/writer.ts",
+    "find": "    configureSqliteConnection(db, {\n      wal: true,\n      synchronous: \"FULL\",\n      foreignKeys: true,\n      trustedSchema: false,\n      busyTimeoutMs,\n    })",
+    "replace": "    db.pragma(\"journal_mode = WAL\")\n    db.pragma(\"synchronous = FULL\")\n    db.pragma(\"foreign_keys = ON\")\n    db.pragma(\"trusted_schema = OFF\")\n    db.pragma(`busy_timeout = ${String(busyTimeoutMs)}`)",
+    "testFile": "tests/integration/catalog/sqlite-open-busy.spec.ts",
+    "mustFail": [
+      "openMigrationConnection switches to WAL without SQLITE_BUSY under a held RESERVED lock"
+    ]
+  },
+  {
+    "id": "w09d-catalog-writer-web-timeout-on-open",
+    "file": "core/adapters/catalog-sqlite/writer.ts",
+    "find": "        busyTimeoutMs: runtimeBusyTimeoutMs,\n        openBusyTimeoutMs: this.busyTimeoutMs,",
+    "replace": "        busyTimeoutMs: runtimeBusyTimeoutMs,\n        openBusyTimeoutMs: runtimeBusyTimeoutMs,",
+    "testFile": "tests/integration/catalog/sqlite-open-busy.spec.ts",
+    "mustFail": [
+      "CatalogWriter switches to WAL under a held RESERVED lock for both worker and web roles while preserving runtime busy_timeout"
+    ]
+  },
+  {
+    "id": "w09d-rebaseline-bypass-helper",
+    "file": "core/adapters/catalog-sqlite/files.ts",
+    "find": "    configureSqliteConnection(db, {\n      wal: true,\n      synchronous: \"FULL\",\n      foreignKeys: true,\n      trustedSchema: false,\n      busyTimeoutMs: 5_000,\n    })",
+    "replace": "    db.pragma(\"journal_mode = WAL\")\n    db.pragma(\"synchronous = FULL\")\n    db.pragma(\"foreign_keys = ON\")\n    db.pragma(\"busy_timeout = 5000\")",
+    "testFile": "tests/integration/catalog/sqlite-open-busy.spec.ts",
+    "mustFail": [
+      "rebaselineCatalog switches to WAL without SQLITE_BUSY under a held RESERVED lock"
+    ]
+  },
+  {
+    "id": "w09d-embed-cache-web-timeout-on-open",
+    "file": "core/adapters/embed-cache/index.ts",
+    "find": "    configureSqliteConnection(db, {\n      wal: !isMemory,\n      synchronous: \"NORMAL\",\n      trustedSchema: false,\n      busyTimeoutMs,\n    })",
+    "replace": "    configureSqliteConnection(db, {\n      wal: !isMemory,\n      synchronous: \"NORMAL\",\n      trustedSchema: false,\n      busyTimeoutMs: runtimeBusyTimeoutMs,\n    })",
+    "testFile": "tests/integration/catalog/sqlite-open-busy.spec.ts",
+    "mustFail": [
+      "createSqliteEmbedCache switches to WAL under a held RESERVED lock for worker and web roles"
+    ]
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "unit": { "symbol": "$", "scale": 1000000, "currency": "USD", "kind": "currency" },
+  "headerRows": 2,
+  "headerCols": 1,
+  "nRows": 6,
+  "nCols": 5,
+  "cells": [
+    { "id": "r2c1", "text": "10.1", "value": 10.1, "sign": "pos", "rowHeaderIds": ["r2c0"], "colHeaderIds": ["r0c1", "r1c1"], "period": "2023 Q1", "isTotal": false },
+    { "id": "r2c2", "text": "11.2", "value": 11.2, "sign": "pos", "rowHeaderIds": ["r2c0"], "colHeaderIds": ["r0c1", "r1c2"], "period": "2023 Q2", "isTotal": false },
+    { "id": "r2c3", "text": "12.3", "value": 12.3, "sign": "pos", "rowHeaderIds": ["r2c0"], "colHeaderIds": ["r0c3", "r1c3"], "period": "2024 Q1", "isTotal": false },
+    { "id": "r2c4", "text": "13.4", "value": 13.4, "sign": "pos", "rowHeaderIds": ["r2c0"], "colHeaderIds": ["r0c3", "r1c4"], "period": "2024 Q2", "isTotal": false },
+    { "id": "r3c1", "text": "(2.5)", "value": -2.5, "sign": "neg", "rowHeaderIds": ["r3c0"], "colHeaderIds": ["r0c1", "r1c1"], "period": "2023 Q1", "isTotal": false },
+    { "id": "r3c2", "text": "3.0", "value": 3, "sign": "pos", "rowHeaderIds": ["r3c0"], "colHeaderIds": ["r0c1", "r1c2"], "period": "2023 Q2", "isTotal": false },
+    { "id": "r3c3", "text": "4.1", "value": 4.1, "sign": "pos", "rowHeaderIds": ["r3c0"], "colHeaderIds": ["r0c3", "r1c3"], "period": "2024 Q1", "isTotal": false },
+    { "id": "r3c4", "text": "5.2", "value": 5.2, "sign": "pos", "rowHeaderIds": ["r3c0"], "colHeaderIds": ["r0c3", "r1c4"], "period": "2024 Q2", "isTotal": false },
+    { "id": "r4c1", "text": "0.0", "value": 0, "sign": "zero", "rowHeaderIds": ["r4c0"], "colHeaderIds": ["r0c1", "r1c1"], "period": "2023 Q1", "isTotal": false },
+    { "id": "r4c2", "text": "-1.5", "value": -1.5, "sign": "neg", "rowHeaderIds": ["r4c0"], "colHeaderIds": ["r0c1", "r1c2"], "period": "2023 Q2", "isTotal": false },
+    { "id": "r4c3", "text": "2.0", "value": 2, "sign": "pos", "rowHeaderIds": ["r4c0"], "colHeaderIds": ["r0c3", "r1c3"], "period": "2024 Q1", "isTotal": false },
+    { "id": "r5c1", "text": "7.6", "value": 7.6, "sign": "pos", "rowHeaderIds": ["r5c0"], "colHeaderIds": ["r0c1", "r1c1"], "period": "2023 Q1", "isTotal": true },
+    { "id": "r5c2", "text": "12.7", "value": 12.7, "sign": "pos", "rowHeaderIds": ["r5c0"], "colHeaderIds": ["r0c1", "r1c2"], "period": "2023 Q2", "isTotal": true },
+    { "id": "r5c3", "text": "18.4", "value": 18.4, "sign": "pos", "rowHeaderIds": ["r5c0"], "colHeaderIds": ["r0c3", "r1c3"], "period": "2024 Q1", "isTotal": true },
+    { "id": "r5c4", "text": "18.6", "value": 18.6, "sign": "pos", "rowHeaderIds": ["r5c0"], "colHeaderIds": ["r0c3", "r1c4"], "period": "2024 Q2", "isTotal": true }
+  ],
+  "placeholders": [
+    { "id": "r4c4", "text": "n.m.", "value": null, "sign": "na", "unit": null }
+  ]
+}

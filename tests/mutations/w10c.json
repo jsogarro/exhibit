@@ -1,0 +1,62 @@
+[
+  {
+    "id": "w10c-page-context-drop-vertical-slice",
+    "file": "core/domain/search/page-context.ts",
+    "find": "  const startLine = Math.floor(y0 * lines.length)",
+    "replace": "  const startLine = 0",
+    "testFile": "tests/unit/search/page-context.spec.ts",
+    "mustFail": [
+      "separates vertically stacked items on one page instead of sharing the whole page blob"
+    ]
+  },
+  {
+    "id": "w10c-page-context-drop-horizontal-slice",
+    "file": "core/domain/search/page-context.ts",
+    "find": "  const startCol = x0 === 0 ? 0 : Math.floor(x0 * maxWidth)",
+    "replace": "  const startCol = 0",
+    "testFile": "tests/unit/search/page-context.spec.ts",
+    "mustFail": [
+      "separates side-by-side two-column items without splitting tokens mid-word"
+    ]
+  },
+  {
+    "id": "w10c-page-context-drop-word-bound",
+    "file": "core/domain/search/page-context.ts",
+    "find": "  if (text.length <= maxChars) return text",
+    "replace": "  return text",
+    "testFile": "tests/unit/search/page-context.spec.ts",
+    "mustFail": [
+      "bounds output length on a word boundary and strips control characters"
+    ]
+  },
+  {
+    "id": "w10c-hydration-skip-blob-verify",
+    "file": "core/application/index/page-context.ts",
+    "find": "      { verify: true },",
+    "replace": "      { verify: false },",
+    "testFile": "tests/unit/index/page-context-hydration.spec.ts",
+    "mustFail": [
+      "caches blob reads per pageTextSha256 across sibling items and verifies blob integrity"
+    ]
+  },
+  {
+    "id": "w10c-hydration-swallow-corrupt-error",
+    "file": "core/application/index/page-context.ts",
+    "find": "    if (isMissingBlobError(err)) return null",
+    "replace": "    return null",
+    "testFile": "tests/unit/index/page-context-hydration.spec.ts",
+    "mustFail": [
+      "rethrows non-missing blob errors such as corruption instead of swallowing them"
+    ]
+  },
+  {
+    "id": "w10c-catalog-drop-page-text-sha",
+    "file": "core/adapters/search-sqlite/catalog-index-store.ts",
+    "find": "    ...(row.page_text_sha256 ? { pageTextSha256: row.page_text_sha256 } : {}),",
+    "replace": "    /* mutant: omit pageTextSha256 */",
+    "testFile": "tests/integration/index/page-context.spec.ts",
+    "mustFail": [
+      "populates distinct per-item pageContext from page.text_sha256 blobs, ranks title matches above pageContext, and survives missing blobs"
+    ]
+  }
+]

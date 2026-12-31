@@ -1,0 +1,112 @@
+[
+  {
+    "id": "w26-editable",
+    "runner": "vitest",
+    "file": "ui/lightbox/lightbox-keys.ts",
+    "find": "  if (ownsKey",
+    "replace": "  if (editable && event.key === \"j\") return \"next\"\n  if (ownsKey",
+    "testFile": "tests/unit/ui/lightbox/keys.spec.ts",
+    "mustFail": [
+      "lightbox keys: J/K/[/] move, P and R toggle views, + - 0 zoom, O, C, L, Space calls slots.collect; unhandled keys go to the tab slot; W23's routeKey and ownsKey decide who gets a key"
+    ]
+  },
+  {
+    "id": "w26-button-space",
+    "runner": "vitest",
+    "file": "ui/lightbox/lightbox-keys.ts",
+    "find": "  if (ownsKey",
+    "replace": "  if (target.tagName === \"BUTTON\" && event.key === \" \") return \"collect\"\n  if (ownsKey",
+    "testFile": "tests/unit/ui/lightbox/keys.spec.ts",
+    "mustFail": [
+      "lightbox keys: J/K/[/] move, P and R toggle views, + - 0 zoom, O, C, L, Space calls slots.collect; unhandled keys go to the tab slot; W23's routeKey and ownsKey decide who gets a key"
+    ]
+  },
+  {
+    "id": "w26-restore-card",
+    "runner": "vitest",
+    "file": "ui/lightbox/opener.ts",
+    "find": "    element.focus()",
+    "replace": "    document.querySelector<HTMLElement>('[role=\"gridcell\"]')?.focus()",
+    "testFile": "tests/unit/ui/lightbox/opener.spec.ts",
+    "mustFail": [
+      "opener: closing restores focus to the element that opened the lightbox (card, list row, tile, comment link, palette row), or to main when it is gone"
+    ]
+  },
+  {
+    "id": "w26-direct-close",
+    "runner": "vitest",
+    "file": "ui/lightbox/opener.ts",
+    "find": "origin === \"url\" ? \"replace\" : \"back\"",
+    "replace": "origin === \"url\" ? \"back\" : \"replace\"",
+    "testFile": "tests/unit/ui/lightbox/opener.spec.ts",
+    "mustFail": [
+      "opener: closing restores focus to the element that opened the lightbox (card, list row, tile, comment link, palette row), or to main when it is gone"
+    ]
+  },
+  {
+    "id": "w26-raw-data",
+    "runner": "vitest",
+    "file": "ui/plotly/Redraw.tsx",
+    "find": "root, figure.data,",
+    "replace": "root, [{ observations: [] }],",
+    "testFile": "tests/unit/ui/plotly/figure.spec.ts",
+    "mustFail": [
+      "plotly: newPlot receives exactly the /plotly figure plus theme and config, interpolated points are hollow, and the config has displayModeBar false"
+    ]
+  },
+  {
+    "id": "w26-filled-markers",
+    "runner": "vitest",
+    "file": "ui/plotly/Redraw.tsx",
+    "find": "root, figure.data,",
+    "replace": "root, figure.data.map(trace => ({ ...trace, marker: { symbol: \"circle\" } })),",
+    "testFile": "tests/unit/ui/plotly/figure.spec.ts",
+    "mustFail": [
+      "plotly: newPlot receives exactly the /plotly figure plus theme and config, interpolated points are hollow, and the config has displayModeBar false"
+    ]
+  },
+  {
+    "id": "w26-self-match",
+    "runner": "vitest",
+    "file": "ui/lightbox/MoreLikeThis.tsx",
+    "find": "hits.filter(hit => hit.itemId !== open)",
+    "replace": "hits",
+    "testFile": "tests/unit/ui/lightbox/more-like-this.spec.ts",
+    "mustFail": [
+      "more like this: the similarTo request excludes the open item and asks for 6"
+    ]
+  },
+  {
+    "id": "w26-late-clipboard",
+    "runner": "vitest",
+    "file": "ui/lightbox/copy.ts",
+    "find": "  const entry = new ClipboardItem({ \"image/png\": png, \"text/plain\": plain, \"text/html\": html })\n  return write([entry])",
+    "replace": "  return png.then(() => write([new ClipboardItem({ \"image/png\": png, \"text/plain\": plain, \"text/html\": html })]))",
+    "testFile": "tests/unit/ui/lightbox/copy.spec.ts",
+    "mustFail": [
+      "copy: ClipboardItem is constructed synchronously with promised PNG, plain text and escaped HTML"
+    ]
+  },
+  {
+    "id": "w26-next-push",
+    "runner": "playwright",
+    "file": "ui/lightbox/navigation.ts",
+    "find": "  replaceLightbox({ item, ed: undefined, version: undefined, tab: undefined })",
+    "replace": "  window.history.pushState({ lightboxOpenedBy: \"app\" }, \"\", lightboxHref({ item, ed: undefined, tab: undefined }))\n  window.dispatchEvent(new Event(\"exhibit-results-url\"))",
+    "testFile": "tests/ui/browser/lightbox/open.spec.ts",
+    "mustFail": [
+      "UI-21: Enter opens and pushes item; Back closes; a direct URL opens over its results; Esc returns focus to the card; dialog is modal and traps Tab; J/K replace item and Back still closes"
+    ]
+  },
+  {
+    "id": "w26-embedded-pdf",
+    "runner": "playwright",
+    "file": "ui/lightbox/ActionBar.tsx",
+    "find": "    <CopyImageButton item={item} />",
+    "replace": "    <iframe title=\"PDF page\" src={pdfHref(item)} />\n    <CopyImageButton item={item} />",
+    "testFile": "tests/ui/browser/lightbox/pdf.spec.ts",
+    "mustFail": [
+      "UI-28: Open PDF and O open a new top-level tab at the versioned pdf#page=N; no app page contains iframe, embed or object"
+    ]
+  }
+]

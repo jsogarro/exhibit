@@ -1,0 +1,25 @@
+{
+  "get_item": [
+    "title",
+    "summary"
+  ],
+  "get_item_source": [
+    "documentTitle",
+    "locator"
+  ],
+  "list_documents": [
+    "data[].title",
+    "data[].locator"
+  ],
+  "search_items": [
+    "data[].documentTitle",
+    "data[].title",
+    "data[].caption",
+    "data[].summary",
+    "groups[].documentTitle",
+    "groups[].hits[].documentTitle",
+    "groups[].hits[].title",
+    "groups[].hits[].caption",
+    "groups[].hits[].summary"
+  ]
+}

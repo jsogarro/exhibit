@@ -1,0 +1,72 @@
+[
+  {
+    "id": "w12-paren-positive",
+    "file": "core/domain/extraction/numbers.ts",
+    "find": "  if (paren) {\n    negative = true",
+    "replace": "  if (paren) {\n    negative = false",
+    "testFile": "tests/unit/extraction/numbers.spec.ts",
+    "mustFail": [
+      "AC-61: the number parser handles ≥ 40 table-driven cases and (100) never equals +100"
+    ]
+  },
+  {
+    "id": "w12-textlayer-whole-page",
+    "file": "core/domain/extraction/textlayer-check.ts",
+    "find": "const runs = lineRuns(wordsInBox(words, bbox))",
+    "replace": "const runs = lineRuns(words)",
+    "testFile": "tests/unit/extraction/textlayer-check.spec.ts",
+    "mustFail": [
+      "AC-61: the text-layer check searches only inside the item's bbox"
+    ]
+  },
+  {
+    "id": "w12-second-helper-call",
+    "file": "core/domain/extraction/charts/path-i.ts",
+    "find": "raw.calls.length !== 1",
+    "replace": "raw.calls.length < 1",
+    "testFile": "tests/unit/extraction/path-i.spec.ts",
+    "mustFail": [
+      "AC-74: a model output with Plotly JSON, an unknown helper or more than one call is rejected and retried once, then the item keeps its crop with redraw null and reason invalid_tool_input"
+    ]
+  },
+  {
+    "id": "w12-self-reported-confidence",
+    "file": "core/domain/extraction/charts/confidence.ts",
+    "find": "  const second = SecondReadSchema.safeParse(rawSecondRead)",
+    "replace": "  const said = (rawSecondRead as { confidence?: ExtractionConfidence } | null)?.confidence\n  if (said) return said\n  const second = SecondReadSchema.safeParse(rawSecondRead)",
+    "testFile": "tests/unit/extraction/confidence.spec.ts",
+    "mustFail": [
+      "extraction: confidence is computed by code from the second read's shape, series count and range checks, never self-reported"
+    ]
+  },
+  {
+    "id": "w12-error-abs-from-row",
+    "file": "core/compose.ts",
+    "find": "errorBounds: (ruleId) => ruleTable.rules.find((r) => r.id === ruleId)?.errorAbsByShape,",
+    "replace": "errorBounds: (ruleId) => (ruleTable.rules.find((r) => r.id === ruleId) as { errorAbs?: Record<string, { errorAbs: number; calibCount: number }> } | undefined)?.errorAbs,",
+    "testFile": "tests/integration/stage2/dispatch.spec.ts",
+    "mustFail": [
+      "AC-97: production stage 2 dispatches each shape to the method and model selection.json names"
+    ]
+  },
+  {
+    "id": "w12-error-abs-on-selection-record",
+    "file": "eval/charts/method-choice.ts",
+    "find": "return { evaluations, record: chooseMethods(evaluations, { costCeilingUsd: o.costCeilingUsd }), summary }",
+    "replace": "return { evaluations, record: { ...chooseMethods(evaluations, { costCeilingUsd: o.costCeilingUsd }), errorAbsByShape }, summary: { ...summary, errorAbsByShape: {} } }",
+    "testFile": "tests/unit/eval-charts/harness-full.spec.ts",
+    "mustFail": [
+      "AC-97: each shape's error_abs is written to the run summary that the row's gate.run names, never to the rule row"
+    ]
+  },
+  {
+    "id": "w12-ignore-cost-ceiling",
+    "file": "eval/charts/method-choice.ts",
+    "find": "const winner = ranked.find((r) => costPerChart(r.e) <= opts.costCeilingUsd)",
+    "replace": "const winner = ranked.find(() => true)",
+    "testFile": "tests/unit/eval-charts/method-choice.spec.ts",
+    "mustFail": [
+      "AC-97: the per-shape method is re-selected over M1-M5 and Path I on the dev and calib partitions, and the record names the winner; the test partition is refused"
+    ]
+  }
+]

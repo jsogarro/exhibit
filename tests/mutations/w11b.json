@@ -1,0 +1,42 @@
+[
+  {
+    "id": "w11b-groups-skip-newest-first-sort",
+    "file": "core/application/search/service.ts",
+    "find": ".toSorted((a, b) => compareEditionPeriodDesc(a.group.editionPeriod, b.group.editionPeriod) || a.rank - b.rank)",
+    "replace": ".toSorted((a, b) => a.rank - b.rank)",
+    "testFile": "tests/unit/search/groups.spec.ts",
+    "mustFail": [
+      "AC-44: buildDocumentGroups attaches catalog metadata and sorts newest editionPeriod first with undated groups last and rank tie-break"
+    ]
+  },
+  {
+    "id": "w11b-facets-drop-publishers",
+    "file": "core/adapters/search-sqlite/catalog-search-store.ts",
+    "find": "publishers: pubRows.map((p) => ({ id: p.id, name: p.name, count: p.n })),",
+    "replace": "publishers: [],",
+    "testFile": "tests/integration/search/routes.spec.ts",
+    "mustFail": [
+      "AC-44: GET/POST /v1/search and GET /v1/items return catalog metadata on hits, newest-first groups, and publisher/series/edition/document-title facets across the whole filter"
+    ]
+  },
+  {
+    "id": "w11b-itemcount-includes-non-live",
+    "file": "core/application/deletion/documents.ts",
+    "find": "            and iv.document_version_id = d.published_version_id\n            and iv.status = 'live') as item_count",
+    "replace": "            and iv.document_version_id = d.published_version_id) as item_count",
+    "testFile": "tests/integration/documents/documents.spec.ts",
+    "mustFail": [
+      "api: GET /v1/library, GET /v1/documents and GET/PATCH /v1/documents/{id} return publisher/series/edition metadata and live itemCount with null-safe fallbacks"
+    ]
+  },
+  {
+    "id": "w11b-item-resolve-inner-join-edition",
+    "file": "core/compose.ts",
+    "find": "  left join edition e on e.workspace_id = d.workspace_id and e.id = d.edition_id\n  left join page p on p.workspace_id = iv.workspace_id and p.document_version_id = iv.document_version_id and p.page_no = iv.page_no`",
+    "replace": "  join edition e on e.workspace_id = d.workspace_id and e.id = d.edition_id\n  left join page p on p.workspace_id = iv.workspace_id and p.document_version_id = iv.document_version_id and p.page_no = iv.page_no`",
+    "testFile": "tests/integration/documents/documents.spec.ts",
+    "mustFail": [
+      "api: GET /v1/items/{id} returns documentTitle and catalog metadata with null-safe fallbacks"
+    ]
+  }
+]

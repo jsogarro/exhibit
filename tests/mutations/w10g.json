@@ -1,0 +1,74 @@
+[
+  {
+    "id": "w10g-embed-batch-revert-batch-total",
+    "file": "core/application/index/embed-batch.ts",
+    "find": "      routeReq,",
+    "replace": "      { workspaceId: scope.workspaceId, task: \"embed.text\", inputs: { approxInputTokens: misses.length * 128 }, constraints: { privacy: deps.privacyLevel, maxCostUsd: 1 }, jobId: null },",
+    "testFile": "tests/unit/index/embed-batch-route.spec.ts",
+    "mustFail": [
+      "routes and embeds a document with >= 64 items under the shipped route table and default batch size"
+    ]
+  },
+  {
+    "id": "w10g-embed-text-use-batch-sum",
+    "file": "core/application/ai/embed-text.ts",
+    "find": "    params.texts.length === 0 ? 1 : Math.max(...params.texts.map(estimateInputTokens))",
+    "replace": "    params.texts.length === 0 ? 1 : params.texts.reduce((sum, text) => sum + estimateInputTokens(text), 0)",
+    "testFile": "tests/unit/index/embed-batch-route.spec.ts",
+    "mustFail": [
+      "routes embedBatchTexts using the largest single input token estimate, not batch total"
+    ]
+  },
+  {
+    "id": "w10g-embed-text-skip-truncate-oversized",
+    "file": "core/application/ai/embed-text.ts",
+    "find": "    const truncated = params.texts.map((text) => truncateToTokenLimit(text, limit))",
+    "replace": "    const truncated = params.texts",
+    "testFile": "tests/unit/index/embed-batch-route.spec.ts",
+    "mustFail": [
+      "truncates an oversized batch input to the routed row limit while keeping normal items intact",
+      "truncates an oversized query in embedQueryVector to the row limit and preserves policy errors"
+    ]
+  },
+  {
+    "id": "w10g-embed-text-truncate-noop",
+    "file": "core/application/ai/embed-text.ts",
+    "find": "  if (text.length <= maxChars) return text",
+    "replace": "  if (text.length <= maxChars || true) return text",
+    "testFile": "tests/unit/index/embed-batch-route.spec.ts",
+    "mustFail": [
+      "truncates an oversized batch input to the routed row limit while keeping normal items intact"
+    ]
+  },
+  {
+    "id": "w10g-arms-skip-prepare-embed-route",
+    "file": "core/application/search/arms.ts",
+    "find": "    { kind: \"embeddings\", input: [embedText], ...(decision.params.dimensions === undefined ? {} : { dimensions: dims }) },",
+    "replace": "    { kind: \"embeddings\", input: [text], ...(decision.params.dimensions === undefined ? {} : { dimensions: dims }) },",
+    "testFile": "tests/unit/index/embed-batch-route.spec.ts",
+    "mustFail": [
+      "truncates an oversized query in embedQueryVector to the row limit and preserves policy errors"
+    ]
+  },
+  {
+    "id": "w10g-route-drop-max-input-tokens",
+    "file": "core/domain/ai/route.ts",
+    "find": "    ...(maxInputTokens === undefined ? {} : { maxInputTokens }),",
+    "replace": "    ...(maxInputTokens === undefined ? {} : {}),",
+    "testFile": "tests/unit/index/embed-batch-route.spec.ts",
+    "mustFail": [
+      "preserves route table tokensBelow semantics and exposes maxInputTokens on RouteDecision",
+      "truncates an oversized batch input to the routed row limit while keeping normal items intact"
+    ]
+  },
+  {
+    "id": "w10g-route-ignore-tokens-below-in-max",
+    "file": "core/domain/ai/route.ts",
+    "find": "  const whenMax = row.when.tokensBelow === undefined ? undefined : row.when.tokensBelow - 1",
+    "replace": "  const whenMax = row.when.tokensBelow",
+    "testFile": "tests/unit/index/embed-batch-route.spec.ts",
+    "mustFail": [
+      "truncates an oversized batch input to the routed row limit while keeping normal items intact"
+    ]
+  }
+]

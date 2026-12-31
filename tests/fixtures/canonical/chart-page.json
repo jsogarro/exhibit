@@ -1,0 +1,177 @@
+{
+  "schema": "cs.extraction.page/1",
+  "schemaVersion": 1,
+  "workspaceId": "ws_01J00000000000000000000001",
+  "documentId": "doc_01J00000000000000000000001",
+  "documentVersionId": "dv_01J00000000000000000000001",
+  "pageNo": 2,
+  "widthPt": 612,
+  "heightPt": 792,
+  "rotation": 0,
+  "hasText": true,
+  "textSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+  "imageSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+  "renderSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+  "status": "ok",
+  "failureReason": null,
+  "itemsDropped": 0,
+  "extractorFingerprint": "fp_v1_test_0001",
+  "routePolicyVersion": "routes-2026-12-24.1",
+  "warnings": [],
+  "items": [
+    {
+      "itemId": "itm_01J00000000000000000000002",
+      "itemVersionId": "itv_01J00000000000000000000002",
+      "pageNo": 2,
+      "ordinal": 0,
+      "kind": "chart",
+      "bbox": { "x": 0.1, "y": 0.15, "w": 0.8, "h": 0.45 },
+      "title": "Policy Rate Trajectory",
+      "titlePrinted": true,
+      "caption": "Figure 1. Central bank policy rate (%).",
+      "figureLabel": "Figure 1",
+      "parentFigureTitle": null,
+      "panelLabel": null,
+      "sourceLine": "Source: Central Bank.",
+      "footnotes": [],
+      "summary": "Policy rate rose from 2.5% in 2023 to 4.25% in 2024 and eased to 3.75% in 2025.",
+      "searchText": "Policy Rate Trajectory Figure 1 Central bank policy rate percent 2023 2024 2025",
+      "cropSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+      "cropIsPageFallback": false,
+      "extractionMethod": "vlm",
+      "extractionStatus": "complete",
+      "confidence": "medium",
+      "provenanceBadge": "mixed",
+      "injectionSuspect": false,
+      "warnings": [],
+      "chart": {
+        "chartType": "line",
+        "panelCount": 1,
+        "stacking": "none",
+        "xKind": "time",
+        "extractionMethod": "vlm",
+        "precisionNote": "Values for 2024 interpolated from chart geometry.",
+        "axes": [
+          {
+            "id": "x0",
+            "role": "x",
+            "panel": 0,
+            "scale": "time",
+            "label": "Year",
+            "unit": null,
+            "min": null,
+            "max": null,
+            "ticks": [
+              { "text": "2023", "value": 2023, "bbox": { "x": 0.2, "y": 0.56, "w": 0.08, "h": 0.03 } },
+              { "text": "2024", "value": 2024, "bbox": { "x": 0.45, "y": 0.56, "w": 0.08, "h": 0.03 } },
+              { "text": "2025", "value": 2025, "bbox": { "x": 0.7, "y": 0.56, "w": 0.08, "h": 0.03 } }
+            ]
+          },
+          {
+            "id": "y_left",
+            "role": "y_left",
+            "panel": 0,
+            "scale": "linear",
+            "label": "Policy Rate",
+            "unit": { "symbol": "%", "scale": 1, "kind": "percent" },
+            "min": 0,
+            "max": 6,
+            "ticks": [
+              { "text": "0", "value": 0, "bbox": { "x": 0.11, "y": 0.52, "w": 0.04, "h": 0.03 } },
+              { "text": "3", "value": 3, "bbox": { "x": 0.11, "y": 0.36, "w": 0.04, "h": 0.03 } },
+              { "text": "6", "value": 6, "bbox": { "x": 0.11, "y": 0.20, "w": 0.04, "h": 0.03 } }
+            ]
+          }
+        ],
+        "series": [
+          {
+            "id": "ser_01J00000000000000000000001",
+            "ordinal": 0,
+            "name": "Policy Rate",
+            "legendLabel": "Policy Rate (%)",
+            "legendBbox": { "x": 0.65, "y": 0.16, "w": 0.2, "h": 0.04 },
+            "axisId": "y_left",
+            "panel": 0,
+            "mark": "line",
+            "stackGroup": null,
+            "unit": { "symbol": "%", "scale": 1, "kind": "percent" },
+            "observations": [
+              {
+                "id": "itv_01J00000000000000000000002.ser0.0",
+                "x": {
+                  "kind": "time",
+                  "value": "2023-12-31",
+                  "label": "2023",
+                  "period": { "start": "2023-01-01", "end": "2023-12-31", "granularity": "year", "label": "2023" }
+                },
+                "y": 2.5,
+                "yText": "2.5%",
+                "status": "labelled",
+                "error_abs": null,
+                "error_basis": null,
+                "textLayer": "match",
+                "axisId": "y_left",
+                "bbox": { "x": 0.22, "y": 0.38, "w": 0.04, "h": 0.04 },
+                "prov": {
+                  "method": "vlm",
+                  "callId": "ldg_01J00000000000000000000001",
+                  "ruleId": "extract.chart.series.default",
+                  "modelActual": "openrouter/test-vision-v1",
+                  "promptSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              },
+              {
+                "id": "itv_01J00000000000000000000002.ser0.1",
+                "x": {
+                  "kind": "time",
+                  "value": "2024-12-31",
+                  "label": "2024",
+                  "period": { "start": "2024-01-01", "end": "2024-12-31", "granularity": "year", "label": "2024" }
+                },
+                "y": 4.25,
+                "yText": null,
+                "status": "interpolated",
+                "error_abs": 0.15,
+                "error_basis": "model_estimate",
+                "textLayer": "no_text_layer",
+                "axisId": "y_left",
+                "bbox": { "x": 0.47, "y": 0.28, "w": 0.04, "h": 0.04 },
+                "prov": {
+                  "method": "vlm",
+                  "callId": "ldg_01J00000000000000000000001",
+                  "ruleId": "extract.chart.series.default",
+                  "modelActual": "openrouter/test-vision-v1",
+                  "promptSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              },
+              {
+                "id": "itv_01J00000000000000000000002.ser0.2",
+                "x": {
+                  "kind": "time",
+                  "value": "2025-12-31",
+                  "label": "2025",
+                  "period": { "start": "2025-01-01", "end": "2025-12-31", "granularity": "year", "label": "2025" }
+                },
+                "y": 3.75,
+                "yText": "3.75%",
+                "status": "labelled",
+                "error_abs": null,
+                "error_basis": null,
+                "textLayer": "match",
+                "axisId": "y_left",
+                "bbox": { "x": 0.72, "y": 0.31, "w": 0.04, "h": 0.04 },
+                "prov": {
+                  "method": "vlm",
+                  "callId": "ldg_01J00000000000000000000001",
+                  "ruleId": "extract.chart.series.default",
+                  "modelActual": "openrouter/test-vision-v1",
+                  "promptSha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

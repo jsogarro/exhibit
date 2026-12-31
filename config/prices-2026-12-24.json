@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-24",
+  "models": {
+    "google/gemini-2.5-flash-lite": { "inputPerMTokUsd": 0.1, "outputPerMTokUsd": 0.4 },
+    "google/gemini-2.5-flash": { "inputPerMTokUsd": 0.3, "outputPerMTokUsd": 2.5 },
+    "anthropic/claude-sonnet-4": { "inputPerMTokUsd": 3.0, "outputPerMTokUsd": 15.0 },
+    "openai/gpt-4.1-mini": { "inputPerMTokUsd": 0.4, "outputPerMTokUsd": 1.6 },
+    "openai/text-embedding-3-small": { "inputPerMTokUsd": 0.02, "outputPerMTokUsd": 0 },
+    "cohere/rerank-v3.5": { "inputPerMTokUsd": 0, "outputPerMTokUsd": 0, "perCallUsd": 0.002 },
+    "openai/whisper-1": { "inputPerMTokUsd": 0, "outputPerMTokUsd": 0, "perSecondUsd": 0.0001 },
+    "google/gemini-2.5-flash-tts": { "inputPerMTokUsd": 0.5, "outputPerMTokUsd": 10.0, "perCallUsd": 0.005 },
+    "local/llama-3.2-vision": { "inputPerMTokUsd": 0, "outputPerMTokUsd": 0 },
+    "local/nomic-embed-text": { "inputPerMTokUsd": 0, "outputPerMTokUsd": 0 }
+  }
+}

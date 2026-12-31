@@ -1,0 +1,103 @@
+[
+  {
+    "id": "w06-sort-rows-before-match",
+    "file": "core/domain/ai/route.ts",
+    "find": "  const taskRows = table.rules.filter((r) => r.task === req.task)",
+    "replace": "  const taskRows = table.rules.filter((r) => r.task === req.task).toSorted((a, b) => a.id.localeCompare(b.id))",
+    "testFile": "tests/unit/ai/route.spec.ts",
+    "mustFail": [
+      "AC-59: the first matching row wins and swapping rows changes the result"
+    ]
+  },
+  {
+    "id": "w06-keep-gate-in-jcs-hash",
+    "file": "core/domain/ai/jcs.ts",
+    "find": "const HARNESS_ONLY_ROW_KEYS = new Set([\"candidate\", \"measure\", \"gate\"])",
+    "replace": "const HARNESS_ONLY_ROW_KEYS = new Set([\"candidate\", \"measure\"])",
+    "testFile": "tests/unit/ai/jcs.spec.ts",
+    "mustFail": [
+      "AC-138: [r7#15] two tables differing only in key order or number spelling share a tableVersion; the run summary field is tableVersion"
+    ]
+  },
+  {
+    "id": "w06-sort-jcs-by-codepoint",
+    "file": "core/domain/ai/jcs.ts",
+    "find": "    const diff = a.charCodeAt(i) - b.charCodeAt(i)",
+    "replace": "    const diff = (a.codePointAt(i) ?? 0) - (b.codePointAt(i) ?? 0)",
+    "testFile": "tests/unit/ai/jcs.spec.ts",
+    "mustFail": [
+      "AC-138: [r7#15] two tables differing only in key order or number spelling share a tableVersion; the run summary field is tableVersion"
+    ]
+  },
+  {
+    "id": "w06-skip-privacy-on-fallbacks",
+    "file": "core/domain/ai/route.ts",
+    "find": "    if (!modelMatchesPrivacy(fbModel, req.constraints.privacy)) {\n      return false\n    }",
+    "replace": "    if (false && !modelMatchesPrivacy(fbModel, req.constraints.privacy)) {\n      return false\n    }",
+    "testFile": "tests/unit/ai/privacy.spec.ts",
+    "mustFail": [
+      "AC-60: with zdr no returned model or fallback lacks ZDR; with local_only every model resolves to the local base URL; no eligible row fails policy before any network call"
+    ]
+  },
+  {
+    "id": "w06-drop-data-collection-on-fallback",
+    "file": "core/adapters/gateway-openrouter/wire.ts",
+    "find": "    data_collection: flags.data_collection,",
+    "replace": "    ...(req.hopIndex === 0 ? { data_collection: flags.data_collection } : {}),",
+    "testFile": "tests/integration/gateway/privacy-wire.spec.ts",
+    "mustFail": [
+      "AC-60: the raw request at the stub carries exactly the privacy flags of the level, on every fallback hop, with CS_MODEL_BASE_URL overridden too"
+    ]
+  },
+  {
+    "id": "w06-ledger-only-on-success",
+    "file": "core/application/ai/gateway.ts",
+    "find": "  await ctx.deps.meter.recordHop(ctx.options.reservation, errorRec)",
+    "replace": "  if (false) await ctx.deps.meter.recordHop(ctx.options.reservation, errorRec)",
+    "testFile": "tests/unit/ai/ledger.spec.ts",
+    "mustFail": [
+      "AC-57: every gateway call, each fallback hop and failures included, writes exactly one usage_ledger row with no request or response body"
+    ]
+  },
+  {
+    "id": "w06-route-ignore-max-cost",
+    "file": "core/domain/ai/route.ts",
+    "find": "    if (row.costCeilingUsd > maxCostUsd) {\n      continue\n    }",
+    "replace": "    if (row.costCeilingUsd > 1_000_000) {\n      continue\n    }",
+    "testFile": "tests/unit/ai/route.spec.ts",
+    "mustFail": [
+      "AC-59: the first matching row wins and swapping rows changes the result",
+      "AC-59: a request with no eligible row fails policy; an optional capability with no row fails before any call"
+    ]
+  },
+  {
+    "id": "w06-retry-settimeout-instead-of-clock",
+    "file": "core/adapters/gateway-openrouter/retry.ts",
+    "find": "  if (options.clock?.sleep) {\n    await options.clock.sleep(ms, options.signal)\n    return\n  }",
+    "replace": "  if (options.clock?.sleep) {\n    await new Promise<void>((resolve) => setTimeout(resolve, Math.min(ms, 10)))\n    return\n  }",
+    "testFile": "tests/unit/ai/retry.spec.ts",
+    "mustFail": [
+      "gateway: an OpenRouter 429 with a Retry-After header waits that long"
+    ]
+  },
+  {
+    "id": "w06-r7-10a-skip-row-version-check",
+    "file": "core/adapters/gateway-recorded/index.ts",
+    "find": "        if (fallbackMatch.rowVersion !== req.rowVersion) {\n          return Promise.reject(\n            new StaleRecordingError(req.ruleId, req.rowVersion, fallbackMatch.rowVersion),\n          )\n        }",
+    "replace": "        if (false && fallbackMatch.rowVersion !== req.rowVersion) {\n          return Promise.reject(\n            new StaleRecordingError(req.ruleId, req.rowVersion, fallbackMatch.rowVersion),\n          )\n        }",
+    "testFile": "tests/unit/ai/recorded.spec.ts",
+    "mustFail": [
+      "AC-72: [r7#10a] a recording whose replayed row's rowVersion is stale fails, and an edit to another row does not"
+    ]
+  },
+  {
+    "id": "w06-r7-1d-unwrap-gateway-txn-guard",
+    "file": "core/compose.ts",
+    "find": "  const gateway = txnGuard(rawGateway, { name: \"Gateway\", exempt: [\"route\"] })",
+    "replace": "  const gateway = rawGateway",
+    "testFile": "tests/unit/dataroot/txn-guard.spec.ts",
+    "mustFail": [
+      "AC-16: [r7#1d] a gateway call inside an open catalog transaction throws"
+    ]
+  }
+]

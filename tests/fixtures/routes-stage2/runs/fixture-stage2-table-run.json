@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "cs.eval.run/1",
+  "runId": "fixture-stage2-table-run",
+  "gateId": "P2b",
+  "task": "extract.table.cells",
+  "model": "google/gemini-2.5-flash-lite",
+  "provider": "Google AI Studio",
+  "tableVersion": "0000000000000000000000000000000000000000000000000000000000000000",
+  "promptSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "schemaSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "result": "pass",
+  "metrics": { "cellAccuracy": 0.97 },
+  "createdAt": "2026-12-28T00:00:00.000Z"
+}

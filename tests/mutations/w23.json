@@ -1,0 +1,90 @@
+[
+  {
+    "id": "w23-old-muted-token",
+    "runner": "vitest",
+    "file": "ui/tokens.css",
+    "find": "  --muted: #6E6A62;",
+    "replace": "  --muted: #77736A;",
+    "testFile": "tests/unit/ui/tokens/contrast.spec.ts",
+    "mustFail": [
+      "UI-2: every §11.1 token pair meets its contrast floor in light and dark"
+    ]
+  },
+  {
+    "id": "w23-sse-split-crlf",
+    "runner": "vitest",
+    "file": "ui/api/sse.ts",
+    "find": "    return { nextIndex: index + 1, pendingCr: true }",
+    "replace": "    return { nextIndex: index + 1, pendingCr: false }",
+    "testFile": "tests/unit/ui/api/sse.spec.ts",
+    "mustFail": [
+      "sse: chunks split mid-line and mid-UTF-8, CRLF, multi-line data, comments, id and retry fields, a last event with no blank line, and a non-200 with Retry-After parse as the spec says"
+    ]
+  },
+  {
+    "id": "w23-slash-inside-input",
+    "runner": "vitest",
+    "file": "ui/keyboard/shortcuts.ts",
+    "find": "  if (!input.enabled || input.inTextField) {",
+    "replace": "  if (!input.enabled) {",
+    "testFile": "tests/unit/ui/keyboard/shortcuts.spec.ts",
+    "mustFail": [
+      "shortcuts: global keys do nothing when disabled or when a text field has focus; G then L within 1 s navigates"
+    ]
+  },
+  {
+    "id": "w23-budget-exhausted-generic",
+    "runner": "vitest",
+    "file": "ui/problems/copy.ts",
+    "find": "  budget_exhausted: {\n    message: \"A spending limit stopped this. Limits are in Settings → Usage.\",\n    actionLabel: \"Open settings\",\n    actionHref: \"/settings/usage\",\n    tone: \"error\",\n  },",
+    "replace": "  budget_exhausted: GENERIC_INTERNAL,",
+    "testFile": "tests/unit/ui/problems/copy.spec.ts",
+    "mustFail": [
+      "ProblemMessage: every §8 E-table code maps to its copy and action; unknown codes map to internal"
+    ]
+  },
+  {
+    "id": "w23-query-box-ask-new-url",
+    "runner": "vitest",
+    "file": "ui/search/QueryBox.tsx",
+    "find": "        if (askSlot) {\n          askSlot.submit(trimmed)\n        }",
+    "replace": "        if (askSlot) {\n          askSlot.submit(trimmed)\n          navigateTo(`/?q=${encodeURIComponent(trimmed)}&ask=new`)\n        }",
+    "testFile": "tests/unit/ui/search/query-box.spec.ts",
+    "mustFail": [
+      "QueryBox: Enter routes a search to /?q=, a question calls slots.askSubmit(q) and never puts ask=new in the URL; ArrowDown opens the listbox, ArrowUp/Down move aria-activedescendant; ArrowDown with the listbox closed after Enter, or from the last suggestion, calls slots.resultsFocus; Esc closes suggestions then clears then blurs; Tab is never intercepted; Enter does nothing while askSubmit.pending is set"
+    ]
+  },
+  {
+    "id": "w23-axe-drop-best-practice",
+    "runner": "vitest",
+    "file": "tests/ui/harness/axe.ts",
+    "find": "  \"best-practice\",\n] as const",
+    "replace": "] as const",
+    "testFile": "tests/unit/ui/harness/axe-tags.spec.ts",
+    "mustFail": [
+      "harness: the axe tag list equals wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa and best-practice"
+    ]
+  },
+  {
+    "id": "w23-shell-before-require-page",
+    "runner": "playwright",
+    "file": "app/(gallery)/layout.tsx",
+    "find": "  const principal = await requirePage()",
+    "replace": "  const principal = { user: { id: \"usr_mut\", displayName: \"Mut\" }, workspace: { id: \"ws_mut\", slug: \"default\", name: \"Default\" }, role: \"owner\", via: \"local\" as const, capabilities: { speech: { stt: false, tts: false } } }",
+    "testFile": "tests/ui/browser/shell/x1.spec.ts",
+    "mustFail": [
+      "UI-1: without the cookie every route renders X1 and leaks no catalog text"
+    ]
+  },
+  {
+    "id": "w23-drop-prefers-color-scheme",
+    "runner": "playwright",
+    "file": "ui/tokens.css",
+    "find": "@media (prefers-color-scheme: dark) {\n  :root:not(.light) {",
+    "replace": "@media (prefers-color-scheme: no-preference) {\n  :root:not(.light) {",
+    "testFile": "tests/ui/browser/shell/shell.spec.ts",
+    "mustFail": [
+      "shell: skip link is first in tab order and reads \"Skip to content\" with main as target on a shell-only fixture page; the theme cookie gives the right class on the first paint with no flash; with no cookie (System) and colorScheme: dark the first paint is dark with no flash; landmarks exist, / focuses the box, ? opens the sheet, Esc restores focus; expectCleanState on the sheet and X1"
+    ]
+  }
+]

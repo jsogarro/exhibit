@@ -1,0 +1,377 @@
+{
+  "schemaVersion": "cs.routes/1",
+  "date": "2026-12-26",
+  "catalogFile": "catalog-2026-12-26.json",
+  "pricesFile": "prices-2026-12-26.json",
+  "candidate": true,
+  "rules": [
+    {
+      "id": "extract-page-detect-local",
+      "task": "extract.page.detect",
+      "when": {
+        "capabilities": [
+          "vision",
+          "json_schema"
+        ],
+        "privacyAtLeast": "local_only",
+        "maxImages": 2
+      },
+      "model": "local/llama-3.2-vision",
+      "fallbacks": [],
+      "provider": {
+        "order": [
+          "local"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true,
+        "local": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 4096
+      },
+      "costCeilingUsd": 0,
+      "validated": false
+    },
+    {
+      "id": "extract-page-detect-v1",
+      "task": "extract.page.detect",
+      "when": {
+        "capabilities": [
+          "vision",
+          "json_schema"
+        ],
+        "maxImages": 2,
+        "tokensBelow": 200000
+      },
+      "model": "google/gemini-2.5-flash-lite",
+      "fallbacks": [
+        "google/gemini-3.1-flash-lite"
+      ],
+      "provider": {
+        "order": [
+          "Google AI Studio",
+          "Google"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 4096
+      },
+      "costCeilingUsd": 0.02,
+      "validated": false
+    },
+    {
+      "id": "extract-check-second-v1",
+      "task": "extract.check.second",
+      "when": {
+        "capabilities": [
+          "vision",
+          "json_schema"
+        ],
+        "maxImages": 2,
+        "tokensBelow": 150000
+      },
+      "model": "openai/gpt-4.1-mini",
+      "fallbacks": [],
+      "provider": {
+        "order": [
+          "OpenAI"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 256
+      },
+      "costCeilingUsd": 0.00478,
+      "validated": false
+    },
+    {
+      "id": "extract-chart-series-p2",
+      "task": "extract.chart.series",
+      "when": {
+        "capabilities": [
+          "vision",
+          "json_schema"
+        ],
+        "maxImages": 2,
+        "tokensBelow": 200000
+      },
+      "model": "google/gemini-2.5-flash-lite",
+      "fallbacks": [
+        "google/gemini-3.1-flash-lite"
+      ],
+      "provider": {
+        "order": [
+          "Google AI Studio",
+          "Google"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 4096
+      },
+      "costCeilingUsd": 0.0029,
+      "validated": false
+    },
+    {
+      "id": "extract-table-cells-p2b",
+      "task": "extract.table.cells",
+      "when": {
+        "capabilities": [
+          "vision",
+          "json_schema"
+        ],
+        "maxImages": 2,
+        "tokensBelow": 200000
+      },
+      "model": "google/gemini-2.5-flash-lite",
+      "fallbacks": [
+        "google/gemini-3.1-flash-lite"
+      ],
+      "provider": {
+        "order": [
+          "Google AI Studio",
+          "Google"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 8192
+      },
+      "costCeilingUsd": 0.00389,
+      "validated": false
+    },
+    {
+      "id": "embed-text-local",
+      "task": "embed.text",
+      "when": {
+        "capabilities": [
+          "embeddings"
+        ],
+        "privacyAtLeast": "local_only"
+      },
+      "model": "local/nomic-embed-text",
+      "fallbacks": [],
+      "provider": {
+        "order": [
+          "local"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true,
+        "local": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 1
+      },
+      "costCeilingUsd": 0,
+      "validated": false
+    },
+    {
+      "id": "embed-text-v1",
+      "task": "embed.text",
+      "when": {
+        "capabilities": [
+          "embeddings"
+        ],
+        "tokensBelow": 8192
+      },
+      "model": "openai/text-embedding-3-small",
+      "fallbacks": [],
+      "provider": {
+        "order": [
+          "OpenAI"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 1,
+        "dimensions": 256
+      },
+      "costCeilingUsd": 0.002,
+      "validated": false
+    },
+    {
+      "id": "rerank-v1",
+      "task": "rerank",
+      "when": {
+        "capabilities": [
+          "rerank"
+        ]
+      },
+      "model": "cohere/rerank-v3.5",
+      "fallbacks": [],
+      "provider": {
+        "order": [
+          "Amazon Bedrock"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 1
+      },
+      "costCeilingUsd": 0.005,
+      "validated": false
+    },
+    {
+      "id": "dashboard-plan-v1",
+      "task": "dashboard.plan",
+      "when": {
+        "capabilities": [
+          "json_schema"
+        ],
+        "tokensBelow": 150000
+      },
+      "model": "anthropic/claude-haiku-4.5",
+      "fallbacks": [
+        "openai/gpt-4.1-mini"
+      ],
+      "provider": {
+        "order": [
+          "Anthropic",
+          "OpenAI"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 4096
+      },
+      "costCeilingUsd": 0.1,
+      "validated": false
+    },
+    {
+      "id": "dashboard-bind-v1",
+      "task": "dashboard.bind",
+      "when": {
+        "capabilities": [
+          "json_schema"
+        ],
+        "tokensBelow": 150000
+      },
+      "model": "anthropic/claude-haiku-4.5",
+      "fallbacks": [
+        "openai/gpt-4.1-mini"
+      ],
+      "provider": {
+        "order": [
+          "Anthropic",
+          "OpenAI"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 4096
+      },
+      "costCeilingUsd": 0.1,
+      "validated": false
+    },
+    {
+      "id": "report-compose-v1",
+      "task": "report.compose",
+      "when": {
+        "capabilities": [
+          "json_schema"
+        ],
+        "tokensBelow": 150000
+      },
+      "model": "anthropic/claude-haiku-4.5",
+      "fallbacks": [
+        "openai/gpt-4.1-mini"
+      ],
+      "provider": {
+        "order": [
+          "Anthropic",
+          "OpenAI"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 4096
+      },
+      "costCeilingUsd": 0.1,
+      "validated": false
+    },
+    {
+      "id": "stt-v1",
+      "task": "stt",
+      "when": {
+        "capabilities": [
+          "stt"
+        ]
+      },
+      "model": "openai/whisper-1",
+      "fallbacks": [],
+      "provider": {
+        "order": [
+          "OpenAI"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": false
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 1024
+      },
+      "costCeilingUsd": 0.01,
+      "validated": false
+    },
+    {
+      "id": "tts-v1",
+      "task": "tts",
+      "when": {
+        "capabilities": [
+          "tts"
+        ]
+      },
+      "model": "google/gemini-2.5-flash-tts",
+      "fallbacks": [],
+      "provider": {
+        "order": [
+          "Google"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": false
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 4096,
+        "voice": "alloy",
+        "responseFormat": "wav"
+      },
+      "costCeilingUsd": 0.02,
+      "validated": false
+    }
+  ]
+}

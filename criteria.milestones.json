@@ -1,0 +1,1408 @@
+{
+  "milestones": [
+    {
+      "id": "M0",
+      "requires": {
+        "milestones": [],
+        "merges": [
+          "wave/00-hygiene-gates"
+        ],
+        "records": [
+          "attest:AC-6"
+        ]
+      },
+      "closedAt": "2026-12-24T20:36:04.408Z",
+      "commit": "35a09c48bfff39b636273c077bea3f54c94640f7",
+      "mergeShas": [
+        "wave/00-hygiene-gates"
+      ]
+    },
+    {
+      "id": "M1",
+      "requires": {
+        "milestones": [
+          "M0"
+        ],
+        "merges": [
+          "wave/01-p0-p1-vector-bench",
+          "wave/02-p2-p2b-p5-harnesses"
+        ],
+        "records": [
+          "prototypes:P0",
+          "prototypes:P1-synthetic",
+          "prototypes:P2",
+          "prototypes:P2b",
+          "prototypes:P5"
+        ]
+      },
+      "closedAt": null,
+      "commit": null,
+      "mergeShas": []
+    },
+    {
+      "id": "M2",
+      "requires": {
+        "milestones": [
+          "M0"
+        ],
+        "merges": [
+          "wave/03-catalog-core",
+          "wave/04-blobs-jobs-worker",
+          "wave/05-http-skeleton"
+        ],
+        "records": [
+          "attest:M2-start-all"
+        ]
+      },
+      "closedAt": "2026-12-24T21:54:13.239Z",
+      "commit": "8acd36efa6794f4a706e4496eea3a8478354a75a",
+      "mergeShas": [
+        "wave/03-catalog-core",
+        "wave/04-blobs-jobs-worker",
+        "wave/05-http-skeleton"
+      ]
+    },
+    {
+      "id": "M3",
+      "requires": {
+        "milestones": [
+          "M2"
+        ],
+        "merges": [
+          "wave/06-gateway-routing",
+          "wave/07-uploads-inbox-sandbox",
+          "wave/08-versions-publication",
+          "wave/09-stage1-extraction"
+        ],
+        "records": [
+          "attest:AC-100",
+          "attest:AC-142"
+        ]
+      },
+      "closedAt": "2026-12-27T02:50:30.893Z",
+      "commit": "a58c1d3720a7fa1a88f02a834793ed36d3d67057",
+      "mergeShas": [
+        "wave/06-gateway-routing",
+        "wave/07-uploads-inbox-sandbox",
+        "wave/08-versions-publication",
+        "wave/09-stage1-extraction"
+      ]
+    },
+    {
+      "id": "M4",
+      "requires": {
+        "milestones": [
+          "M3"
+        ],
+        "merges": [
+          "wave/10-search"
+        ],
+        "records": [
+          "attest:AC-96",
+          "attest:AC-6@M4"
+        ]
+      },
+      "closedAt": "2026-12-27T11:34:26.877Z",
+      "commit": "2ed9345cc2e21d0798866858b694b2931e5cc3e7",
+      "mergeShas": [
+        "wave/10-search"
+      ]
+    },
+    {
+      "id": "M5",
+      "requires": {
+        "milestones": [
+          "M2",
+          "M4"
+        ],
+        "merges": [
+          "wave/11-api-purge-mcp"
+        ],
+        "records": []
+      },
+      "closedAt": "2026-12-27T11:34:26.877Z",
+      "commit": "2ed9345cc2e21d0798866858b694b2931e5cc3e7",
+      "mergeShas": [
+        "wave/11-api-purge-mcp"
+      ]
+    },
+    {
+      "id": "M6",
+      "requires": {
+        "milestones": [
+          "M3",
+          "M5"
+        ],
+        "merges": [
+          "wave/12-stage2-extraction",
+          "wave/12b-gated-rows",
+          "wave/13-item-data-delivery"
+        ],
+        "records": [
+          "attest:AC-96@M6",
+          "attest:AC-97",
+          "attest:AC-100@M6"
+        ]
+      },
+      "closedAt": null,
+      "commit": null,
+      "mergeShas": []
+    },
+    {
+      "id": "M7",
+      "requires": {
+        "milestones": [
+          "M4",
+          "M5",
+          "M6"
+        ],
+        "merges": [
+          "wave/14-grounded-answers",
+          "wave/15-eval-calibration",
+          "wave/15b-answer-gates"
+        ],
+        "records": [
+          "attest:AC-71-scanner-fpr"
+        ]
+      },
+      "closedAt": null,
+      "commit": null,
+      "mergeShas": []
+    },
+    {
+      "id": "M8",
+      "requires": {
+        "milestones": [
+          "M7"
+        ],
+        "merges": [
+          "wave/16-collections-comments",
+          "wave/17-dashboards",
+          "wave/18-reports"
+        ],
+        "records": [
+          "attest:AC-100@M8"
+        ]
+      },
+      "closedAt": null,
+      "commit": null,
+      "mergeShas": []
+    },
+    {
+      "id": "M9",
+      "requires": {
+        "milestones": [
+          "M8"
+        ],
+        "merges": [
+          "wave/20-editions-alerts-refresh"
+        ],
+        "records": [
+          "attest:AC-99"
+        ]
+      },
+      "closedAt": null,
+      "commit": null,
+      "mergeShas": []
+    },
+    {
+      "id": "M10",
+      "requires": {
+        "milestones": [
+          "M7"
+        ],
+        "merges": [
+          "wave/19-voice"
+        ],
+        "records": []
+      },
+      "closedAt": null,
+      "commit": null,
+      "mergeShas": []
+    },
+    {
+      "id": "MU",
+      "requires": {
+        "milestones": [
+          "M0",
+          "M4",
+          "M5",
+          "M7",
+          "M8",
+          "M10"
+        ],
+        "merges": [
+          "wave/23-ui-foundation-shell",
+          "wave/24-ui-results-gallery",
+          "wave/25-ui-sources",
+          "wave/26-ui-lightbox",
+          "wave/27-ui-library-reader-trash",
+          "wave/28-ui-ask",
+          "wave/29-ui-collections-comments",
+          "wave/30-ui-dashboards-view",
+          "wave/31-ui-dashboard-builder",
+          "wave/32-ui-home-editions-alerts",
+          "wave/33-ui-voice",
+          "wave/34-ui-settings",
+          "wave/35-ui-matrix-closeout"
+        ],
+        "records": [],
+        "tests": [
+          {
+            "file": "tests/ui/browser/settings/shipped-table.spec.ts",
+            "title": "settings: on a root started with the shipped config/routes table, Settings → Models shows the same rows and labels as GET /v1/admin/settings, and the raw response, HTML and DOM hold no secret"
+          }
+        ]
+      },
+      "closedAt": null,
+      "commit": null,
+      "mergeShas": []
+    },
+    {
+      "id": "M11",
+      "requires": {
+        "milestones": [
+          "M1",
+          "M2",
+          "M3",
+          "M4",
+          "M5",
+          "M6",
+          "M7",
+          "M8",
+          "M9",
+          "M10",
+          "MU"
+        ],
+        "merges": [
+          "wave/21-ops-release",
+          "wave/22-release-gates"
+        ],
+        "records": [
+          "attest:AC-138",
+          "attest:AC-139",
+          "attest:AC-141"
+        ]
+      },
+      "closedAt": null,
+      "commit": null,
+      "mergeShas": []
+    },
+    {
+      "id": "M12",
+      "requires": {
+        "milestones": [
+          "M11"
+        ],
+        "merges": [],
+        "records": []
+      },
+      "closedAt": null,
+      "commit": null,
+      "mergeShas": []
+    },
+    {
+      "id": "SaaS",
+      "requires": {
+        "milestones": [
+          "M11"
+        ],
+        "merges": [],
+        "records": []
+      },
+      "closedAt": null,
+      "commit": null,
+      "mergeShas": []
+    }
+  ],
+  "criteria": {
+    "AC-1": {
+      "tag": "v1",
+      "milestone": "M0"
+    },
+    "AC-2": {
+      "tag": "v1",
+      "milestone": "M0"
+    },
+    "AC-3": {
+      "tag": "v1",
+      "milestone": "M0",
+      "stages": [
+        "M5"
+      ]
+    },
+    "AC-4": {
+      "tag": "v1",
+      "milestone": "M0"
+    },
+    "AC-5": {
+      "tag": "v1",
+      "milestone": "M0"
+    },
+    "AC-6": {
+      "tag": "v1",
+      "milestone": "M0",
+      "stages": [
+        "M4"
+      ],
+      "attest": true,
+      "attestOnly": true,
+      "attestParts": [
+        "AC-6",
+        "AC-6@M4"
+      ]
+    },
+    "AC-7": {
+      "tag": "withdrawn",
+      "milestone": null
+    },
+    "AC-8": {
+      "tag": "v1",
+      "milestone": "M0"
+    },
+    "AC-9": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-10": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-11": {
+      "tag": "v1",
+      "milestone": "M2",
+      "stages": [
+        "M3"
+      ]
+    },
+    "AC-12": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-13": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-14": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-15": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-16": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-17": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-18": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-19": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-20": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-21": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-22": {
+      "tag": "v1",
+      "milestone": "M3",
+      "stages": [
+        "M4"
+      ]
+    },
+    "AC-23": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-24": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-25": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-26": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-27": {
+      "tag": "v1",
+      "milestone": "M3",
+      "stages": [
+        "M5"
+      ]
+    },
+    "AC-28": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-29": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-30": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-31": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-32": {
+      "tag": "v1",
+      "milestone": "M3",
+      "stages": [
+        "M4"
+      ]
+    },
+    "AC-33": {
+      "tag": "v1",
+      "milestone": "M4"
+    },
+    "AC-34": {
+      "tag": "v1",
+      "milestone": "M3",
+      "stages": [
+        "M4"
+      ]
+    },
+    "AC-35": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-36": {
+      "tag": "v1",
+      "milestone": "M5",
+      "stages": [
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M11"
+      ]
+    },
+    "AC-37": {
+      "tag": "v1",
+      "milestone": "M4"
+    },
+    "AC-38": {
+      "tag": "v1",
+      "milestone": "M4"
+    },
+    "AC-39": {
+      "tag": "v1",
+      "milestone": "M4"
+    },
+    "AC-40": {
+      "tag": "v1",
+      "milestone": "M4"
+    },
+    "AC-41": {
+      "tag": "v1",
+      "milestone": "M4"
+    },
+    "AC-42": {
+      "tag": "v1",
+      "milestone": "M4"
+    },
+    "AC-43": {
+      "tag": "v1",
+      "milestone": "M4"
+    },
+    "AC-44": {
+      "tag": "v1",
+      "milestone": "M4"
+    },
+    "AC-45": {
+      "tag": "v1",
+      "milestone": "M4",
+      "stages": [
+        "M11"
+      ]
+    },
+    "AC-46": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-47": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "AC-48": {
+      "tag": "v1",
+      "milestone": "M5",
+      "stages": [
+        "M8"
+      ]
+    },
+    "AC-49": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-50": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-51": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-52": {
+      "tag": "v1",
+      "milestone": "M5"
+    },
+    "AC-53": {
+      "tag": "v1",
+      "milestone": "M5"
+    },
+    "AC-54": {
+      "tag": "v1",
+      "milestone": "M5"
+    },
+    "AC-55": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-56": {
+      "tag": "v1",
+      "milestone": "M5"
+    },
+    "AC-57": {
+      "tag": "v1",
+      "milestone": "M3",
+      "stages": [
+        "M5"
+      ]
+    },
+    "AC-58": {
+      "tag": "v1",
+      "milestone": "M5",
+      "stages": [
+        "M6",
+        "M7",
+        "M8",
+        "M9"
+      ]
+    },
+    "AC-59": {
+      "tag": "v1",
+      "milestone": "M3",
+      "stages": [
+        "M6",
+        "M7",
+        "M11"
+      ]
+    },
+    "AC-60": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-61": {
+      "tag": "v1",
+      "milestone": "M6"
+    },
+    "AC-62": {
+      "tag": "v1",
+      "milestone": "M6"
+    },
+    "AC-63": {
+      "tag": "v1",
+      "milestone": "M3"
+    },
+    "AC-64": {
+      "tag": "v1",
+      "milestone": "M6"
+    },
+    "AC-65": {
+      "tag": "v1",
+      "milestone": "M6"
+    },
+    "AC-66": {
+      "tag": "v1",
+      "milestone": "M7",
+      "stages": [
+        "M8",
+        "M10"
+      ]
+    },
+    "AC-67": {
+      "tag": "v1",
+      "milestone": "M7"
+    },
+    "AC-68": {
+      "tag": "v1",
+      "milestone": "M7"
+    },
+    "AC-69": {
+      "tag": "v1",
+      "milestone": "M7"
+    },
+    "AC-70": {
+      "tag": "v1",
+      "milestone": "M7"
+    },
+    "AC-71": {
+      "tag": "v1",
+      "milestone": "M7"
+    },
+    "AC-72": {
+      "tag": "v1",
+      "milestone": "M7"
+    },
+    "AC-73": {
+      "tag": "v1",
+      "milestone": "M7"
+    },
+    "AC-74": {
+      "tag": "v1",
+      "milestone": "M6"
+    },
+    "AC-75": {
+      "tag": "v1",
+      "milestone": "M8",
+      "stages": [
+        "MU"
+      ]
+    },
+    "AC-76": {
+      "tag": "v1",
+      "milestone": "M8"
+    },
+    "AC-77": {
+      "tag": "v1",
+      "milestone": "M8"
+    },
+    "AC-78": {
+      "tag": "v1",
+      "milestone": "M8"
+    },
+    "AC-79": {
+      "tag": "v1",
+      "milestone": "M6",
+      "stages": [
+        "M8"
+      ]
+    },
+    "AC-80": {
+      "tag": "v1",
+      "milestone": "M8"
+    },
+    "AC-81": {
+      "tag": "v1",
+      "milestone": "M8"
+    },
+    "AC-82": {
+      "tag": "v1",
+      "milestone": "M9"
+    },
+    "AC-83": {
+      "tag": "v1",
+      "milestone": "M9"
+    },
+    "AC-84": {
+      "tag": "v1",
+      "milestone": "M9"
+    },
+    "AC-85": {
+      "tag": "v1",
+      "milestone": "M9"
+    },
+    "AC-86": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-87": {
+      "tag": "v1",
+      "milestone": "M9"
+    },
+    "AC-88": {
+      "tag": "v1",
+      "milestone": "M10"
+    },
+    "AC-89": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-90": {
+      "tag": "withdrawn",
+      "milestone": null
+    },
+    "AC-91": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-92": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-93": {
+      "tag": "v1",
+      "milestone": "M11"
+    },
+    "AC-94": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-95": {
+      "tag": "v1",
+      "milestone": "M11"
+    },
+    "AC-96": {
+      "tag": "v1",
+      "milestone": "M4",
+      "stages": [
+        "M1",
+        "M6"
+      ],
+      "attest": true,
+      "attestParts": [
+        "AC-96",
+        "AC-96@M6"
+      ]
+    },
+    "AC-97": {
+      "tag": "v1",
+      "milestone": "M6",
+      "stages": [
+        "M1"
+      ],
+      "attest": true,
+      "attestParts": [
+        "AC-97"
+      ]
+    },
+    "AC-98": {
+      "tag": "v1",
+      "milestone": "M1"
+    },
+    "AC-99": {
+      "tag": "v1",
+      "milestone": "M9",
+      "attest": true,
+      "attestParts": [
+        "AC-99"
+      ]
+    },
+    "AC-100": {
+      "tag": "v1",
+      "milestone": "M3",
+      "stages": [
+        "M6",
+        "M8"
+      ],
+      "attest": true,
+      "attestParts": [
+        "AC-100",
+        "AC-100@M6",
+        "AC-100@M8"
+      ]
+    },
+    "AC-101": {
+      "tag": "withdrawn",
+      "milestone": null
+    },
+    "AC-102": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-103": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-104": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-105": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-106": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-107": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-108": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-109": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-110": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-111": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-112": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-113": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-114": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-115": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-116": {
+      "tag": "SaaS",
+      "milestone": "SaaS"
+    },
+    "AC-117": {
+      "tag": "SaaS",
+      "milestone": "SaaS"
+    },
+    "AC-118": {
+      "tag": "SaaS",
+      "milestone": "SaaS"
+    },
+    "AC-119": {
+      "tag": "SaaS",
+      "milestone": "SaaS"
+    },
+    "AC-120": {
+      "tag": "SaaS",
+      "milestone": "SaaS"
+    },
+    "AC-121": {
+      "tag": "SaaS",
+      "milestone": "SaaS"
+    },
+    "AC-122": {
+      "tag": "SaaS",
+      "milestone": "SaaS"
+    },
+    "AC-123": {
+      "tag": "SaaS",
+      "milestone": "SaaS"
+    },
+    "AC-124": {
+      "tag": "SaaS",
+      "milestone": "SaaS"
+    },
+    "AC-125": {
+      "tag": "SaaS",
+      "milestone": "SaaS"
+    },
+    "AC-126": {
+      "tag": "withdrawn",
+      "milestone": null
+    },
+    "AC-127": {
+      "tag": "withdrawn",
+      "milestone": null
+    },
+    "AC-128": {
+      "tag": "v1",
+      "milestone": "M2",
+      "stages": [
+        "M3",
+        "M5",
+        "M6",
+        "M9"
+      ]
+    },
+    "AC-129": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-130": {
+      "tag": "withdrawn",
+      "milestone": null
+    },
+    "AC-131": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-132": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-133": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-134": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-135": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-136": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-137": {
+      "tag": "v1",
+      "milestone": "M7"
+    },
+    "AC-138": {
+      "tag": "v1",
+      "milestone": "M11",
+      "attest": true,
+      "attestParts": [
+        "AC-138"
+      ]
+    },
+    "AC-139": {
+      "tag": "v1",
+      "milestone": "M11",
+      "attest": true,
+      "attestParts": [
+        "AC-139"
+      ]
+    },
+    "AC-140": {
+      "tag": "withdrawn",
+      "milestone": null
+    },
+    "AC-141": {
+      "tag": "v1",
+      "milestone": "M11",
+      "attest": true,
+      "attestParts": [
+        "AC-141"
+      ]
+    },
+    "AC-142": {
+      "tag": "v1",
+      "milestone": "M3",
+      "attest": true,
+      "attestOnly": true,
+      "attestParts": [
+        "AC-142"
+      ]
+    },
+    "AC-143": {
+      "tag": "v1.x",
+      "milestone": "M12"
+    },
+    "AC-144": {
+      "tag": "v1",
+      "milestone": "M2"
+    },
+    "UI-1": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-2": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-3": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-4": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-5": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-6": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-7": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-8": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-9": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-10": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-11": {
+      "tag": "v1",
+      "milestone": "M11"
+    },
+    "UI-12": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-13": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-14": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-15": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-16": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-17": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-18": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-19": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-20": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-21": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-22": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-23": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-24": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-25": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-26": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-27": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-28": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-29": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-30": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-31": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-32": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-33": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-34": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-35": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-36": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-37": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-38": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-39": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-40": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-41": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-42": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-43": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-44": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-45": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-46": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-47": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-48": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-49": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-50": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-51": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-52": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-53": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-54": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-55": {
+      "tag": "v1",
+      "milestone": "M11"
+    },
+    "UI-56": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-57": {
+      "tag": "v1",
+      "milestone": "MU"
+    },
+    "UI-58": {
+      "tag": "v1",
+      "milestone": "MU"
+    }
+  },
+  "r7": [
+    {
+      "r7": 1,
+      "ac": "AC-16",
+      "part": "a",
+      "milestone": "M2",
+      "file": "tests/unit/dataroot/txn-guard.spec.ts"
+    },
+    {
+      "r7": 1,
+      "ac": "AC-16",
+      "part": "b",
+      "milestone": "M2",
+      "file": "tests/unit/dataroot/txn-guard.spec.ts"
+    },
+    {
+      "r7": 1,
+      "ac": "AC-14",
+      "part": "c",
+      "milestone": "M2",
+      "file": "tests/contract/blob.contract.ts"
+    },
+    {
+      "r7": 1,
+      "ac": "AC-16",
+      "part": "d",
+      "milestone": "M3",
+      "file": "tests/unit/dataroot/txn-guard.spec.ts"
+    },
+    {
+      "r7": 1,
+      "ac": "AC-16",
+      "part": "e",
+      "milestone": "M4",
+      "file": "tests/unit/dataroot/txn-guard.spec.ts"
+    },
+    {
+      "r7": 2,
+      "ac": "AC-14",
+      "part": null,
+      "milestone": "M2",
+      "file": "tests/contract/blob.contract.ts"
+    },
+    {
+      "r7": 3,
+      "ac": "AC-14",
+      "part": null,
+      "milestone": "M2",
+      "file": "tests/contract/blob.contract.ts"
+    },
+    {
+      "r7": 4,
+      "ac": "AC-36",
+      "part": null,
+      "milestone": "M5",
+      "file": "tests/integration/compact/gate.spec.ts"
+    },
+    {
+      "r7": 5,
+      "ac": "AC-14",
+      "part": "a",
+      "milestone": "M2",
+      "file": "tests/contract/blob.contract.ts"
+    },
+    {
+      "r7": 5,
+      "ac": "AC-93",
+      "part": "b",
+      "milestone": "M11",
+      "file": "tests/integration/purge/backup-lease.spec.ts"
+    },
+    {
+      "r7": 6,
+      "ac": "AC-36",
+      "part": null,
+      "milestone": "M5",
+      "file": "tests/integration/purge/thousand-pages.spec.ts"
+    },
+    {
+      "r7": 7,
+      "ac": "AC-36",
+      "part": null,
+      "milestone": "M5",
+      "file": "tests/integration/purge/staged-canary.spec.ts"
+    },
+    {
+      "r7": 8,
+      "ac": "AC-36",
+      "part": "a",
+      "milestone": "M5",
+      "file": "tests/unit/deletion/inventory-schema.spec.ts"
+    },
+    {
+      "r7": 8,
+      "ac": "AC-14",
+      "part": "b",
+      "milestone": "M2",
+      "file": "tests/contract/blob.contract.ts"
+    },
+    {
+      "r7": 9,
+      "ac": "AC-14",
+      "part": null,
+      "milestone": "M2",
+      "file": "tests/contract/blob.contract.ts"
+    },
+    {
+      "r7": 10,
+      "ac": "AC-72",
+      "part": "a",
+      "milestone": "M7",
+      "file": "tests/unit/ai/recorded.spec.ts"
+    },
+    {
+      "r7": 10,
+      "ac": "AC-45",
+      "part": "b",
+      "milestone": "M4",
+      "file": "tests/unit/search/strength.spec.ts"
+    },
+    {
+      "r7": 10,
+      "ac": "AC-72",
+      "part": "c",
+      "milestone": "M7",
+      "file": "tests/unit/eval/recordings-tree.spec.ts"
+    },
+    {
+      "r7": 11,
+      "ac": "AC-138",
+      "part": null,
+      "milestone": "M11",
+      "file": "tests/unit/release/gate-loop.spec.ts"
+    },
+    {
+      "r7": 12,
+      "ac": "AC-14",
+      "part": null,
+      "milestone": "M2",
+      "file": "tests/contract/blob.contract.ts"
+    },
+    {
+      "r7": 13,
+      "ac": "AC-36",
+      "part": null,
+      "milestone": "M5",
+      "file": "tests/integration/purge/terminal-drain.spec.ts"
+    },
+    {
+      "r7": 14,
+      "ac": "AC-14",
+      "part": null,
+      "milestone": "M2",
+      "file": "tests/contract/blob.contract.ts"
+    },
+    {
+      "r7": 15,
+      "ac": "AC-138",
+      "part": null,
+      "milestone": "M11",
+      "file": "tests/unit/ai/jcs.spec.ts"
+    }
+  ]
+}

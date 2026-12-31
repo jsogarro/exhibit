@@ -1,0 +1,35 @@
+import { expect, test } from "../../fixtures/results/gallery"
+import { invalidateNextCursor, searchMeta } from "../../fixtures/results/responses"
+
+test("UI-17: Show more and scrolling append three unique pages, recover an invalid cursor and expose the depth limit", async ({ page, gallery }) => {
+  await gallery.open()
+  await page.clock.install()
+  const cards = page.getByRole("gridcell")
+  const more = page.getByRole("button", { name: "Show more" })
+  await expect(cards).toHaveCount(24)
+  await invalidateNextCursor(page)
+  const restarted = page.waitForResponse((r) => new URL(r.url()).pathname === "/v1/items" && !new URL(r.url()).searchParams.has("cursor"))
+  await more.click()
+  await restarted
+  await expect(cards).toHaveCount(24)
+  await expect(page.getByText(/invalid cursor/i)).toHaveCount(0)
+  // Chrome can deliver the scroll that brought the button into view after the click.
+  await page.evaluate(() => { window.dispatchEvent(new Event("scroll")) })
+  await page.clock.runFor(200)
+  await expect(more).toBeEnabled()
+  await expect(cards).toHaveCount(24)
+  await more.click()
+  await expect(cards).toHaveCount(48)
+  await expect(page.getByTestId("layout-live-region")).toHaveText("24 more results added.")
+  await more.scrollIntoViewIfNeeded()
+  await expect(cards).toHaveCount(60)
+  await expect(page.getByTestId("layout-live-region")).toHaveText("12 more results added.")
+  const ids = await cards.evaluateAll((cells) => cells.map((cell) => cell.getAttribute("data-item-id")))
+  expect(new Set(ids).size).toBe(60)
+  await expect(cards.nth(48)).toBeFocused()
+  await gallery.clean("R1")
+  await searchMeta(page, { depthLimited: true })
+  await gallery.open("?q=household+debt")
+  await expect(page.getByText("Showing the top 200 matches. Narrow the filters to see the rest.")).toBeVisible()
+  await gallery.clean("R1")
+})

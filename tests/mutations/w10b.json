@@ -1,0 +1,62 @@
+[
+  {
+    "id": "w10b-g6-drop-deleted-filter",
+    "file": "bench/vector/g6-runner.ts",
+    "find": "WHERE iv.status = 'live' AND d.deleted_at IS NULL AND dv.pdf_sha256 = ? AND iv.page_no = ?",
+    "replace": "WHERE iv.status = 'live' AND dv.pdf_sha256 = ? AND iv.page_no = ?",
+    "testFile": "tests/unit/bench/g6-runner.spec.ts",
+    "mustFail": [
+      "maps R32 gold references to live catalog items by ordinal and title fallback, flagging unmapped refs"
+    ]
+  },
+  {
+    "id": "w10b-g6-skip-or-fallback",
+    "file": "bench/vector/g6-runner.ts",
+    "find": "  if (queries.fallback && combined.length < params.topK) {",
+    "replace": "  if (false && queries.fallback && combined.length < params.topK) {",
+    "testFile": "tests/unit/bench/g6-runner.spec.ts",
+    "mustFail": [
+      "uses OR fallback when a multi-token number query has zero AND matches"
+    ]
+  },
+  {
+    "id": "w10b-g6-ignore-hits-count",
+    "file": "bench/vector/g6-runner.ts",
+    "find": "    const g6 = evaluateG6({ hits, total })",
+    "replace": "    const g6 = evaluateG6({ hits: total, total })",
+    "testFile": "tests/unit/bench/g6-runner.spec.ts",
+    "mustFail": [
+      "evaluates G6 hit@1 against the 7/10 floor using decide.ts evaluateG6 without modifying index.db"
+    ]
+  },
+  {
+    "id": "w10b-g6b-ignore-candidate-tokenizer",
+    "file": "bench/vector/g6b-runner.ts",
+    "find": "    const candHits = evaluateTokenizerHits(docs, options.queries, cand.tokenizer)",
+    "replace": "    const candHits = evaluateTokenizerHits(docs, options.queries, BASELINE_TOKENIZER.tokenizer)",
+    "testFile": "tests/unit/bench/g6b-runner.spec.ts",
+    "mustFail": [
+      "runs paired comparison per slice and recommends switch only when decideG6b approves"
+    ]
+  },
+  {
+    "id": "w10b-g6b-drop-slice-regression",
+    "file": "bench/vector/g6b-runner.ts",
+    "find": "  const decision = decideG6b({ wins, losses, ties, slices })",
+    "replace": "  const decision = decideG6b({ wins, losses, ties, slices: [] })",
+    "testFile": "tests/unit/bench/g6b-runner.spec.ts",
+    "mustFail": [
+      "blocks switching when any slice regresses even if overall wins pass adopt()"
+    ]
+  },
+  {
+    "id": "w10b-g6b-swap-wins-losses",
+    "file": "bench/vector/g6b-runner.ts",
+    "find": "    if (candHit > baseHit) {\n      wins += 1\n      entry.wins += 1\n    } else if (candHit < baseHit) {\n      losses += 1\n      entry.losses += 1\n    }",
+    "replace": "    if (candHit < baseHit) {\n      wins += 1\n      entry.wins += 1\n    } else if (candHit > baseHit) {\n      losses += 1\n      entry.losses += 1\n    }",
+    "testFile": "tests/unit/bench/g6b-runner.spec.ts",
+    "mustFail": [
+      "runs paired comparison per slice and recommends switch only when decideG6b approves"
+    ]
+  }
+]

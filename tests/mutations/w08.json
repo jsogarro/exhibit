@@ -1,0 +1,72 @@
+[
+  {
+    "id": "w08-coverage-gt-instead-of-gte",
+    "file": "core/domain/publish/rule.ts",
+    "find": "  if (!(coverage >= minCoverage)) {",
+    "replace": "  if (!(coverage > minCoverage)) {",
+    "testFile": "tests/unit/publish/rule.spec.ts",
+    "mustFail": [
+      "AC-31: the publish rule is table-driven at its boundaries"
+    ]
+  },
+  {
+    "id": "w08-item-ratio-gt-instead-of-gte",
+    "file": "core/domain/publish/rule.ts",
+    "find": "  if (!(itemRatio >= rule.minItemRatio)) {",
+    "replace": "  if (!(itemRatio > rule.minItemRatio)) {",
+    "testFile": "tests/unit/publish/rule.spec.ts",
+    "mustFail": [
+      "AC-31: the publish rule is table-driven at its boundaries"
+    ]
+  },
+  {
+    "id": "w08-drop-refused-from-denominator",
+    "file": "core/domain/publish/rule.ts",
+    "find": "  const totalPages = input.pages.length",
+    "replace": "  const totalPages = input.pages.filter((p) => p.status !== \"refused\").length",
+    "testFile": "tests/unit/publish/rule.spec.ts",
+    "mustFail": [
+      "AC-31: the publish rule is table-driven at its boundaries"
+    ]
+  },
+  {
+    "id": "w08-drop-refused-from-read-set",
+    "file": "core/domain/publish/rule.ts",
+    "find": "  \"refused\",\n  \"partial\",",
+    "replace": "  \"partial\",",
+    "testFile": "tests/unit/publish/rule.spec.ts",
+    "mustFail": [
+      "AC-31: the publish rule is table-driven at its boundaries"
+    ]
+  },
+  {
+    "id": "w08-flip-pointer-before-rule-check",
+    "file": "core/application/publish/service.ts",
+    "find": "    if (!verdict.ok) {\n      assertVersionTransition(snap.version.state, \"staged\")",
+    "replace": "    if (!verdict.ok) {\n      await tx.flipPublishedVersion({ documentId: snap.documentId, newVersionId: input.documentVersionId, previousVersionId: snap.previousVersionId, warningsJson: JSON.stringify(verdict.warnings), publishedAt: deps.clock.now().toISOString() })\n      assertVersionTransition(snap.version.state, \"staged\")",
+    "testFile": "tests/integration/publish/revision.spec.ts",
+    "mustFail": [
+      "AC-32: a revision whose pages all return zero items is blocked by the item ratio"
+    ]
+  },
+  {
+    "id": "w08-store-display-state",
+    "file": "core/domain/publish/display-state.ts",
+    "find": "export function deriveDisplayState(input: DisplayStateInput): DisplayState {",
+    "replace": "export function deriveDisplayState(input: DisplayStateInput): DisplayState {\n  if (\"displayState\" in input && typeof (input as Record<string, unknown>).displayState === \"string\") return (input as Record<string, unknown>).displayState as DisplayState",
+    "testFile": "tests/unit/publish/display-state.spec.ts",
+    "mustFail": [
+      "AC-34: displayState matches the R12 table for every combination of storage state and page statuses"
+    ]
+  },
+  {
+    "id": "w08-accept-schema-n-minus-2",
+    "file": "core/domain/canonical/read.ts",
+    "find": "  const minSupportedVersion = currentVersion - 1",
+    "replace": "  const minSupportedVersion = currentVersion - 2",
+    "testFile": "tests/unit/canonical/read.spec.ts",
+    "mustFail": [
+      "AC-63: a reader of schema n reads n and n-1 and rejects n-2 with a typed error"
+    ]
+  }
+]

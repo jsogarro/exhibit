@@ -1,0 +1,10 @@
+{
+  "modality": "stt",
+  "endpoint": "/audio/transcriptions",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyEncoding": "utf8",
+  "body": "{\"text\":\"You\",\"usage\":{\"seconds\":1,\"cost\":0.0001}}"
+}

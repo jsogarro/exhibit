@@ -1,0 +1,72 @@
+[
+  {
+    "id": "w07-disk-check-outside-reservation-tx",
+    "file": "core/adapters/source-folder/sqlite-ingest-store.ts",
+    "find": "  const inFlightReserved = queryInFlightReservations(db)\n  if (\n    !hasEnoughDiskForReservation({\n      freeBytes: input.freeBytes,\n      inFlightReserved,\n      needBytes: input.needBytes,\n      minFreeBytes: input.minFreeBytes,\n    })\n  ) {",
+    "replace": "  const inFlightReserved = 0\n  if (\n    !hasEnoughDiskForReservation({\n      freeBytes: input.freeBytes,\n      inFlightReserved,\n      needBytes: input.needBytes,\n      minFreeBytes: input.minFreeBytes,\n    })\n  ) {",
+    "testFile": "tests/integration/uploads/reservation.spec.ts",
+    "mustFail": [
+      "AC-24: with the threshold just above one upload's need, two concurrent uploads admit one and reject the other with the disk code"
+    ]
+  },
+  {
+    "id": "w07-forget-floor-at-zero",
+    "file": "core/domain/ingest/disk.ts",
+    "find": "export function computeRemainingReservedBytes(reservedBytes: number, writtenBytes: number): number {\n  return Math.max(0, reservedBytes - writtenBytes)\n}",
+    "replace": "export function computeRemainingReservedBytes(reservedBytes: number, writtenBytes: number): number {\n  return reservedBytes - writtenBytes\n}",
+    "testFile": "tests/integration/uploads/reservation.spec.ts",
+    "mustFail": [
+      "AC-24: the check floors reserved_bytes \u2212 written_bytes at 0"
+    ]
+  },
+  {
+    "id": "w07-budget-from-low-estimate",
+    "file": "core/application/ingest/approval.ts",
+    "find": "  const budgetMicros = computeBudgetMicros(target.costMicrosHigh)",
+    "replace": "  const budgetMicros = computeBudgetMicros(target.costMicrosLow)",
+    "testFile": "tests/unit/ingest/approval.spec.ts",
+    "mustFail": [
+      "AC-29: approval is audited and sets budget_micros to 1.25 \u00d7 the approved high estimate; at or below the limit it is auto-approved with the same rule; above the ceiling it cannot be approved"
+    ]
+  },
+  {
+    "id": "w07-complete-without-estimate",
+    "file": "core/application/ingest/uploads.ts",
+    "find": "  return {\n    inboxItemId: req.inboxItemId,\n    jobId: outcome.jobId,\n    duplicate: false,\n    estimate,\n  }",
+    "replace": "  return {\n    inboxItemId: req.inboxItemId,\n    jobId: outcome.jobId,\n    duplicate: false,\n    estimate: undefined as unknown as IngestEstimate,\n  }",
+    "testFile": "tests/integration/uploads/complete.spec.ts",
+    "mustFail": [
+      "AC-29: complete answers 202 with the inbox item, the job and the R17 estimate, or the 415, 413 or duplicate problem, before any worker runs"
+    ]
+  },
+  {
+    "id": "w07-leak-aws-into-child-env",
+    "file": "core/adapters/pdf-poppler/sandbox.ts",
+    "find": "  const env: Record<string, string> = {\n    PATH: safePath,\n    LANG: lang,\n    LC_ALL: \"C\",\n    TMPDIR: params.tempCwd,\n  }",
+    "replace": "  const env: Record<string, string> = {\n    ...(process.env as Record<string, string>),\n    PATH: safePath,\n    LANG: lang,\n    LC_ALL: \"C\",\n    TMPDIR: params.tempCwd,\n  }",
+    "testFile": "tests/integration/sandbox/sandbox.spec.ts",
+    "mustFail": [
+      "AC-30: sandboxed calls run with no provider or AWS variables, a temp cwd, and a timeout that kills the whole process group"
+    ]
+  },
+  {
+    "id": "w07-kill-only-child-not-group",
+    "file": "core/adapters/pdf-poppler/sandbox.ts",
+    "find": "  try {\n    process.kill(-pid, \"SIGKILL\")\n  } catch {",
+    "replace": "  try {\n    process.kill(pid, \"SIGKILL\")\n  } catch {",
+    "testFile": "tests/integration/sandbox/sandbox.spec.ts",
+    "mustFail": [
+      "AC-30: sandboxed calls run with no provider or AWS variables, a temp cwd, and a timeout that kills the whole process group"
+    ]
+  },
+  {
+    "id": "w07-move-keyed-on-locator-not-sha256",
+    "file": "core/application/ingest/sources.ts",
+    "find": "  const disappearedBySha = new Map<string, ExistingSourceDoc[]>()\n  for (const doc of existingDocs) {\n    if (!doc.trashed && !scannedByLocator.has(doc.locator) && doc.sha256) {\n      const list = disappearedBySha.get(doc.sha256) ?? []\n      list.push(doc)\n      disappearedBySha.set(doc.sha256, list)\n    }\n  }\n\n  const newBySha = new Map<string, ScannedWithHash[]>()\n  for (const file of scannedFiles) {\n    if (!existingByLocator.has(file.locator)) {\n      const list = newBySha.get(file.sha256) ?? []\n      list.push(file)\n      newBySha.set(file.sha256, list)\n    }\n  }",
+    "replace": "  const disappearedBySha = new Map<string, ExistingSourceDoc[]>()\n  for (const doc of existingDocs) {\n    if (!doc.trashed && !scannedByLocator.has(doc.locator)) {\n      const list = disappearedBySha.get(doc.locator) ?? []\n      list.push(doc)\n      disappearedBySha.set(doc.locator, list)\n    }\n  }\n\n  const newBySha = new Map<string, ScannedWithHash[]>()\n  for (const file of scannedFiles) {\n    if (!existingByLocator.has(file.locator)) {\n      const list = newBySha.get(file.locator) ?? []\n      list.push(file)\n      newBySha.set(file.locator, list)\n    }\n  }",
+    "testFile": "tests/integration/sources/folder.spec.ts",
+    "mustFail": [
+      "AC-27: moving a file between watched sub-folders updates the locator (audited) and creates no document or version; R45 ties record no move"
+    ]
+  }
+]

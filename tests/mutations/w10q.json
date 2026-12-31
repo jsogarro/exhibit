@@ -1,0 +1,22 @@
+[
+  {
+    "id": "w10q-sync-busy-wait",
+    "file": "core/adapters/catalog-sqlite/writer.ts",
+    "find": "await sleepMs(Math.min(remaining, jitter))",
+    "replace": "Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, remaining)",
+    "testFile": "tests/integration/catalog/unit-of-work.spec.ts",
+    "mustFail": [
+      "AC-16: a write waiting on another process's lock does not block the event loop"
+    ]
+  },
+  {
+    "id": "w10q-sync-busy-wait-web",
+    "file": "core/adapters/catalog-sqlite/writer.ts",
+    "find": "await sleepMs(Math.min(remaining, jitter))",
+    "replace": "Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, remaining)",
+    "testFile": "tests/integration/compact/busy-writes.spec.ts",
+    "mustFail": [
+      "AC-36: a web write during compaction waits CS_DB_BUSY_TIMEOUT_MS then fails 503 maintenance_in_progress with Retry-After; every registry write route maps it the same way; reads and SSE keep working"
+    ]
+  }
+]

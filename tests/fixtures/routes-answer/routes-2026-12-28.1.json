@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "cs.routes/1",
+  "date": "2026-12-28",
+  "rules": [
+    {
+      "id": "fixture-answer-plan",
+      "task": "answer.plan",
+      "when": {
+        "capabilities": [
+          "json_schema"
+        ]
+      },
+      "model": "google/gemini-2.5-flash-lite",
+      "fallbacks": [
+        "google/gemini-3.1-flash-lite"
+      ],
+      "provider": {
+        "order": [
+          "Google AI Studio"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 4096
+      },
+      "costCeilingUsd": 0.05,
+      "gate": {
+        "id": "AC-139",
+        "run": "fixture-w14-plan",
+        "result": "pass"
+      }
+    },
+    {
+      "id": "fixture-answer-write",
+      "task": "answer.write",
+      "when": {
+        "capabilities": [
+          "json_schema"
+        ]
+      },
+      "model": "google/gemini-2.5-flash-lite",
+      "fallbacks": [
+        "google/gemini-3.1-flash-lite"
+      ],
+      "provider": {
+        "order": [
+          "Google AI Studio"
+        ],
+        "allowFallbacks": false,
+        "dataCollection": "deny",
+        "zdr": true
+      },
+      "params": {
+        "temperature": 0,
+        "maxOutputTokens": 4096
+      },
+      "costCeilingUsd": 0.05,
+      "gate": {
+        "id": "AC-139",
+        "run": "fixture-w14-write",
+        "result": "pass"
+      }
+    }
+  ]
+}

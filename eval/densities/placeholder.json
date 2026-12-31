@@ -1,0 +1,8 @@
+{
+  "version": "placeholder-v1",
+  "placeholder": true,
+  "sampleCount": 0,
+  "medianItemsPerPage": 1.0,
+  "p95ItemsPerPage": 3.0,
+  "note": "Placeholder R17 item densities from public sample-corpus/manifest.json until M7 public eval replaces them."
+}

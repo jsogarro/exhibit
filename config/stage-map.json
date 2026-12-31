@@ -1,0 +1,32 @@
+{
+  "extract.page.detect": { "stage": "extraction" },
+  "extract.table.cells": { "stage": "extraction" },
+  "extract.chart.series": { "stage": "extraction" },
+  "extract.check.second": { "stage": "extraction" },
+  "answer.plan": { "stage": "answer" },
+  "answer.write": { "stage": "answer" },
+  "answer.judge": { "stage": "answer", "note": "No row in v1; enters answer stage at v1.x" },
+  "dashboard.plan": { "stage": "compose" },
+  "dashboard.bind": { "stage": "compose" },
+  "report.compose": { "stage": "compose" },
+  "embed.text": {
+    "stage": "exempt",
+    "reason": "Output is a numeric embedding vector with no generated text or tool call."
+  },
+  "embed.image": {
+    "stage": "exempt",
+    "reason": "Output is a numeric embedding vector with no generated text or tool call."
+  },
+  "rerank": {
+    "stage": "exempt",
+    "reason": "Output is an ordering over candidate ids; code rejects ids outside the candidate set and verifier binds claims to cell headers."
+  },
+  "stt": {
+    "stage": "exempt",
+    "reason": "Input is the user's own speech audio containing no document text."
+  },
+  "tts": {
+    "stage": "exempt",
+    "reason": "Input is verified text built from released answer ids and output is audio never read back by models."
+  }
+}

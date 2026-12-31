@@ -1,0 +1,6 @@
+22 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw,errors=remount-ro
+35 22 0:30 / /mnt/nas rw,relatime shared:12 - nfs4 10.0.0.5:/exports/data rw,vers=4.2
+36 22 0:31 / /mnt/smb rw,relatime shared:13 - cifs //fileserver/share rw
+37 22 0:32 / /mnt/fusebox rw,relatime shared:14 - fuse.sshfs user@host:/data rw
+38 22 8:2 / /mnt/nas/local-ssd rw,relatime shared:15 - ext4 /dev/nvme0n1p1 rw
+39 22 0:33 / /mnt/with\040space rw,relatime shared:16 - smbfs //server/withspace rw

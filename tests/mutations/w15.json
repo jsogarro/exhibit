@@ -1,0 +1,72 @@
+[
+  {
+    "id": "w15-split-by-item",
+    "file": "eval/splits/manifest.ts",
+    "find": "items.map(item => item.docSha256)",
+    "replace": "items.map(item => JSON.stringify(item))",
+    "testFile": "tests/unit/eval/splits.spec.ts",
+    "mustFail": [
+      "AC-72: splits are disjoint by document across dev, calib and test"
+    ]
+  },
+  {
+    "id": "w15-case-sensitive-gold",
+    "file": "eval/gold/refs.ts",
+    "find": "normalizeTitleFingerprint(matches[0].title)",
+    "replace": "matches[0].title",
+    "testFile": "tests/unit/eval/gold-refs.spec.ts",
+    "mustFail": [
+      "AC-72: a durable gold ref fails when the item at its page and ordinal changes identity"
+    ]
+  },
+  {
+    "id": "w15-drop-slices",
+    "file": "eval/stats.ts",
+    "find": "adopt(total) && !slices.some(slice => slice.regressed)",
+    "replace": "adopt(total)",
+    "testFile": "tests/unit/eval/paired-gate.spec.ts",
+    "mustFail": [
+      "AC-72: the paired gate rejects a change that regresses any slice even when the total passes"
+    ]
+  },
+  {
+    "id": "w15-reformat-stdout",
+    "file": "eval/report/write.ts",
+    "find": "stdout + \"```\"",
+    "replace": "JSON.stringify(JSON.parse(stdout)) + \"\\n```\"",
+    "testFile": "tests/integration/eval/report.spec.ts",
+    "mustFail": [
+      "AC-72: reports contain the executable statistics command and verbatim stdout"
+    ]
+  },
+  {
+    "id": "w15-fit-test-split",
+    "file": "scripts/eval/calibrate-strength.ts",
+    "find": "assignDocumentSplit(row.docSha256) !== \"calib\"",
+    "replace": "assignDocumentSplit(row.docSha256) === \"dev\"",
+    "testFile": "tests/unit/eval/strength-calibration.spec.ts",
+    "mustFail": [
+      "AC-45: strength uses only calibration documents and records measured row versions"
+    ]
+  },
+  {
+    "id": "w15-drop-bundled-cli",
+    "file": "eval/report/write.ts",
+    "find": "configured.length === 0 ? \"eval/stats/cli.ts\" : configured",
+    "replace": "configured",
+    "testFile": "tests/unit/eval/require-eval-stats.spec.ts",
+    "mustFail": [
+      "AC-72: required statistics resolve the bundled TypeScript CLI or the configured override"
+    ]
+  },
+  {
+    "id": "w15-skip-row-version",
+    "file": "eval/report/recordings.ts",
+    "find": "if (row.rowVersion !== entry.rowVersion)",
+    "replace": "if (!row.rowVersion)",
+    "testFile": "tests/unit/eval/recordings-tree.spec.ts",
+    "mustFail": [
+      "AC-72: [r7#10c] every recording in the tree must match the rowVersion of its replayed row"
+    ]
+  }
+]

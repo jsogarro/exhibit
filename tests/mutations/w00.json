@@ -1,0 +1,130 @@
+[
+  {
+    "id": "w00-01-drop-title-anchor",
+    "file": "scripts/check-criteria.ts",
+    "find": "export const CRITERION_TITLE_RE = /^(AC-(\\d+)(@M\\d+|@MU)?|UI-(\\d+)): /",
+    "replace": "export const CRITERION_TITLE_RE = /(AC-(\\d+)(@M\\d+|@MU)?|UI-(\\d+))/",
+    "testFile": "tests/unit/tooling/check-criteria.spec.ts",
+    "mustFail": ["AC-1: a prefix collision does not satisfy a criterion"]
+  },
+  {
+    "id": "w00-02-read-full-name-not-leaf",
+    "file": "scripts/check-criteria.ts",
+    "find": "const id = extractCriterionId(item.leafTitle)",
+    "replace": "const id = extractCriterionId(item.fullName)",
+    "testFile": "tests/unit/tooling/check-criteria.spec.ts",
+    "mustFail": ["AC-1: the id is read from the leaf test name, so a test nested in describe counts"]
+  },
+  {
+    "id": "w00-03-count-skipped-test",
+    "file": "scripts/check-criteria.ts",
+    "find": "const anyPass = tests.some((t) => resultMap.get(`${normalizeRelFile(t.file)}::${t.leafTitle}::${t.project}`)?.status === \"passed\")",
+    "replace": "const anyPass = tests.some((t) => { const s = resultMap.get(`${normalizeRelFile(t.file)}::${t.leafTitle}::${t.project}`)?.status; return s === \"passed\" || s === \"skipped\" })",
+    "testFile": "tests/unit/tooling/check-criteria.spec.ts",
+    "mustFail": ["AC-1: a test that skips itself at run time, or is skip or todo, does not satisfy its criterion"]
+  },
+  {
+    "id": "w00-04-staged-record-satisfies-base",
+    "file": "scripts/check-criteria.ts",
+    "find": "return existsSync(path.join(dir, `${id}.json`)) || existsSync(path.join(dir, `${id}.md`)) || existsSync(path.join(dir, id))",
+    "replace": "return existsSync(path.join(dir, `${id}.json`)) || existsSync(path.join(dir, `${id}@M1.json`)) || existsSync(path.join(dir, `${id}.md`)) || existsSync(path.join(dir, id))",
+    "testFile": "tests/unit/tooling/check-criteria.spec.ts",
+    "mustFail": ["AC-1: release:check --attest refuses a staged record standing in for a base record"]
+  },
+  {
+    "id": "w00-05-allow-http-adapters-import",
+    "file": "scripts/check-boundaries.ts",
+    "find": "    relFile.startsWith(\"mcp/\") ||\n    relFile.startsWith(\"http/\")",
+    "replace": "    relFile.startsWith(\"mcp/\")",
+    "testFile": "tests/unit/tooling/check-boundaries.spec.ts",
+    "mustFail": ["AC-2: each planted import violation fails"]
+  },
+  {
+    "id": "w00-06-print-secret-value",
+    "file": "core/config/print.ts",
+    "find": "const status = value === undefined ? \"(unset)\" : `(set, from ${source})`",
+    "replace": "const status = value === undefined ? \"(unset)\" : `${value} (from ${source})`",
+    "testFile": "tests/unit/config/load-config.spec.ts",
+    "mustFail": ["AC-3: config print redacts secrets and shows sources"]
+  },
+  {
+    "id": "w00-07-remove-env-rule",
+    "file": "scripts/release-check.ts",
+    "find": "if (base.startsWith(\".env\") && rel !== \".env.example\") errors.push(`Forbidden env file present: ${rel}`)",
+    "replace": "if (false && base.startsWith(\".env\") && rel !== \".env.example\") errors.push(`Forbidden env file present: ${rel}`)",
+    "testFile": "tests/unit/tooling/release-check.spec.ts",
+    "mustFail": ["AC-4: each planted condition fails"]
+  },
+  {
+    "id": "w00-08-drop-author-check",
+    "file": "scripts/release-check.ts",
+    "find": "if (ctx.allowedAuthors.size > 0 && !ctx.allowedAuthors.has(author)) ctx.errors.push(`Foreign commit author: ${author}`)",
+    "replace": "if (false && ctx.allowedAuthors.size > 0 && !ctx.allowedAuthors.has(author)) ctx.errors.push(`Foreign commit author: ${author}`)",
+    "testFile": "tests/unit/tooling/release-check.spec.ts",
+    "mustFail": ["AC-4: the export fails on a foreign or excluded author, committer or name"]
+  },
+  {
+    "id": "w00-09-pass-unset-cleanroom-input",
+    "file": "scripts/release-check.ts",
+    "find": "if (!commitsRaw) out.errors.push(\"Missing required CS_RELEASE_EXCLUDED_COMMITS\")",
+    "replace": "if (false && !commitsRaw) out.errors.push(\"Missing required CS_RELEASE_EXCLUDED_COMMITS\")",
+    "testFile": "tests/unit/tooling/release-check.spec.ts",
+    "mustFail": ["AC-4: release:check fails closed on missing clean-room inputs"]
+  },
+  {
+    "id": "w00-10-compare-lines-unnormalized",
+    "file": "scripts/release-check.ts",
+    "find": "export function normalizeCleanRoomLine(line: string): string { return line.replace(/\\s+/g, \" \").trim() }",
+    "replace": "export function normalizeCleanRoomLine(line: string): string { return line }",
+    "testFile": "tests/unit/tooling/release-check.spec.ts",
+    "mustFail": ["AC-4: an exported line equal to a line the three excluded commits authored at d816987 fails"]
+  },
+  {
+    "id": "w00-11-drop-fetch-stub",
+    "file": "tests/setup-node.ts",
+    "find": "    if (!isLoopbackHost(host)) {\n      return Promise.reject(\n        new Error(`Offline test guard blocked fetch network call to \"${host ?? \"unknown\"}\"`),\n      )\n    }",
+    "replace": "    if (false && !isLoopbackHost(host)) {\n      return Promise.reject(\n        new Error(`Offline test guard blocked fetch network call to \"${host ?? \"unknown\"}\"`),\n      )\n    }",
+    "testFile": "tests/unit/tooling/offline.spec.ts",
+    "mustFail": ["AC-8: the unit tier runs with fetch, http, https and net sockets stubbed to throw"]
+  },
+  {
+    "id": "w00-12-count-ui-test-skipped-in-one-project",
+    "file": "scripts/check-criteria.ts",
+    "find": "const allUiPass = uiTests.every((t) => resultMap.get(`${normalizeRelFile(t.file)}::${t.leafTitle}::${t.project}`)?.status === \"passed\")",
+    "replace": "const allUiPass = uiTests.some((t) => resultMap.get(`${normalizeRelFile(t.file)}::${t.leafTitle}::${t.project}`)?.status === \"passed\")",
+    "testFile": "tests/unit/tooling/check-criteria.spec.ts",
+    "mustFail": ["AC-1: a configured run report that is missing or older than the run fails"]
+  },
+  {
+    "id": "w00-13-r7-part-satisfies-another",
+    "file": "scripts/check-criteria.ts",
+    "find": "const tag = `[r7#${String(row.r7)}${row.part ?? \"\"}]`\n    const prefix = `${row.ac}: ${tag}`",
+    "replace": "const tag = `[r7#${String(row.r7)}`\n    const prefix = `${row.ac}: ${tag}`",
+    "testFile": "tests/unit/tooling/check-criteria.spec.ts",
+    "mustFail": ["AC-1: once a §18.1 row's milestone is closed, its [r7#n] test must exist under the named AC"]
+  },
+  {
+    "id": "w00-14-pass-final-with-m11-open",
+    "file": "scripts/release-check.ts",
+    "find": "if (!byId.get(reqId)?.closedAt) errors.push(`--final refuses export: milestone ${reqId} is not closed`)",
+    "replace": "if (false && !byId.get(reqId)?.closedAt) errors.push(`--final refuses export: milestone ${reqId} is not closed`)",
+    "testFile": "tests/unit/tooling/release-check.spec.ts",
+    "mustFail": ["AC-1: release:check --final refuses an export unless M0-M11 and MU are closed and records its identity"]
+  },
+  {
+    "id": "w00-15-drop-forwarded-smoke",
+    "file": "scripts/release-export.sh",
+    "find": "    --smoke|--final|--public-ci)\n      FORWARD_ARGS+=(\"$1\")\n      shift\n      ;;",
+    "replace": "    --smoke|--final|--public-ci)\n      shift\n      ;;",
+    "testFile": "tests/unit/tooling/release-check.spec.ts",
+    "mustFail": ["AC-4: release-export.sh forwards --smoke, --source-repo, --attest and --final to its embedded check"]
+  },
+  {
+    "id": "w00-16-skip-source-only-under-final",
+    "file": "scripts/release-check.ts",
+    "find": "if (row.status === \"open\") errors.push(`--final refuses export: open legacy-port-map row ${row.file}::${row.title}`)",
+    "replace": "if (false && row.status === \"open\") errors.push(`--final refuses export: open legacy-port-map row ${row.file}::${row.title}`)",
+    "testFile": "tests/unit/tooling/release-check.spec.ts",
+    "mustFail": ["AC-1: release:check --final refuses an export unless M0-M11 and MU are closed and records its identity"]
+  }
+]

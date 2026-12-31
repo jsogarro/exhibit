@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "cs.calibration.strength/1",
+  "placeholder": true,
+  "measuredRows": {
+    "embed-text-local": "230b12a3240e84f788d269cb803af1eb8df09dabae628559ffd0661158aabdcf",
+    "embed-text-v1": "072d153e4687caea31272616c10599fcdc7391ba9c97cf5b3edacdc78044fb47",
+    "rerank-v1": "44caedbba4e7354554b02be144e2462d337ad68eb221b93118266c075e059fe8"
+  },
+  "intercept": -1.4,
+  "weights": {
+    "bm25InvRank": 1.6,
+    "bm25NormScore": 1.2,
+    "vectorCosine": 2.1,
+    "armsAgreeing": 1.1,
+    "rerankScore": 1.5,
+    "matchedTitleOrCells": 0.8
+  },
+  "strongThreshold": 0.55
+}

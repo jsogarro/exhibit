@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://exhibit.local/schemas/run-summary.schema.json",
+  "title": "EvalRunSummary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "runId",
+    "gateId",
+    "task",
+    "model",
+    "provider",
+    "tableVersion",
+    "promptSha256",
+    "schemaSha256",
+    "result",
+    "metrics",
+    "createdAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "cs.eval.run/1" },
+    "runId": { "type": "string", "minLength": 1 },
+    "gateId": { "type": "string", "minLength": 1 },
+    "task": {
+      "type": "string",
+      "enum": [
+        "extract.page.detect",
+        "extract.table.cells",
+        "extract.chart.series",
+        "extract.check.second",
+        "embed.text",
+        "embed.image",
+        "rerank",
+        "answer.plan",
+        "answer.write",
+        "answer.judge",
+        "dashboard.plan",
+        "dashboard.bind",
+        "report.compose",
+        "stt",
+        "tts"
+      ]
+    },
+    "model": { "type": "string", "minLength": 1 },
+    "provider": { "type": "string", "minLength": 1 },
+    "tableVersion": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "promptSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "schemaSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "result": { "type": "string", "enum": ["pass", "fail"] },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": { "type": "number" }
+    },
+    "errorAbsByShape": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["errorAbs", "calibCount"],
+        "properties": {
+          "errorAbs": { "type": "number", "minimum": 0 },
+          "calibCount": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "createdAt": { "type": "string", "minLength": 1 }
+  }
+}

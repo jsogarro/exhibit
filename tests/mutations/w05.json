@@ -1,0 +1,112 @@
+[
+  {
+    "id": "w05-token-strict-equals",
+    "file": "core/application/local/token.ts",
+    "find": "  return crypto.timingSafeEqual(expectedBuf, candidateBuf)",
+    "replace": "  return expected === candidate",
+    "testFile": "tests/unit/http/boundary.spec.ts",
+    "mustFail": [
+      "AC-144: the token file is mode 0600 under CS_DATA_ROOT/secrets, compared in constant time, absent from logs; requests act as the local user"
+    ]
+  },
+  {
+    "id": "w05-accept-origin-null",
+    "file": "http/boundary.ts",
+    "find": "  if (origin === \"null\") {\n    return false\n  }",
+    "replace": "  if (origin === \"null\") {\n    return true\n  }",
+    "testFile": "tests/unit/http/boundary.spec.ts",
+    "mustFail": [
+      "AC-144: cookie requests from another origin are refused"
+    ]
+  },
+  {
+    "id": "w05-drop-sec-fetch-dest",
+    "file": "http/boundary.ts",
+    "find": "    secFetchMode === \"navigate\" &&\n    secFetchDest === \"document\"",
+    "replace": "    secFetchMode === \"navigate\"",
+    "testFile": "tests/unit/http/boundary.spec.ts",
+    "mustFail": [
+      "AC-144: cookie requests from another origin are refused"
+    ]
+  },
+  {
+    "id": "w05-replay-without-hash-compare",
+    "file": "core/compose.ts",
+    "find": "  if (!hashBytesEqual(new Uint8Array(existing.request_hash), input.requestHash)) {\n    return { kind: \"hash_mismatch\" }\n  }",
+    "replace": "  if (false && !hashBytesEqual(new Uint8Array(existing.request_hash), input.requestHash)) {\n    return { kind: \"hash_mismatch\" }\n  }",
+    "testFile": "tests/integration/http/idempotency.spec.ts",
+    "mustFail": [
+      "AC-47: same key with a different body is 422; parallel duplicates execute once"
+    ]
+  },
+  {
+    "id": "w05-skip-audit-write",
+    "file": "core/compose.ts",
+    "find": "  db.prepare(\n    `insert into audit_event (workspace_id, seq, id, at, actor_type, actor_id, action, target_type, target_id, outcome, request_id, details_json)\n     values (?, ?, ?, ?, ?, ?, 'job.cancel', 'job', ?, 'ok', ?, ?)`,\n  ).run(",
+    "replace": "  if (false) db.prepare(\n    `insert into audit_event (workspace_id, seq, id, at, actor_type, actor_id, action, target_type, target_id, outcome, request_id, details_json)\n     values (?, ?, ?, ?, ?, ?, 'job.cancel', 'job', ?, 'ok', ?, ?)`,\n  ).run(",
+    "testFile": "tests/integration/http/audit-real.spec.ts",
+    "mustFail": [
+      "AC-17: every registered mutating route, called through compose() with fake external adapters, writes exactly one ids-only audit_event on success and none on rollback or idempotent replay"
+    ]
+  },
+  {
+    "id": "w05-emit-cors-wildcard",
+    "file": "http/csp.ts",
+    "find": "    \"X-Content-Type-Options\": \"nosniff\",\n  }",
+    "replace": "    \"X-Content-Type-Options\": \"nosniff\",\n    \"Access-Control-Allow-Origin\": \"*\",\n  }",
+    "testFile": "tests/unit/http/boundary.spec.ts",
+    "mustFail": [
+      "AC-144: every response has frame-ancestors 'none', X-Frame-Options: DENY and no CORS headers"
+    ]
+  },
+  {
+    "id": "w05-skip-host-check-proxy",
+    "file": "proxy.ts",
+    "find": "  if (!checkHostHeader(hostHeader, expectedPort)) {",
+    "replace": "  if (false && !checkHostHeader(hostHeader, expectedPort)) {",
+    "testFile": "tests/api-e2e/http/boundary-built.spec.ts",
+    "mustFail": [
+      "AC-144: on the built server, /_next/static, /healthz, /auth/local and a page answer 403 to a foreign Host and carry the CSP, X-Frame-Options and Referrer-Policy"
+    ]
+  },
+  {
+    "id": "w05-store-5xx-response",
+    "file": "http/idempotency.ts",
+    "find": "  if (resp.status >= 500) {\n    await store.release(",
+    "replace": "  if (false && resp.status >= 500) {\n    await store.release(",
+    "testFile": "tests/integration/http/idempotency.spec.ts",
+    "mustFail": [
+      "AC-47: a duplicate while the first runs is 409 idempotency_in_progress; a 5xx or throw is not stored; a stale running row is taken over"
+    ]
+  },
+  {
+    "id": "w05-reuse-one-nonce",
+    "file": "http/csp.ts",
+    "find": "export function generateNonce(): string {\n  return crypto.randomBytes(16).toString(\"base64\")\n}",
+    "replace": "export function generateNonce(): string {\n  return \"Zml4ZWQtbm9uY2UtbXV0YW50\"\n}",
+    "testFile": "tests/api-e2e/http/boundary-built.spec.ts",
+    "mustFail": [
+      "AC-144: two page requests get distinct nonces, every script tag carries the response's nonce, and the page hydrates with zero CSP violations"
+    ]
+  },
+  {
+    "id": "w05-drop-require-page",
+    "file": "tests/fixtures/http/probe-app/protected/page.tsx",
+    "find": "  const principal = await requirePage()",
+    "replace": "  const principal = { user: { id: \"usr_01ARZ3NDEKTSV4RRFFQ69G5FAV\" }, workspace: { slug: \"default\" } }",
+    "testFile": "tests/api-e2e/http/boundary-built.spec.ts",
+    "mustFail": [
+      "AC-144: a page and its RSC request without the token return 401 with the unauthorized body and no data"
+    ]
+  },
+  {
+    "id": "w05-takeover-without-compare",
+    "file": "core/compose.ts",
+    "find": "  const taken = db.prepare(\n    `update idempotency_key set created_at = ?, expires_at = ?\n     where workspace_id = ? and principal_id = ? and key = ? and state = 'running' and created_at = ? and created_at <= ?`,\n  ).run(input.nowIso, input.expiresAt, input.workspaceId, input.principalId, input.key, existing.created_at, cutoffIso)",
+    "replace": "  const taken = db.prepare(\n    `update idempotency_key set created_at = ?, expires_at = ?\n     where workspace_id = ? and principal_id = ? and key = ? and state = 'running'`,\n  ).run(input.nowIso, input.expiresAt, input.workspaceId, input.principalId, input.key)",
+    "testFile": "tests/integration/http/idempotency.spec.ts",
+    "mustFail": [
+      "AC-47: a duplicate while the first runs is 409 idempotency_in_progress; a 5xx or throw is not stored; a stale running row is taken over"
+    ]
+  }
+]

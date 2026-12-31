@@ -1,0 +1,102 @@
+[
+  {
+    "id": "w09c-drop-env-passthrough",
+    "file": "scripts/p4-soak.ts",
+    "find": "  const config = loadConfig({\n    ...options.env,\n    CS_DATA_ROOT: options.dataRoot,",
+    "replace": "  const config = loadConfig({\n    CS_DATA_ROOT: options.dataRoot,",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "passes env (including OPENROUTER_API_KEY) to loadConfig while preserving CS_DATA_ROOT and CS_INGEST_AUTO_APPROVE_USD overrides"
+    ]
+  },
+  {
+    "id": "w09c-cli-drop-process-env",
+    "file": "scripts/p4-soak.ts",
+    "find": "      env: deps.env ?? process.env, maxUsd: paidFlags.maxUsd,",
+    "replace": "      env: deps.env, maxUsd: paidFlags.maxUsd,",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "CLI passes process.env through to OpenRouter transport without requiring a real key in programmatic calls"
+    ]
+  },
+  {
+    "id": "w09c-skip-workspace-spend-cap",
+    "file": "scripts/p4-soak.ts",
+    "find": "    const limitMicros =\n      options.maxUsd === undefined ? undefined : await applyWorkspaceSpendCap(container, principal, options.maxUsd)",
+    "replace": "    const limitMicros = undefined",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "enforces maxUsd as a hard runtime ceiling via workspace usage limits, makes no further paid calls once reached, and exits non-zero with a clear message"
+    ]
+  },
+  {
+    "id": "w09c-skip-embed-cap-check",
+    "file": "scripts/lib/p4-soak-runtime.ts",
+    "find": "    { jobType: \"index.vectors\", field: \"vectorState\", value: \"failed\", task: TASK_EMBED_TEXT },\n",
+    "replace": "",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "rejects with BudgetExhaustedError when maxUsd cap is hit during vector embedding after documents publish"
+    ]
+  },
+  {
+    "id": "w09c-wire-drop-chat-envelope",
+    "file": "core/adapters/gateway-openrouter/wire.ts",
+    "find": "  return {\n    text: typeof content === \"string\" ? content : undefined,\n    finishReason,\n  }",
+    "replace": "  return typeof content === \"string\" ? (JSON.parse(content) as unknown as { readonly text: string | undefined; readonly finishReason: string | undefined }) : { text: undefined, finishReason: undefined }",
+    "testFile": "tests/unit/extraction/stage1-pipeline.spec.ts",
+    "mustFail": [
+      "feeds a real OpenRouter chat completion through parseOpenRouterResponse into stage 1 and preserves items and finish_reason"
+    ]
+  },
+  {
+    "id": "w09c-wire-drop-length-finish-reason",
+    "file": "core/adapters/gateway-openrouter/wire.ts",
+    "find": "  if (upper === \"LENGTH\") return \"MAX_TOKENS\"\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-pipeline.spec.ts",
+    "mustFail": [
+      "feeds a real OpenRouter chat completion through parseOpenRouterResponse into stage 1 and preserves items and finish_reason"
+    ]
+  },
+  {
+    "id": "w09c-stage1-ignore-finish-reason-only",
+    "file": "core/application/extraction-cache/stage1-model.ts",
+    "find": "    typeof obj.blockReason === \"string\" ||\n    typeof obj.finishReason === \"string\"",
+    "replace": "    typeof obj.blockReason === \"string\"",
+    "testFile": "tests/unit/extraction/stage1-pipeline.spec.ts",
+    "mustFail": [
+      "feeds a real OpenRouter chat completion through parseOpenRouterResponse into stage 1 and preserves items and finish_reason"
+    ]
+  },
+  {
+    "id": "w09c-drain-single-page-jobs-list",
+    "file": "scripts/lib/p4-soak-runtime.ts",
+    "find": "    if (!res.page.hasMore || !res.page.nextCursor) break\n    cursor = res.page.nextCursor",
+    "replace": "    break",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "drains more jobs than one jobs.list page and past 200 ticks, and reports a stall when a full pass makes no progress"
+    ]
+  },
+  {
+    "id": "w09c-drain-cap-200-ticks",
+    "file": "scripts/lib/p4-soak-runtime.ts",
+    "find": "  for (;;) {\n    const ticked = await loop.tickOnce()",
+    "replace": "  for (let step = 0; step < 200; step += 1) {\n    const ticked = await loop.tickOnce()",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "drains more jobs than one jobs.list page and past 200 ticks, and reports a stall when a full pass makes no progress"
+    ]
+  },
+  {
+    "id": "w09c-drain-drop-stall-guard",
+    "file": "scripts/lib/p4-soak-runtime.ts",
+    "find": "    if (advancedWithoutProgress) return { capDenied: null, stalledJobs: active }",
+    "replace": "    if (advancedWithoutProgress) return { capDenied: null, stalledJobs: [] }",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "drains more jobs than one jobs.list page and past 200 ticks, and reports a stall when a full pass makes no progress"
+    ]
+  }
+]

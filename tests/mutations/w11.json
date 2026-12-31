@@ -1,0 +1,232 @@
+[
+  {
+    "id": "w11-busy-heartbeat-marks-lost",
+    "file": "core/adapters/queue-sqlite/queue.ts",
+    "find": "          const maint = writer.readOnly((db) => isMaintenanceActiveInDb(db, clock.now().toISOString()))\n          if (maint) return \"ok\"",
+    "replace": "          const maint = writer.readOnly((db) => isMaintenanceActiveInDb(db, clock.now().toISOString()))\n          if (maint) return \"lost\"",
+    "testFile": "tests/integration/compact/compact.spec.ts",
+    "mustFail": [
+      "AC-36: while VACUUM holds the write lock, the event loop stays live, a busy heartbeat does not mark the compaction lease lost, and heartbeats resume after"
+    ]
+  },
+  {
+    "id": "w11-enqueue-compact-after-purge-commit",
+    "file": "core/application/deletion/purge-catalog-tx.ts",
+    "find": "  if (hashes.length === 0 && input.enqueuePurgeCompactInTx) {",
+    "replace": "  if (false && hashes.length === 0 && input.enqueuePurgeCompactInTx) {",
+    "testFile": "tests/integration/purge/non-catalog.spec.ts",
+    "mustFail": [
+      "AC-36: a purge that inserts no tombstone_blob row enqueues purge.compact in its own transaction, and one that rolls back leaves none"
+    ]
+  },
+  {
+    "id": "w11-remove-extraction-artifacts-before-tx",
+    "file": "core/application/deletion/purge.ts",
+    "find": "  deps.onBeforePurgeTx?.()",
+    "replace": "  await deps.writer.write((db) => { db.prepare(\"update page set artifact_id = null where workspace_id = ?\").run(input.workspaceId); db.prepare(\"delete from extraction_artifact where workspace_id = ?\").run(input.workspaceId) })\n  deps.onBeforePurgeTx?.()",
+    "testFile": "tests/integration/purge/non-catalog.spec.ts",
+    "mustFail": [
+      "AC-36: index.db docs and embeddings.db entries are removed before the purge transaction, idempotently, and a kill before or after the transaction converges"
+    ]
+  },
+  {
+    "id": "w11-unlink-before-epoch-check",
+    "file": "core/adapters/blob-fs/delete-batch.ts",
+    "find": "    assertActiveBlobsLeaseInDb({\n      db,\n      lease,\n      nowIso: clock.now().toISOString(),\n      operation: \"deleteUnreferenced\",\n    })\n\n    const placeholders = batchHashes.map(() => \"?\").join(\", \")\n    const deletedRows = db\n      .prepare(\n        `delete from blob\n         where sha256 in (${placeholders})\n           and ${notRefSql}\n         returning workspace_id, sha256, storage_key`,\n      )\n      .all(...batchHashes) as DeletedBlobRow[]",
+    "replace": "    const placeholders = batchHashes.map(() => \"?\").join(\", \")\n    const preRows = db.prepare(`select workspace_id, sha256, storage_key from blob where sha256 in (${placeholders})`).all(...batchHashes) as DeletedBlobRow[]\n    for (const row of preRows) { rmSync(path.join(dataRoot, row.storage_key), { force: true }) }\n    assertActiveBlobsLeaseInDb({\n      db,\n      lease,\n      nowIso: clock.now().toISOString(),\n      operation: \"deleteUnreferenced\",\n    })\n    const deletedRows = db\n      .prepare(\n        `delete from blob\n         where sha256 in (${placeholders})\n           and ${notRefSql}\n         returning workspace_id, sha256, storage_key`,\n      )\n      .all(...batchHashes) as DeletedBlobRow[]",
+    "testFile": "tests/integration/purge/in-flight.spec.ts",
+    "mustFail": [
+      "AC-36: a third document's ingest holding blobs, which re-put a render the canary shares, keeps it, and the third document publishes with it"
+    ]
+  },
+  {
+    "id": "w11-delete-shared-extraction-artifact",
+    "file": "core/application/deletion/purge-catalog-tx.ts",
+    "find": "         and not exists (\n           select 1 from page p\n           where p.workspace_id = extraction_artifact.workspace_id and p.artifact_id = extraction_artifact.id\n         )",
+    "replace": "         /* mutant: removed shared page NOT EXISTS check */",
+    "testFile": "tests/integration/purge/canary.spec.ts",
+    "mustFail": [
+      "AC-36: the canary byte scan finds its hashes and strings nowhere after purge except the tombstone, keep-ids tables, redacted job ids and a blob another live document references"
+    ]
+  },
+  {
+    "id": "w11-remove-index-docs-inside-purge-tx",
+    "file": "core/application/deletion/purge.ts",
+    "find": "  // 3. Remove index.db docs and embeddings.db owner+cache entries idempotently BEFORE the purge transaction\n  await removeNonCatalogEntries({\n    ...deps,\n    workspaceId: input.workspaceId,\n    ownerId: input.ownerId,\n    versionIds: refs.versionIds,\n    itemVersionIds: refs.itemVersionIds,\n    sleep,\n  })\n  deps.onBeforePurgeTx?.()\n\n  const tombstoneId = deps.idGen.next(\"tmb\")\n  const txStart = performance.now()\n  const txRes = await deps.writer.unitOfWork((db) =>\n    executePurgeCatalogTx({\n      db, workspaceId: input.workspaceId, documentId: input.documentId, tombstoneId, nowIso,\n      deletedBy: input.deletedBy, hooks: deps.hooks,\n      enqueuePurgeCompactInTx: deps.enqueuePurgeCompactInTx,\n      onInsidePurgeTxBeforeCommit: deps.onInsidePurgeTxBeforeCommit,\n    }),\n  )",
+    "replace": "  deps.onBeforePurgeTx?.()\n  const tombstoneId = deps.idGen.next(\"tmb\")\n  const txStart = performance.now()\n  const txRes = await deps.writer.unitOfWork(async (db) => {\n    await removeNonCatalogEntries({\n      ...deps,\n      workspaceId: input.workspaceId,\n      ownerId: input.ownerId,\n      versionIds: refs.versionIds,\n      itemVersionIds: refs.itemVersionIds,\n      sleep,\n    })\n    return executePurgeCatalogTx({\n      db, workspaceId: input.workspaceId, documentId: input.documentId, tombstoneId, nowIso,\n      deletedBy: input.deletedBy, hooks: deps.hooks,\n      enqueuePurgeCompactInTx: deps.enqueuePurgeCompactInTx,\n      onInsidePurgeTxBeforeCommit: deps.onInsidePurgeTxBeforeCommit,\n    })\n  })",
+    "testFile": "tests/integration/purge/non-catalog.spec.ts",
+    "mustFail": [
+      "AC-36: index.db docs and embeddings.db entries are removed before the purge transaction, idempotently, and a kill before or after the transaction converges"
+    ]
+  },
+  {
+    "id": "w11-match-job-rows-raw-locator-only",
+    "file": "core/application/deletion/purge-catalog-tx.ts",
+    "find": "    const esc = jsonEscapedInner(val)\n    if (esc !== val) out.add(esc)",
+    "replace": "    void jsonEscapedInner",
+    "testFile": "tests/integration/purge/canary.spec.ts",
+    "mustFail": [
+      "AC-36: the canary byte scan finds its hashes and strings nowhere after purge except the tombstone, keep-ids tables, redacted job ids and a blob another live document references"
+    ]
+  },
+  {
+    "id": "w11-vacuum-before-tombstone-blob-clears",
+    "file": "core/application/deletion/compact.ts",
+    "find": "         and not exists (\n           select 1 from tombstone_blob tb\n           where tb.workspace_id = t.workspace_id and tb.tombstone_id = t.id\n         )",
+    "replace": "         /* mutant: removed tombstone_blob cleared check */",
+    "testFile": "tests/integration/compact/second-purge.spec.ts",
+    "mustFail": [
+      "AC-36: a purge that commits during a running compaction is covered by that VACUUM or causes one more run, and two purges during one leased compaction end with both tombstones done"
+    ]
+  },
+  {
+    "id": "w11-delete-embed-owners-keep-cache-rows",
+    "file": "core/adapters/embed-cache/index.ts",
+    "find": "          for (const k of keys) {\n            deletedEntries += stmts.deleteCacheStmt.run(workspaceId, k.model, k.dims, k.input_sha256).changes\n          }",
+    "replace": "          void keys",
+    "testFile": "tests/integration/purge/non-catalog.spec.ts",
+    "mustFail": [
+      "AC-36: index.db docs and embeddings.db entries are removed before the purge transaction, idempotently, and a kill before or after the transaction converges"
+    ]
+  },
+  {
+    "id": "w11-purge-compact-key-without-counter",
+    "file": "core/adapters/catalog-sqlite/retention.ts",
+    "find": "      .run(wsId, generateRetentionJobId(), nowIso, `purge.compact:${String(seq)}`, nowIso, nowIso)",
+    "replace": "      .run(wsId, generateRetentionJobId(), nowIso, \"purge.compact:1\", nowIso, nowIso)",
+    "testFile": "tests/integration/compact/compact.spec.ts",
+    "mustFail": [
+      "AC-36: a purge.compact that ends dead is re-enqueued by the next retention.sweep and counted in compaction_deferrals"
+    ]
+  },
+  {
+    "id": "w11-covered-set-read-before-flag-held",
+    "file": "core/application/deletion/compact.ts",
+    "find": "  // 2. Acquire maintenance flag (never acquires 'blobs' lease; r7#4)\n  const acquired = await deps.writer.write((db) =>\n    acquireMaintenanceFlagInDb({ db, ownerId: deps.ownerId, nowMs: deps.clock.now().getTime(), maxSeconds }),\n  )\n  if (!acquired.acquired) {\n    return deferEligible(deps.writer, DEFERRED_LEASES_BUSY, sqliteTmpDir)\n  }\n\n  try {\n    const drained = await waitForBlockingJobs({\n      writer: deps.writer,\n      clock: deps.clock,\n      compactJobId: deps.compactJobId,\n      checkpoints: deps.checkpoints,\n      waitSeconds,\n      sleep,\n    })\n    if (!drained) return await deferEligible(deps.writer, DEFERRED_LEASES_BUSY, sqliteTmpDir)\n\n    const covered = deps.writer.readOnly((db) => listEligibleTombstonesInDb(db))\n    await deps.onAfterCoveredSetRead?.()",
+    "replace": "  // Mutant: read covered tombstones BEFORE maintenance flag is held\n  const covered = deps.writer.readOnly((db) => listEligibleTombstonesInDb(db))\n  await deps.onAfterCoveredSetRead?.()\n  const acquired = await deps.writer.write((db) =>\n    acquireMaintenanceFlagInDb({ db, ownerId: deps.ownerId, nowMs: deps.clock.now().getTime(), maxSeconds }),\n  )\n  if (!acquired.acquired) {\n    return deferEligible(deps.writer, DEFERRED_LEASES_BUSY, sqliteTmpDir)\n  }\n  try {\n    const drained = await waitForBlockingJobs({\n      writer: deps.writer,\n      clock: deps.clock,\n      compactJobId: deps.compactJobId,\n      checkpoints: deps.checkpoints,\n      waitSeconds,\n      sleep,\n    })\n    if (!drained) return await deferEligible(deps.writer, DEFERRED_LEASES_BUSY, sqliteTmpDir)",
+    "testFile": "tests/integration/compact/second-purge.spec.ts",
+    "mustFail": [
+      "AC-36: a purge that commits during a running compaction is covered by that VACUUM or causes one more run, and two purges during one leased compaction end with both tombstones done"
+    ]
+  },
+  {
+    "id": "w11-inbatch-after-commit",
+    "file": "core/adapters/blob-fs/delete-batch.ts",
+    "find": "    // Run inBatch inside the transaction BEFORE unlinking so a throw rolls back rows and files (V5A-17)\n    batchOpts?.inBatch?.(clearedTombstoneIds, db)\n\n    await hooks?.beforeUnlink?.(deletedRows)\n\n    // Synchronous unlink inside the write transaction on purpose (D124, AC-16)\n    for (const row of deletedRows) {\n      rmSync(path.join(dataRoot, row.storage_key), { force: true })\n    }\n\n    await hooks?.afterUnlinkBeforeCommit?.(deletedRows)\n\n    return { deleted: deletedRows.length, kept: keptRow.c }\n  })",
+    "replace": "    await hooks?.beforeUnlink?.(deletedRows)\n    for (const row of deletedRows) {\n      rmSync(path.join(dataRoot, row.storage_key), { force: true })\n    }\n    await hooks?.afterUnlinkBeforeCommit?.(deletedRows)\n    return { deleted: deletedRows.length, kept: keptRow.c, clearedTombstoneIds }\n  }).then((res) => {\n    batchOpts?.inBatch?.(res.clearedTombstoneIds, null)\n    return { deleted: res.deleted, kept: res.kept }\n  })",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: deleteUnreferenced calls inBatch inside the batch transaction and a throw rolls the batch back"
+    ]
+  },
+  {
+    "id": "w11-gc-drain-without-sweep-inbox-orphans",
+    "file": "core/application/blobs/gc.ts",
+    "find": "    // Step 4: sweep orphan inbox files so r7#13 drained purges clean inbox/ without upload.gc (V5A-14)\n    const inboxOrphansRemoved = options.sweepInboxOrphans ? await options.sweepInboxOrphans() : []",
+    "replace": "    const inboxOrphansRemoved: readonly string[] = []",
+    "testFile": "tests/integration/purge/in-flight-jobs.spec.ts",
+    "mustFail": [
+      "AC-36: purge removes the document's inbox/<up_id> file and its jobs' tmp/<job>/ dirs, also after a crash between the purge transaction and the file step"
+    ]
+  },
+  {
+    "id": "w11-keyword-upsert-before-refuse-trashed",
+    "file": "core/compose.ts",
+    "find": "  if (writer) {\n    registerRefuseTrashedHooks(publishHooks, {\n      isDocumentTrashed: (wsId, docId) =>\n        writer.readOnly((db) => {\n          const row = db\n            .prepare(\"select deleted_at from document where workspace_id = ? and id = ?\")\n            .get(wsId, docId) as { readonly deleted_at: string | null } | undefined\n          return row?.deleted_at !== null\n        }),\n    })\n  }",
+    "replace": "  // Mutant: refuse-trashed omitted from first position before keyword index upsert",
+    "testFile": "tests/integration/purge/in-flight-jobs.spec.ts",
+    "mustFail": [
+      "AC-36: a publish paused before beforeFlip when the document is trashed leaves no index doc of the document, and the flip is refused"
+    ]
+  },
+  {
+    "id": "w11-compact-acquires-blobs-lease",
+    "file": "core/application/deletion/compact.ts",
+    "find": "  // 2. Acquire maintenance flag (never acquires 'blobs' lease; r7#4)\n  const acquired = await deps.writer.write((db) =>\n    acquireMaintenanceFlagInDb({",
+    "replace": "  // Mutant: purge.compact acquires 'blobs' lease row\n  await deps.writer.write((db) => {\n    db.prepare(\"insert or replace into lease (name, workspace_id, owner_id, epoch, expires_at, heartbeat_at) values ('blobs', null, ?, 999, '2099-01-01T00:00:00.000Z', ?)\").run(deps.ownerId, deps.clock.now().toISOString())\n  })\n  const acquired = await deps.writer.write((db) =>\n    acquireMaintenanceFlagInDb({",
+    "testFile": "tests/integration/compact/gate.spec.ts",
+    "mustFail": [
+      "AC-36: [r7#4] an ingest job waiting for blobs when compaction starts counts as stopped, so no deferred:leases_busy, and purge.compact never acquires blobs"
+    ]
+  },
+  {
+    "id": "w11-enqueue-compact-when-hashes-inserted",
+    "file": "core/application/deletion/purge-catalog-tx.ts",
+    "find": "  if (hashes.length === 0 && input.enqueuePurgeCompactInTx) {",
+    "replace": "  if (input.enqueuePurgeCompactInTx) {",
+    "testFile": "tests/integration/purge/terminal-drain.spec.ts",
+    "mustFail": [
+      "AC-36: [r7#13] a purge forced failed has its tombstone_blob rows drained by the next blobs.gc and its tombstone reaches done"
+    ]
+  },
+  {
+    "id": "w11-drop-refuse-trashed-hook",
+    "file": "core/application/publish-hooks/refuse-trashed.ts",
+    "find": "      if (await deps.isDocumentTrashed(ctx.scope.workspaceId, ctx.documentId)) {\n        throw new DocumentTrashedError(ctx.documentId)\n      }",
+    "replace": "      if (false && (await deps.isDocumentTrashed(ctx.scope.workspaceId, ctx.documentId))) {\n        throw new DocumentTrashedError(ctx.documentId)\n      }",
+    "testFile": "tests/integration/purge/in-flight-jobs.spec.ts",
+    "mustFail": [
+      "AC-36: a publish paused before beforeFlip when the document is trashed leaves no index doc of the document, and the flip is refused"
+    ]
+  },
+  {
+    "id": "w11-purge-without-doc-lease",
+    "file": "core/application/deletion/purge.ts",
+    "find": "  // Hold doc:<ws>:<doc> before any removal so purge runs after in-flight ingest/publish stops (D178, V4A-03)\n  const docLease = await acquireLeaseWaiting({\n    leases: deps.leases,\n    clock: deps.clock,\n    name: docLeaseName,\n    ownerId: input.ownerId,\n    ttlMs: deps.leaseTtlMs,\n    maxWaitMs: deps.blobsLeaseWaitMs,\n    sleep,\n  })",
+    "replace": "  const docLease = { name: docLeaseName, ownerId: input.ownerId, epoch: 0, expiresAt: \"2099-01-01T00:00:00.000Z\" }",
+    "testFile": "tests/integration/purge/in-flight-jobs.spec.ts",
+    "mustFail": [
+      "AC-36: ?purge=true during ingest.extract_pages or index.vectors waits for the doc lease and removes everything the job wrote"
+    ]
+  },
+  {
+    "id": "w11-count-lease-waits-as-busy-jobs",
+    "file": "core/application/deletion/compact.ts",
+    "find": "  return rows.map((r) => r.id).filter((id) => !checkpoints?.isJobStoppedAtCheckpoint(id))",
+    "replace": "  return rows.map((r) => r.id)",
+    "testFile": "tests/integration/compact/gate.spec.ts",
+    "mustFail": [
+      "AC-36: [r7#4] an ingest job waiting for blobs when compaction starts counts as stopped, so no deferred:leases_busy, and purge.compact never acquires blobs"
+    ]
+  },
+  {
+    "id": "w11-omit-retry-after-on-503-and-429",
+    "file": "http/problems.ts",
+    "find": "    headers.set(\"Retry-After\", \"1\")",
+    "replace": "    // mutant: omitted Retry-After",
+    "testFile": "tests/integration/compact/busy-writes.spec.ts",
+    "mustFail": [
+      "AC-36: a web write during compaction waits CS_DB_BUSY_TIMEOUT_MS then fails 503 maintenance_in_progress with Retry-After; every registry write route maps it the same way; reads and SSE keep working"
+    ]
+  },
+  {
+    "id": "w11-sum-caps-per-user-instead-of-principal",
+    "file": "core/adapters/gateway-openrouter/usage-sqlite.ts",
+    "find": "        \"select coalesce(sum(cost_micros), 0) as s from usage_ledger where workspace_id = ? and api_key_id = ? and created_at >= ? and created_at < ?\",",
+    "replace": "        \"select coalesce(sum(cost_micros), 0) as s from usage_ledger where workspace_id = ? and (api_key_id = ? or user_id is not null) and created_at >= ? and created_at < ?\",",
+    "testFile": "tests/unit/usage/caps.spec.ts",
+    "mustFail": [
+      "AC-56: with a $0.10 cap and $0.04 estimates, five concurrent calls under one principal admit at most two and reject the rest 429 budget_exhausted"
+    ]
+  },
+  {
+    "id": "w11-expose-write-tool-in-mcp",
+    "file": "mcp/tools.ts",
+    "find": "    if (!def.mcp) continue\n    // v1 MCP exposes ONLY read-only tools and ask (spec §8.2, AC-58)\n    const isReadOnly = def.mcp.readOnly && def.scope === \"read\"\n    const isAsk = def.scope === \"ask\"\n    if (!isReadOnly && !isAsk) continue\n\n    const inputSchema = buildToolInputSchema(def)\n    assertNoForbiddenInputs(def.mcp.name, inputSchema)\n    entries.push({\n      name: def.mcp.name,\n      description: `${def.method} ${def.path} (${def.operationId})`,\n      readOnly: isReadOnly,\n      scope: def.scope,\n      route: def,\n      inputSchema,\n      untrustedFields: UNTRUSTED_OUTPUT_FIELDS[def.mcp.name] ?? [],\n    })",
+    "replace": "    const mcpMeta = def.mcp ?? (def.operationId === \"deleteDocument\" ? { name: \"delete_document\", readOnly: false } : undefined)\n    if (!mcpMeta) continue\n    const isReadOnly = mcpMeta.readOnly === true && def.scope === \"read\"\n    const inputSchema = buildToolInputSchema(def)\n    assertNoForbiddenInputs(mcpMeta.name, inputSchema)\n    entries.push({\n      name: mcpMeta.name,\n      description: `${def.method} ${def.path} (${def.operationId})`,\n      readOnly: isReadOnly,\n      scope: def.scope,\n      route: def,\n      inputSchema,\n      untrustedFields: UNTRUSTED_OUTPUT_FIELDS[mcpMeta.name] ?? [],\n    })",
+    "testFile": "tests/integration/mcp/parity.spec.ts",
+    "mustFail": [
+      "AC-58: tools/list holds only read tools and ask; no tool input is a path, file or URL; x-untrusted fields match the snapshot"
+    ]
+  },
+  {
+    "id": "w11-print-mcp-banner-on-stdout",
+    "file": "cli/mcp.ts",
+    "find": "  if (!container.services.usage?.hasAnyLimits()) {\n    process.stderr.write(`Warning: ${MCP_NO_SPEND_CAP_NOTICE}\\n`)\n  }",
+    "replace": "  if (!container.services.usage?.hasAnyLimits()) {\n    process.stdout.write(`Warning: ${MCP_NO_SPEND_CAP_NOTICE}\\n`)\n  }",
+    "testFile": "tests/integration/mcp/transport.spec.ts",
+    "mustFail": [
+      "AC-58: with usage_limit empty, \"no spend cap is set\" goes to stderr on mcp --stdio start, appears in chart-search start beside /mcp and in mcp --help; stdout holds only JSON-RPC frames"
+    ]
+  }
+]

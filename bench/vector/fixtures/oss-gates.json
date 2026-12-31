@@ -1,0 +1,163 @@
+{
+  "exactBoundaryPass": {
+    "candidate": "sqlite-vec",
+    "permissiveLicense": true,
+    "noExtraDaemon": true,
+    "recallUnfilteredAt10": 0.98,
+    "recallFiltered1PctAt10": 0.95,
+    "p95MsAt50k5Clients": 100,
+    "rebuild50kMs": 300000,
+    "ftsNumberHitAt1": { "hits": 7, "total": 10 }
+  },
+  "aboveBoundaryPass": {
+    "candidate": "sqlite-vec",
+    "permissiveLicense": true,
+    "noExtraDaemon": true,
+    "recallUnfilteredAt10": 1.0,
+    "recallFiltered1PctAt10": 1.0,
+    "p95MsAt50k5Clients": 42,
+    "rebuild50kMs": 95000,
+    "ftsNumberHitAt1": { "hits": 8, "total": 10 }
+  },
+  "failG1License": {
+    "candidate": "proprietary-vec",
+    "permissiveLicense": false,
+    "noExtraDaemon": true,
+    "recallUnfilteredAt10": 1.0,
+    "recallFiltered1PctAt10": 1.0,
+    "p95MsAt50k5Clients": 20,
+    "rebuild50kMs": 60000,
+    "ftsNumberHitAt1": { "hits": 8, "total": 10 }
+  },
+  "failG2Daemon": {
+    "candidate": "qdrant",
+    "permissiveLicense": true,
+    "noExtraDaemon": false,
+    "recallUnfilteredAt10": 0.99,
+    "recallFiltered1PctAt10": 0.97,
+    "p95MsAt50k5Clients": 15,
+    "rebuild50kMs": 45000,
+    "ftsNumberHitAt1": { "hits": 8, "total": 10 }
+  },
+  "failG3UnfilteredJustBelow": {
+    "candidate": "sqlite-vec",
+    "permissiveLicense": true,
+    "noExtraDaemon": true,
+    "recallUnfilteredAt10": 0.9799,
+    "recallFiltered1PctAt10": 0.95,
+    "p95MsAt50k5Clients": 100,
+    "rebuild50kMs": 300000,
+    "ftsNumberHitAt1": { "hits": 7, "total": 10 }
+  },
+  "failG3FilteredJustBelow": {
+    "candidate": "sqlite-vec",
+    "permissiveLicense": true,
+    "noExtraDaemon": true,
+    "recallUnfilteredAt10": 0.98,
+    "recallFiltered1PctAt10": 0.9499,
+    "p95MsAt50k5Clients": 100,
+    "rebuild50kMs": 300000,
+    "ftsNumberHitAt1": { "hits": 7, "total": 10 }
+  },
+  "failG4P95JustAbove": {
+    "candidate": "sqlite-vec",
+    "permissiveLicense": true,
+    "noExtraDaemon": true,
+    "recallUnfilteredAt10": 0.98,
+    "recallFiltered1PctAt10": 0.95,
+    "p95MsAt50k5Clients": 100.01,
+    "rebuild50kMs": 300000,
+    "ftsNumberHitAt1": { "hits": 7, "total": 10 }
+  },
+  "failG5RebuildJustAbove": {
+    "candidate": "sqlite-vec",
+    "permissiveLicense": true,
+    "noExtraDaemon": true,
+    "recallUnfilteredAt10": 0.98,
+    "recallFiltered1PctAt10": 0.95,
+    "p95MsAt50k5Clients": 100,
+    "rebuild50kMs": 300001,
+    "ftsNumberHitAt1": { "hits": 7, "total": 10 }
+  },
+  "failG6HitAt1JustBelow": {
+    "candidate": "sqlite-vec",
+    "permissiveLicense": true,
+    "noExtraDaemon": true,
+    "recallUnfilteredAt10": 0.98,
+    "recallFiltered1PctAt10": 0.95,
+    "p95MsAt50k5Clients": 100,
+    "rebuild50kMs": 300000,
+    "ftsNumberHitAt1": { "hits": 6, "total": 10 }
+  },
+  "g6bCases": [
+    {
+      "name": "exact margin wins=4 losses=0 passes",
+      "input": {
+        "wins": 4,
+        "losses": 0,
+        "ties": 196,
+        "slices": [
+          { "name": "commas", "wins": 2, "losses": 0 },
+          { "name": "percent", "wins": 2, "losses": 0 }
+        ]
+      },
+      "expectedSwitch": true
+    },
+    {
+      "name": "margin below 4 (wins=3 losses=0) fails",
+      "input": {
+        "wins": 3,
+        "losses": 0,
+        "ties": 197,
+        "slices": [{ "name": "commas", "wins": 3, "losses": 0 }]
+      },
+      "expectedSwitch": false
+    },
+    {
+      "name": "exact 2x ratio with wilson > 0.5 (wins=24 losses=12) passes",
+      "input": {
+        "wins": 24,
+        "losses": 12,
+        "ties": 164,
+        "slices": [
+          { "name": "commas", "wins": 12, "losses": 6 },
+          { "name": "currency", "wins": 12, "losses": 6 }
+        ]
+      },
+      "expectedSwitch": true
+    },
+    {
+      "name": "below 2x ratio (wins=23 losses=12) fails",
+      "input": {
+        "wins": 23,
+        "losses": 12,
+        "ties": 165,
+        "slices": [{ "name": "commas", "wins": 23, "losses": 12 }]
+      },
+      "expectedSwitch": false
+    },
+    {
+      "name": "2x ratio met but wilson lower <= 0.5 (wins=20 losses=10) fails",
+      "input": {
+        "wins": 20,
+        "losses": 10,
+        "ties": 170,
+        "slices": [{ "name": "commas", "wins": 20, "losses": 10 }]
+      },
+      "expectedSwitch": false
+    },
+    {
+      "name": "overall passes but one slice regresses fails",
+      "input": {
+        "wins": 12,
+        "losses": 2,
+        "ties": 186,
+        "slices": [
+          { "name": "commas", "wins": 11, "losses": 0 },
+          { "name": "parens", "wins": 1, "losses": 2 }
+        ]
+      },
+      "expectedSwitch": false
+    }
+  ]
+}

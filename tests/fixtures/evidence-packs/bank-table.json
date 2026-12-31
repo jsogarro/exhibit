@@ -1,0 +1,33 @@
+{
+  "name": "bank-table",
+  "pack": {
+    "items": [
+      {
+        "itemVersionId": "itv_bank",
+        "documentVersionId": "dv_bank",
+        "documentId": "doc_bank",
+        "entitled": true,
+        "suspect": false,
+        "sourceDeleted": false,
+        "title": "Net interest income by bank",
+        "documentEntities": ["Gamma Research"],
+        "cropUrl": "/v1/items/itm_bank/crop",
+        "values": [
+          { "id": "1:1", "value": 48.9, "scale": 1000000000, "unitKind": "currency", "currency": "USD", "status": "labelled", "errorAbs": null, "axisSpan": null, "headers": ["Alpha Bank", "Net interest income"], "period": "2024" },
+          { "id": "1:2", "value": 52.1, "scale": 1000000000, "unitKind": "currency", "currency": "USD", "status": "labelled", "errorAbs": null, "axisSpan": null, "headers": ["Alpha Bank", "Net interest income"], "period": "2025" },
+          { "id": "2:1", "value": 28.7, "scale": 1000000000, "unitKind": "currency", "currency": "USD", "status": "labelled", "errorAbs": null, "axisSpan": null, "headers": ["Beta Bank", "Net interest income"], "period": "2024" },
+          { "id": "2:2", "value": 30.4, "scale": 1000000000, "unitKind": "currency", "currency": "USD", "status": "labelled", "errorAbs": null, "axisSpan": null, "headers": ["Beta Bank", "Net interest income"], "period": "2025" },
+          { "id": "3:2", "value": -1.2, "scale": 1000000000, "unitKind": "currency", "currency": "USD", "status": "labelled", "errorAbs": null, "axisSpan": null, "headers": ["Beta Bank", "Trading result"], "period": "2025" }
+        ]
+      }
+    ],
+    "coverage": { "requested": ["Alpha Bank 2025", "Beta Bank 2025"], "found": ["Alpha Bank 2025", "Beta Bank 2025"], "missing": [], "inaccessible": 0, "excludedSuspect": [] }
+  },
+  "draft": {
+    "sentences": [
+      { "kind": "numeric", "sentenceId": "a25", "entity": "Alpha Bank", "metric": "net interest income", "period": "2025", "unit": { "kind": "currency", "currency": "USD", "scale": "billion" }, "value": 52.1, "hedged": false, "ref": { "documentVersionId": "dv_bank", "itemVersionId": "itv_bank", "cellId": "1:2" } },
+      { "kind": "numeric", "sentenceId": "b25", "entity": "Beta Bank", "metric": "net interest income", "period": "2025", "unit": { "kind": "currency", "currency": "USD", "scale": "billion" }, "value": 30.4, "hedged": false, "ref": { "documentVersionId": "dv_bank", "itemVersionId": "itv_bank", "cellId": "2:2" } },
+      { "kind": "numeric", "sentenceId": "bt", "entity": "Beta Bank", "metric": "trading result", "period": "2025", "unit": { "kind": "currency", "currency": "USD", "scale": "million" }, "value": -1200, "hedged": false, "ref": { "documentVersionId": "dv_bank", "itemVersionId": "itv_bank", "cellId": "3:2" } }
+    ]
+  }
+}

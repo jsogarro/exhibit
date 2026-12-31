@@ -1,0 +1,57 @@
+[
+  {
+    "id": "w25-upload-put-fetch",
+    "runner": "vitest",
+    "file": "ui/sources/upload.ts",
+    "find": "    await putContentWithXhr({\n      url: created.data.uploadUrl,\n      file,\n      createXhr,\n      signal: deps.signal,\n      onPercent: (percent) => {\n        emit({ phase: \"uploading\", percent, sha256: meta.sha256, uploadId: meta.uploadId })\n      },\n    })",
+    "replace": "    await (deps.fetchImpl ?? globalThis.fetch)(created.data.uploadUrl, { method: \"PUT\", body: file, signal: deps.signal })\n    emit({ phase: \"uploading\", percent: 100, sha256: meta.sha256, uploadId: meta.uploadId })",
+    "testFile": "tests/unit/ui/sources/upload.spec.ts",
+    "mustFail": [
+      "upload: the content PUT reports progress through XMLHttpRequest upload events; without crypto.subtle the file shows a per-file error and the others continue"
+    ]
+  },
+  {
+    "id": "w25-ready-with-skips-bad",
+    "runner": "vitest",
+    "file": "ui/sources/status-line.ts",
+    "find": "  return {\n    state: \"ready_with_skips\",\n    label: SOURCES_STRINGS.status.readyWithSkips,\n    tone: \"neutral\",\n    action: { kind: \"reread\", label: SOURCES_STRINGS.status.rereadAction },\n  }",
+    "replace": "  return {\n    state: \"ready_with_skips\",\n    label: SOURCES_STRINGS.status.readyWithSkips,\n    tone: \"bad\",\n    action: { kind: \"reread\", label: SOURCES_STRINGS.status.rereadAction },\n  }",
+    "testFile": "tests/unit/ui/sources/status-line.spec.ts",
+    "mustFail": [
+      "StatusLine: every displayState maps to the §4.9 words, tone and action"
+    ]
+  },
+  {
+    "id": "w25-sse-no-cap",
+    "runner": "vitest",
+    "file": "ui/sse/budget.ts",
+    "find": "  if (state.activeStreams.size + state.activePuts.size >= state.maxConnections) {\n    return { acquired: false, release: NOOP }\n  }",
+    "replace": "  if (state.activeStreams.size + state.activePuts.size >= 999) {\n    return { acquired: false, release: NOOP }\n  }",
+    "testFile": "tests/unit/ui/sse/budget.spec.ts",
+    "mustFail": [
+      "sse: a sixth stream is refused locally and the caller polls; an in-flight content PUT takes a budget slot, so streams plus uploads never exceed 5; with five streams open a PUT preempts the least recently visible stream, which falls back to polling; at most 2 PUTs run at once and a third waits; resume sends Last-Event-ID"
+    ]
+  },
+  {
+    "id": "w25-upload-stop-on-first-fail",
+    "runner": "playwright",
+    "file": "ui/sources/upload.ts",
+    "find": "  const settled = await Promise.allSettled(\n    files.map((file, fileIndex) => uploadSingleFile({ file, fileIndex, deps, enqueueHash })),\n  )\n  return settled.map((entry, idx) =>\n    entry.status === \"fulfilled\"\n      ? entry.value\n      : {\n          filename: files[idx]?.name ?? \"file\",\n          status: \"error\" as const,\n          errorMessage: entry.reason instanceof Error ? entry.reason.message : \"Upload failed\",\n        },\n  )",
+    "replace": "  const outcomes: UploadFileOutcome[] = []\n  for (let i = 0; i < files.length; i += 1) {\n    const out = await uploadSingleFile({ file: files[i], fileIndex: i, deps, enqueueHash })\n    outcomes.push(out)\n    if (out.status === \"error\") break\n  }\n  return outcomes",
+    "testFile": "tests/ui/browser/sources/upload.spec.ts",
+    "mustFail": [
+      "UI-51: three dropped files upload independently with estimate, 415 copy and duplicate link; client sha256 equals the server's; above the limit Start begins reading"
+    ]
+  },
+  {
+    "id": "w25-sse-reconnect-no-last-event-id",
+    "runner": "playwright",
+    "file": "ui/sse/stream.ts",
+    "find": "    const res = await openSseStream(streamUrl, {\n      lastEventId: cursor.lastEventId,",
+    "replace": "    const res = await openSseStream(streamUrl, {\n      lastEventId: undefined,",
+    "testFile": "tests/ui/browser/sources/status.spec.ts",
+    "mustFail": [
+      "UI-52: each displayState shows its words and tone; reading resumes after a forced disconnect without going backwards; Retry page 47 sends pages [47]; red only for failed and rejected"
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "modality": "rerank",
+  "endpoint": "/rerank",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "bodyEncoding": "utf8",
+  "body": "{\"model\":\"cohere.rerank-v3-5:0\",\"results\":[{\"index\":0,\"relevance_score\":0.796562,\"document\":{\"text\":\"Quarterly GDP growth increased by 2.4 percent.\"}},{\"index\":1,\"relevance_score\":0.022169497,\"document\":{\"text\":\"Average rainfall in October was 32 mm.\"}}],\"usage\":{\"search_units\":1,\"cost\":0.002},\"provider\":\"Amazon Bedrock\",\"id\":\"gen-p0-fixture-rerank-001\"}"
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "w09g-prompt-drop-callout-rule",
+    "file": "core/domain/extraction/stage1/prompt.ts",
+    "find": "  \"A single headline number or statistic callout (with or without an icon or a pictogram), a KPI tile, or a text box of key figures is not a chart. A real chart that happens to include a headline number is still a chart.\",\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09g: prompt excludes headline-number callouts and defines multi-panel rules, wire schema exposes optional panel fields, and hashes change"
+    ]
+  },
+  {
+    "id": "w09g-prompt-drop-panel-rule",
+    "file": "core/domain/extraction/stage1/prompt.ts",
+    "find": "  'For a multi-panel figure, return each lettered or numbered panel as its own chart with panel_label (for example \"A\") and parent_figure_title (the figure\\'s printed title, for example \"FIGURE B4.1.4 Inflation in 2008-10 and 2020-21\"); set its title to the panel\\'s printed title, and do not return a separate wrapper item for the whole figure.',\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09g: prompt excludes headline-number callouts and defines multi-panel rules, wire schema exposes optional panel fields, and hashes change"
+    ]
+  },
+  {
+    "id": "w09g-wire-schema-drop-panel-fields",
+    "file": "core/domain/extraction/stage1/prompt.ts",
+    "find": "  panel_label: z.string().optional(),\n  parent_figure_title: z.string().optional(),\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09g: prompt excludes headline-number callouts and defines multi-panel rules, wire schema exposes optional panel fields, and hashes change"
+    ]
+  },
+  {
+    "id": "w09g-parse-skip-callout-backstop",
+    "file": "core/domain/extraction/stage1/parse.ts",
+    "find": "    if (isNonDataTitle(result.data.title) || isHeadlineCalloutChart(result.data)) {",
+    "replace": "    if (isNonDataTitle(result.data.title)) {",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09g: drops structureless headline-number callout charts while keeping real charts and tables"
+    ]
+  },
+  {
+    "id": "w09g-callout-drop-tables-too",
+    "file": "core/domain/extraction/stage1/parse.ts",
+    "find": "  if (item.kind !== \"chart\") return false\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09g: drops structureless headline-number callout charts while keeping real charts and tables"
+    ]
+  },
+  {
+    "id": "w09g-commit-drop-panel-mapping",
+    "file": "core/application/extraction-cache/stage1-commit.ts",
+    "find": "    parentFigureTitle: fi.detected.parent_figure_title ?? null,\n    panelLabel: fi.detected.panel_label ?? null,\n",
+    "replace": "",
+    "testFile": "tests/integration/ingest/stage1-panels-callouts.spec.ts",
+    "mustFail": [
+      "persists panel_label and parent_figure_title to item_version while dropping structureless headline-number callouts"
+    ]
+  },
+  {
+    "id": "w09g-matcher-ignore-panel-fields",
+    "file": "core/domain/matching/items.ts",
+    "find": "  if (parentFp || panelFp) {\n    return `${fp}|${item.kind}|${parentFp}|${panelFp}|${dataHash}`\n  }\n",
+    "replace": "",
+    "testFile": "tests/unit/matching/items-exact.spec.ts",
+    "mustFail": [
+      "AC-82: matches reordered multi-panel charts deterministically even when panels share titles"
+    ]
+  }
+]

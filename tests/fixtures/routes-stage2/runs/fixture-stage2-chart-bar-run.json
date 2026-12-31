@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "cs.eval.run/1",
+  "runId": "fixture-stage2-chart-bar-run",
+  "gateId": "P2",
+  "task": "extract.chart.series",
+  "model": "google/gemini-3.1-flash-lite",
+  "provider": "Google AI Studio",
+  "tableVersion": "0000000000000000000000000000000000000000000000000000000000000000",
+  "promptSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "schemaSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "result": "pass",
+  "metrics": { "M3.calib.bar.charts": 12 },
+  "errorAbsByShape": { "M3.bar": { "errorAbs": 4.2, "calibCount": 12 } },
+  "createdAt": "2026-12-28T00:00:00.000Z"
+}

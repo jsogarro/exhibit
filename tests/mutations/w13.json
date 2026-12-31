@@ -1,0 +1,62 @@
+[
+  {
+    "id": "w13-allow-layout-images",
+    "file": "core/domain/charts/allowlist.ts",
+    "find": "  if (\"images\" in layout) {\n    throw new PlotlyAllowlistError(\"forbidden_layout_images\", \"layout.images\", \"layout.images is forbidden\")\n  }",
+    "replace": "  if (\"images\" in layout) {\n    return\n  }",
+    "testFile": "tests/unit/charts/allowlist.spec.ts",
+    "mustFail": [
+      "AC-65: the validator rejects layout.images, source/href/url keys, URL-bearing shapes, updatemenus with arbitrary args, config, transforms and HTML in strings"
+    ]
+  },
+  {
+    "id": "w13-write-export-row-from-get",
+    "file": "http/routes/items-data.ts",
+    "find": "    // Synchronous in-memory direct export: writes no export row, job, or blob (AC-144)\n    const rendered = await services.directExport.renderItemExport(principal, params.id as Id<\"itm\">, {",
+    "replace": "    if (services.exports) {\n      await services.exports.createExport(\n        principal,\n        { subjectType: \"item\", subjectId: params.id as Id<\"itm\">, format: query.format, view: query.view },\n        { requestId: \"mutant-get-export\" },\n      )\n    }\n    const rendered = await services.directExport.renderItemExport(principal, params.id as Id<\"itm\">, {",
+    "testFile": "tests/integration/http/get-safety.spec.ts",
+    "mustFail": [
+      "AC-144: a cold GET /v1/items/{id}/export writes nothing and calls no gateway"
+    ]
+  },
+  {
+    "id": "w13-skip-escaping-axis-titles",
+    "file": "core/domain/charts/helpers.ts",
+    "find": "function formatAxisTitle(axis: { readonly label: string; readonly unit?: string | null }): string {\n  const label = sanitizeChartString(axis.label)\n  const rawUnit = axis.unit ?? \"\"\n  const unit = rawUnit.length > 0 ? sanitizeChartString(rawUnit) : \"\"\n  return unit.length > 0 ? sanitizeChartString(`${axis.label} (${rawUnit})`) : label\n}",
+    "replace": "function formatAxisTitle(axis: { readonly label: string; readonly unit?: string | null }): string {\n  return axis.unit ? `${axis.label} (${axis.unit})` : axis.label\n}",
+    "testFile": "tests/unit/charts/allowlist.spec.ts",
+    "mustFail": [
+      "AC-65: document strings are escaped and capped; interpolated points get hollow markers set by code"
+    ]
+  },
+  {
+    "id": "w13-mark-interpolated-filled",
+    "file": "core/domain/charts/helpers.ts",
+    "find": "    symbols.push(isLabelled ? \"circle\" : \"circle-open\")",
+    "replace": "    symbols.push(\"circle\")",
+    "testFile": "tests/unit/charts/allowlist.spec.ts",
+    "mustFail": [
+      "AC-65: document strings are escaped and capped; interpolated points get hollow markers set by code"
+    ]
+  },
+  {
+    "id": "w13-drop-at-formula-prefix",
+    "file": "core/domain/export/csv.ts",
+    "find": "export const FORMULA_LEADING_CHARS: ReadonlySet<string> = new Set([\"=\", \"+\", \"-\", \"@\", \"\\t\", \"\\r\"])",
+    "replace": "export const FORMULA_LEADING_CHARS: ReadonlySet<string> = new Set([\"=\", \"+\", \"-\", \"\\t\", \"\\r\"])",
+    "testFile": "tests/integration/exports/csv.spec.ts",
+    "mustFail": [
+      "AC-79: CSV and TSV prefix formula-leading characters, put units and periods in headers, end with a source row and carry each value's status"
+    ]
+  },
+  {
+    "id": "w13-wrong-png-text-crc",
+    "file": "core/domain/export/png-text.ts",
+    "find": "  const crc = crc32Fn(typeAndData) >>> 0",
+    "replace": "  const crc = crc32Fn(data) >>> 0",
+    "testFile": "tests/integration/items/crop.spec.ts",
+    "mustFail": [
+      "AC-79: /crop?download=true and PNG export with view=crop return a file whose name and embedded text chunk hold the citation"
+    ]
+  }
+]

@@ -1,0 +1,52 @@
+{
+  "schema": "cs.extraction.doc/1",
+  "schemaVersion": 1,
+  "workspaceId": "ws_01J00000000000000000000001",
+  "documentId": "doc_01J00000000000000000000001",
+  "documentVersionId": "dv_01J00000000000000000000001",
+  "versionNo": 1,
+  "pdfSha256": "9999999999999999999999999999999999999999999999999999999999999999",
+  "pageCount": 4,
+  "extractorFingerprint": "fp_v1_test_0001",
+  "routePolicyVersion": "routes-2026-12-24.1",
+  "renderer": {
+    "name": "poppler",
+    "version": "24.08.0",
+    "dpi": 120
+  },
+  "createdAt": "2026-12-24T12:00:00.000Z",
+  "pages": [
+    {
+      "pageNo": 1,
+      "status": "ok",
+      "pageBlobSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "artifactId": "art_01J00000000000000000000001",
+      "renderSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "itemCount": 1
+    },
+    {
+      "pageNo": 2,
+      "status": "ok",
+      "pageBlobSha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+      "artifactId": "art_01J00000000000000000000002",
+      "renderSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "itemCount": 1
+    },
+    {
+      "pageNo": 3,
+      "status": "partial",
+      "pageBlobSha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "artifactId": "art_01J00000000000000000000003",
+      "renderSha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "itemCount": 1
+    },
+    {
+      "pageNo": 4,
+      "status": "refused",
+      "pageBlobSha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+      "artifactId": "art_01J00000000000000000000004",
+      "renderSha256": "8888888888888888888888888888888888888888888888888888888888888888",
+      "itemCount": 0
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "w04-skip-epoch-check-before-commit",
+    "file": "core/adapters/catalog-sqlite/tx-ops.ts",
+    "find": "        if (row?.epoch !== expectedEpoch) {\n          return Promise.reject(new LeaseLostError(name, expectedEpoch))\n        }",
+    "replace": "        if (false && row?.epoch !== expectedEpoch) {\n          return Promise.reject(new LeaseLostError(name, expectedEpoch))\n        }",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: a writer whose lease lapsed between put and row commit has the commit refused and re-puts"
+    ]
+  },
+  {
+    "id": "w04-unlink-outside-transaction",
+    "file": "core/adapters/blob-fs/delete-batch.ts",
+    "find": "    await hooks?.beforeUnlink?.(deletedRows)\n\n    // Synchronous unlink inside the write transaction on purpose (D124, AC-16)\n    for (const row of deletedRows) {\n      rmSync(path.join(dataRoot, row.storage_key), { force: true })\n    }\n\n    await hooks?.afterUnlinkBeforeCommit?.(deletedRows)\n\n    return { deleted: deletedRows.length, kept: keptRow.c }\n  })",
+    "replace": "    return { deletedRows, keptCount: keptRow.c }\n  }).then(async ({ deletedRows, keptCount }) => {\n    await hooks?.beforeUnlink?.(deletedRows)\n    for (const row of deletedRows) {\n      rmSync(path.join(dataRoot, row.storage_key), { force: true })\n    }\n    await hooks?.afterUnlinkBeforeCommit?.(deletedRows)\n    return { deleted: deletedRows.length, kept: keptCount }\n  })",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: [r7#1c] no acquire succeeds while a delete transaction is open past the TTL"
+    ]
+  },
+  {
+    "id": "w04-count-lease-wait-toward-attempts",
+    "file": "core/adapters/queue-sqlite/queue-ops.ts",
+    "find": "           attempts = attempts - 1,",
+    "replace": "           attempts = attempts,",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: [r7#3] a job behind a held lease past CS_BLOBS_LEASE_WAIT_MS fails blobs_lease_timeout and is queued with attempts unchanged"
+    ]
+  },
+  {
+    "id": "w04-remove-jitter-bounds",
+    "file": "core/adapters/queue-sqlite/retry.ts",
+    "find": "  const clamped = Math.min(1 + JITTER_FRACTION, Math.max(1 - JITTER_FRACTION, factor))\n  return Math.round(base * clamped)",
+    "replace": "  return Math.round(base * (factor + 1.5))",
+    "testFile": "tests/unit/worker/retry.spec.ts",
+    "mustFail": [
+      "AC-21: retries follow 30 s / 2 m / 10 m / 1 h \u00b120 %; permanent errors do not retry"
+    ]
+  },
+  {
+    "id": "w04-claim-without-running-cap",
+    "file": "core/adapters/queue-sqlite/claim.ts",
+    "find": "           and coalesce(r.cnt, 0) < ?",
+    "replace": "           and (coalesce(r.cnt, 0) < ? or 1 = 1)",
+    "testFile": "tests/unit/worker/retry.spec.ts",
+    "mustFail": [
+      "AC-21: interactive claims before ingest before maintenance; a workspace never exceeds its running cap"
+    ]
+  },
+  {
+    "id": "w04-scheduler-without-lease",
+    "file": "worker/scheduler-loop.ts",
+    "find": "      if (!lease) return { acquired: false, evaluated: 0, enqueued: 0 }\n      const res = await options.schedules.runDue(lease)",
+    "replace": "      const effective = lease ?? { name: \"scheduler\", ownerId: options.ownerId, epoch: 0, expiresAt: \"2099-01-01T00:00:00.000Z\" }\n      const res = await options.schedules.runDue(effective)",
+    "testFile": "tests/unit/schedule/schedule.spec.ts",
+    "mustFail": [
+      "AC-23: two scheduler loops enqueue each due schedule once; a 3-day outage runs a daily schedule once"
+    ]
+  },
+  {
+    "id": "w04-delete-batch-in-without-not-exists",
+    "file": "core/adapters/blob-fs/delete-batch.ts",
+    "find": "           and ${notRefSql}",
+    "replace": "           /* mutant: removed NOT EXISTS */",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: a 100-hash delete batch with one referenced hash deletes the other 99 rows and files, keeps the referenced one, removes every batch hash's tombstone_blob row and returns {deleted, kept}; a rerun is a no-op"
+    ]
+  },
+  {
+    "id": "w04-drop-owner-reentry-check",
+    "file": "core/adapters/queue-sqlite/lease-coordinator.ts",
+    "find": "      if (existing && reentrant && existing.reentrant) {",
+    "replace": "      if (false && existing && reentrant && existing.reentrant) {",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: one owner's N nested blobs holds write one lease row per batch and a waiting job keeps renewing its doc lease"
+    ]
+  },
+  {
+    "id": "w04-worker-id-as-lease-owner",
+    "file": "core/adapters/queue-sqlite/keys.ts",
+    "find": "  return `${jobId}:${String(attempt)}`",
+    "replace": "  return \"worker-singleton\"",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: the lease owner is the job attempt, so two jobs in one worker process never share a blobs hold"
+    ]
+  },
+  {
+    "id": "w04-rename-before-row-insert",
+    "file": "core/adapters/blob-fs/store.ts",
+    "find": "    // Insert blob row FIRST, then rename into place (V23)\n    await options.writer.write((db) => {\n      const nowIso = options.clock.now().toISOString()\n      assertActiveBlobsLeaseInDb({ db, lease, nowIso, operation: \"put\" })\n      db.prepare(\n        `insert or ignore into blob (workspace_id, sha256, size_bytes, mime, storage_key, created_at)\n         values (?, ?, ?, ?, ?, ?)`,\n      ).run(scope.workspaceId, sha256, sizeBytes, putOptions.mime, key, nowIso)\n    })\n\n    await options.hooks?.afterRowInsertBeforeRename?.()\n\n    mkdirSync(path.dirname(finalPath), { recursive: true })\n    renameSync(tmpPath, finalPath)",
+    "replace": "    mkdirSync(path.dirname(finalPath), { recursive: true })\n    renameSync(tmpPath, finalPath)\n\n    await options.writer.write((db) => {\n      const nowIso = options.clock.now().toISOString()\n      assertActiveBlobsLeaseInDb({ db, lease, nowIso, operation: \"put\" })\n      db.prepare(\n        `insert or ignore into blob (workspace_id, sha256, size_bytes, mime, storage_key, created_at)\n         values (?, ?, ?, ?, ?, ?)`,\n      ).run(scope.workspaceId, sha256, sizeBytes, putOptions.mime, key, nowIso)\n    })\n\n    await options.hooks?.afterRowInsertBeforeRename?.()",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: a crash between the blob row insert and the rename leaves a row with no file, which the next writer re-puts"
+    ]
+  },
+  {
+    "id": "w04-fixed-maintenance-key",
+    "file": "core/adapters/queue-sqlite/keys.ts",
+    "find": "  return `${type}:${dueIso}`",
+    "replace": "  return type",
+    "testFile": "tests/unit/worker/maintenance-keys.spec.ts",
+    "mustFail": [
+      "AC-18: a maintenance job's key carries its occurrence, so a second day's run is enqueued after the first finished"
+    ]
+  },
+  {
+    "id": "w04-write-corpus-json-before-row",
+    "file": "core/adapters/catalog-sqlite/prepare.ts",
+    "find": "    const corpus = await ensureCorpusRow(store, migResult.schemaVersion, clock)\n    writeCorpusJsonIfChanged(corpusJsonPath, corpus)",
+    "replace": "    writeCorpusJsonIfChanged(corpusJsonPath, { corpusId: randomUUID(), schemaVersion: migResult.schemaVersion, createdAt: clock.now().toISOString() })\n    const corpus = await ensureCorpusRow(store, migResult.schemaVersion, clock)",
+    "testFile": "tests/integration/start/open-once.spec.ts",
+    "mustFail": [
+      "AC-16: two start processes on an empty root create one corpus row, one corpus.json, one user and one workspace"
+    ]
+  },
+  {
+    "id": "w04-purge-compact-key-without-counter",
+    "file": "core/adapters/queue-sqlite/keys.ts",
+    "find": "  return `purge.compact:${String(seq)}`",
+    "replace": "  return \"purge.compact\"",
+    "testFile": "tests/contract/jobs.contract.ts",
+    "mustFail": [
+      "AC-18: a re-enqueue after a terminal job of the same work gets a new job"
+    ]
+  },
+  {
+    "id": "w04-verify-with-immutable-1",
+    "file": "core/adapters/catalog-sqlite/files.ts",
+    "find": "  const db = new BetterSqlite3(dbPath, { readonly: true, fileMustExist: true })",
+    "replace": "  const db = new BetterSqlite3(`file:${dbPath}?immutable=1`, { readonly: true, fileMustExist: true })",
+    "testFile": "tests/integration/start/verify-first.spec.ts",
+    "mustFail": [
+      "AC-16: a refused data root keeps its bytes and journal mode"
+    ]
+  },
+  {
+    "id": "w04-inbatch-after-commit",
+    "file": "core/adapters/blob-fs/delete-batch.ts",
+    "find": "    // Run inBatch inside the transaction BEFORE unlinking so a throw rolls back rows and files (V5A-17)\n    batchOpts?.inBatch?.(clearedTombstoneIds, db)\n\n    await hooks?.beforeUnlink?.(deletedRows)\n\n    // Synchronous unlink inside the write transaction on purpose (D124, AC-16)\n    for (const row of deletedRows) {\n      rmSync(path.join(dataRoot, row.storage_key), { force: true })\n    }\n\n    await hooks?.afterUnlinkBeforeCommit?.(deletedRows)\n\n    return { deleted: deletedRows.length, kept: keptRow.c }\n  })",
+    "replace": "    await hooks?.beforeUnlink?.(deletedRows)\n\n    for (const row of deletedRows) {\n      rmSync(path.join(dataRoot, row.storage_key), { force: true })\n    }\n\n    await hooks?.afterUnlinkBeforeCommit?.(deletedRows)\n\n    return { deleted: deletedRows.length, kept: keptRow.c, clearedTombstoneIds }\n  }).then((res) => {\n    batchOpts?.inBatch?.(res.clearedTombstoneIds)\n    return { deleted: res.deleted, kept: res.kept }\n  })",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: deleteUnreferenced calls inBatch inside the batch transaction and a throw rolls the batch back"
+    ]
+  },
+  {
+    "id": "w04-migrate-before-verify",
+    "file": "core/application/dataroot/open.ts",
+    "find": "  // Always verify before any write or migration (D185, V4A-19)\n  const pre = await verifyDataRoot(rootPath, {",
+    "replace": "  if (options.prepare) { await options.prepare(rootPath) }\n  const pre = await verifyDataRoot(rootPath, {",
+    "testFile": "tests/integration/start/verify-first.spec.ts",
+    "mustFail": [
+      "AC-16: a refused data root keeps its bytes and journal mode"
+    ]
+  }
+]

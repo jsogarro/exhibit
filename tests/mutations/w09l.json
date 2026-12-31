@@ -1,0 +1,83 @@
+[
+  {
+    "id": "w09l-repro-unseeded-rng",
+    "file": "bench/vector/data.ts",
+    "find": "const j = Math.floor(rng() * (i + 1))",
+    "replace": "const j = Math.floor(Math.random() * (i + 1))",
+    "testFile": "tests/integration/bench/repro.spec.ts",
+    "mustFail": [
+      "AC-96@M1: the same seed gives the same recall numbers and a schema-valid result file"
+    ]
+  },
+  {
+    "id": "w09l-repro-drop-unfiltered-concurrent",
+    "file": "bench/vector/run.ts",
+    "find": "      const repUnf = opts.layout === \"partition-key\"\n        ? await pool.run({ workspaceId: null, queries: opts.dataset.queries, k: 10 })\n        : []",
+    "replace": "      const repUnf: number[] = []",
+    "testFile": "tests/integration/bench/repro.spec.ts",
+    "mustFail": [
+      "AC-96@M1: the partition-key layout also times unfiltered queries from 5 concurrent clients"
+    ]
+  },
+  {
+    "id": "w09l-ac14-hold-blobs-during-gateway",
+    "file": "core/application/ingest/extract-stage1.ts",
+    "find": "  // 3. Model vision call through gateway (NEVER holding blobs lease!)\n  const modelOut = await callStage1Model({\n    deps,\n    input,\n    jpegBytes,\n    promptSha: params.promptSha,\n    schemaSha: params.schemaSha,\n    rendererVersion: params.rendererVersion,\n    estimateMicros: params.estimateMicros,\n  })",
+    "replace": "  // 3. Mutant: hold blobs lease across gateway call\n  const modelOut = await deps.withBlobsLease(input.leaseOwner, () => callStage1Model({\n    deps,\n    input,\n    jpegBytes,\n    promptSha: params.promptSha,\n    schemaSha: params.schemaSha,\n    rendererVersion: params.rendererVersion,\n    estimateMicros: params.estimateMicros,\n  }))",
+    "testFile": "tests/integration/ingest/merged-path.spec.ts",
+    "mustFail": [
+      "AC-14: a blobs holder waiting during a 100-page fake ingest at 200 ms per page acquires within one page's latency"
+    ]
+  },
+  {
+    "id": "w09l-preflight-flush-every-page",
+    "file": "core/application/ingest/extract-stage1.ts",
+    "find": "export const DEFAULT_BLOB_COMMIT_BATCH_SIZE = 10",
+    "replace": "export const DEFAULT_BLOB_COMMIT_BATCH_SIZE = 1",
+    "testFile": "tests/integration/ingest/preflight-job.spec.ts",
+    "mustFail": [
+      "ingest: the preflight job puts the PDF blob under the blobs lease and creates the document and version; a 100-page fake ingest makes at most ceil(100/N) + 2 blobs acquires"
+    ]
+  },
+  {
+    "id": "w09l-reuse-disable-cache-hit",
+    "file": "core/application/ingest/reuse.ts",
+    "find": "  if (params.force) return null",
+    "replace": "  return null",
+    "testFile": "tests/integration/ingest/reuse.spec.ts",
+    "mustFail": [
+      "AC-35: re-ingesting a 100-page PDF with one changed page calls the extractor once",
+      "AC-35: inserting a page at the front calls it once"
+    ]
+  },
+  {
+    "id": "w09l-commit-always-put-existing-image",
+    "file": "core/application/extraction-cache/stage1-commit.ts",
+    "find": "  const imageSha256 = (await deps.blobs.exists(scope, work.renderSha256))",
+    "replace": "  const imageSha256 = (false && await deps.blobs.exists(scope, work.renderSha256))",
+    "testFile": "tests/unit/extraction/stage1-jobs-commit.spec.ts",
+    "mustFail": [
+      "skips redundant blob puts for already-stored page image and text blobs while putting missing ones"
+    ]
+  },
+  {
+    "id": "w09l-soak-cap-200-ticks",
+    "file": "scripts/lib/p4-soak-runtime.ts",
+    "find": "  for (;;) {\n    const ticked = await loop.tickOnce()",
+    "replace": "  for (let step = 0; step < 200; step += 1) {\n    const ticked = await loop.tickOnce()",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "drains more jobs than one jobs.list page and past 200 ticks, and reports a stall when a full pass makes no progress"
+    ]
+  },
+  {
+    "id": "w09l-soak-ignore-injected-sandbox",
+    "file": "scripts/p4-soak.ts",
+    "find": "  const sandbox = options.sandbox ?? createPosixSandboxRunner({ mode: \"auto\" })",
+    "replace": "  const sandbox = createPosixSandboxRunner({ mode: \"auto\" })",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "uses an injected sandbox override when provided to runP4Soak"
+    ]
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "schema": "cs.extraction.page/1",
+  "schemaVersion": 1,
+  "workspaceId": "ws_01J00000000000000000000001",
+  "documentId": "doc_01J00000000000000000000001",
+  "documentVersionId": "dv_01J00000000000000000000001",
+  "pageNo": 4,
+  "widthPt": 612,
+  "heightPt": 792,
+  "rotation": 0,
+  "hasText": false,
+  "textSha256": null,
+  "imageSha256": null,
+  "renderSha256": "8888888888888888888888888888888888888888888888888888888888888888",
+  "status": "refused",
+  "failureReason": "safety_refusal",
+  "itemsDropped": 0,
+  "extractorFingerprint": "fp_v1_test_0001",
+  "routePolicyVersion": "routes-2026-12-24.1",
+  "warnings": [
+    {
+      "pageNo": 4,
+      "reason": "model_refusal",
+      "message": "Model declined to extract page 4"
+    }
+  ],
+  "items": []
+}

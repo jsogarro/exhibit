@@ -1,0 +1,82 @@
+[
+  {
+    "id": "w09i-shutdown-keep-claiming",
+    "file": "worker/job-loop.ts",
+    "find": "      state.stopping = true\n      if (timers.poll) { clearInterval(timers.poll); timers.poll = null }\n",
+    "replace": "      state.stopping = false\n",
+    "testFile": "tests/integration/start/shutdown.spec.ts",
+    "mustFail": [
+      "AC-23: SIGTERM stops claiming, finishes or releases running jobs within 25 s and exits 0"
+    ]
+  },
+  {
+    "id": "w09i-shutdown-skip-release",
+    "file": "worker/job-loop.ts",
+    "find": "  for (const entry of stillRunning) await queue.release(entry.job.id, workerId, entry.job.attempts)\n",
+    "replace": "  void stillRunning\n",
+    "testFile": "tests/integration/start/shutdown.spec.ts",
+    "mustFail": [
+      "AC-23: SIGTERM stops claiming, finishes or releases running jobs within 25 s and exits 0"
+    ]
+  },
+  {
+    "id": "w09i-shutdown-zero-grace",
+    "file": "worker/job-loop.ts",
+    "find": "  const outcome = await Promise.race([allDone, timeout])\n",
+    "replace": "  void allDone; void timeout; const outcome = \"timeout\" as const\n",
+    "testFile": "tests/integration/start/shutdown.spec.ts",
+    "mustFail": [
+      "AC-23: SIGTERM stops claiming, finishes or releases running jobs within 25 s and exits 0"
+    ]
+  },
+  {
+    "id": "w09i-release-check-skip-nested-git",
+    "file": "scripts/release-check.ts",
+    "find": "  for (const n of nestedGitDirs) ctx.errors.push(`Nested .git directory found: ${n}`)\n",
+    "replace": "  void nestedGitDirs\n",
+    "testFile": "tests/unit/tooling/release-check.spec.ts",
+    "mustFail": [
+      "AC-4: each planted condition fails"
+    ]
+  },
+  {
+    "id": "w09i-release-check-skip-gitleaks",
+    "file": "scripts/release-check.ts",
+    "find": "  if (!sec.ok) ctx.errors.push(`Secret scan failed: ${sec.output}`)\n",
+    "replace": "  void sec\n",
+    "testFile": "tests/unit/tooling/release-check.spec.ts",
+    "mustFail": [
+      "AC-4: each planted condition fails"
+    ]
+  },
+  {
+    "id": "w09i-release-check-skip-rule-table-gate",
+    "file": "scripts/release-check.ts",
+    "find": "      if (gated && !rule.gate) errors.push(`Gated task \"${rule.task ?? \"\"}\" missing gate record in ${rel}`)\n",
+    "replace": "      void gated\n",
+    "testFile": "tests/unit/tooling/release-check.spec.ts",
+    "mustFail": [
+      "AC-4: each planted condition fails"
+    ]
+  },
+  {
+    "id": "w09i-status-skip-poll-terminal",
+    "file": "ui/sources/useLiveJobTracking.ts",
+    "find": "        if (!TERMINAL_JOB_STATES.has(job.state)) return\n        stopPollSlot(refs, docId)\n        onTerminal(docId, job.state)\n",
+    "replace": "        void job\n",
+    "testFile": "tests/ui/browser/sources/status.spec.ts",
+    "mustFail": [
+      "UI-52: each displayState shows its words and tone; reading resumes after a forced disconnect without going backwards; Retry page 47 sends pages [47]; red only for failed and rejected"
+    ]
+  },
+  {
+    "id": "w09i-status-drop-last-event-id",
+    "file": "ui/api/sse.ts",
+    "find": "  if (options.lastEventId) headers.set(\"Last-Event-ID\", options.lastEventId)\n",
+    "replace": "  void options.lastEventId\n",
+    "testFile": "tests/ui/browser/sources/status.spec.ts",
+    "mustFail": [
+      "UI-52: each displayState shows its words and tone; reading resumes after a forced disconnect without going backwards; Retry page 47 sends pages [47]; red only for failed and rejected"
+    ]
+  }
+]

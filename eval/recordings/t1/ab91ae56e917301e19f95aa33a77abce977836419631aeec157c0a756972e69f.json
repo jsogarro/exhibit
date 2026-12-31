@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "cs.recording/1",
+  "task": "rerank",
+  "ruleId": "rerank-v1",
+  "rowVersion": "44caedbba4e7354554b02be144e2462d337ad68eb221b93118266c075e059fe8",
+  "inputSha256": "7c3b56331420b0ff4cb6e925460d32d8cba8e0a270a0cf1c8ebb95d94ab30b69",
+  "model": "cohere/rerank-v3.5",
+  "response": {
+    "payload": {
+      "results": [
+        {
+          "index": 1,
+          "relevance_score": 0.9
+        },
+        {
+          "index": 0,
+          "relevance_score": 0.1
+        }
+      ]
+    },
+    "actualModel": "cohere/rerank-v3.5",
+    "actualProvider": "Amazon Bedrock",
+    "inputTokens": null,
+    "outputTokens": null,
+    "providerCostUsd": 0,
+    "latencyMs": 0
+  }
+}

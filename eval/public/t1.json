@@ -1,0 +1,30 @@
+[
+  {
+    "id": "synthetic-output",
+    "query": "Which chart shows quarterly production?",
+    "shape": "line",
+    "queryClass": "paraphrase",
+    "catalog": [
+      {
+        "id": "rainfall",
+        "docSha256": "4cdc3c87fb99032256264d6238b677ef5e6583392f3fcdc33727e66aba7d8f93",
+        "page": 1,
+        "regionOrdinal": 0,
+        "title": "Monthly rainfall"
+      },
+      {
+        "id": "output",
+        "docSha256": "4cdc3c87fb99032256264d6238b677ef5e6583392f3fcdc33727e66aba7d8f93",
+        "page": 1,
+        "regionOrdinal": 1,
+        "title": "Quarterly output"
+      }
+    ],
+    "gold": {
+      "docSha256": "4cdc3c87fb99032256264d6238b677ef5e6583392f3fcdc33727e66aba7d8f93",
+      "page": 1,
+      "regionOrdinal": 1,
+      "titleFingerprint": "quarterly output"
+    }
+  }
+]

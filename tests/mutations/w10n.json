@@ -1,0 +1,32 @@
+[
+  {
+    "id": "w10n-compose-reloads-in-runtime-mode",
+    "file": "eval/cli-runtime.ts",
+    "find": "compose(config, { role: \"worker\", ruleTable: loadEvalRuleTable(env) })",
+    "replace": "compose(config, { role: \"worker\" })",
+    "testFile": "tests/unit/eval-runs/paid-callers.spec.ts",
+    "mustFail": [
+      "AC-97@M1: composes with CS_MODEL_RULES_FILE set to the candidate table and routes chart series to its row"
+    ]
+  },
+  {
+    "id": "w10n-eval-loader-runtime-mode",
+    "file": "eval/cli-runtime.ts",
+    "find": "mode: \"eval-harness\" as const } : {}\n  return loadRuleTableFromFs",
+    "replace": "mode: \"runtime\" as const } : {}\n  return loadRuleTableFromFs",
+    "testFile": "tests/unit/eval-runs/paid-callers.spec.ts",
+    "mustFail": [
+      "AC-97@M1: composes with CS_MODEL_RULES_FILE set to the candidate table and routes chart series to its row"
+    ]
+  },
+  {
+    "id": "w10n-runtime-accepts-candidate",
+    "file": "core/adapters/rule-table-fs/load.ts",
+    "find": "    hasher: params.hasher,\n    mode: \"runtime\",\n  })\n}",
+    "replace": "    hasher: params.hasher,\n    mode: \"eval-harness\",\n  })\n}",
+    "testFile": "tests/unit/eval-runs/paid-callers.spec.ts",
+    "mustFail": [
+      "AC-97@M1: runtime compose still refuses a candidate table file"
+    ]
+  }
+]

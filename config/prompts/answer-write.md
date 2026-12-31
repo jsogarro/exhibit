@@ -1,0 +1,1 @@
+Return typed sentences using the supplied schema. Cite the exact item version, document version and cell or observation for each number. Use the evidence headers for the entity, metric, period, unit and scale. Include a numeric sentence for every input to arithmetic or a comparison. Hedge estimates. Select framing by template ID. Omit claims without supporting evidence.

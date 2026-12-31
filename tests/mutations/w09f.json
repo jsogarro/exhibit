@@ -1,0 +1,73 @@
+[
+  {
+    "id": "w09f-soak-hardcode-auto-approve-20",
+    "file": "scripts/p4-soak.ts",
+    "find": "    CS_INGEST_AUTO_APPROVE_USD: docApprovalUsd,",
+    "replace": "    CS_INGEST_AUTO_APPROVE_USD: \"20\",",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "auto-approves and publishes a document whose high estimate exceeds $20 even when it exceeds maxUsd, because --max-usd caps spend at runtime"
+    ]
+  },
+  {
+    "id": "w09f-soak-drop-max-usd-per-document",
+    "file": "scripts/p4-soak.ts",
+    "find": "    CS_INGEST_MAX_USD_PER_DOCUMENT: docApprovalUsd,\n    CS_INGEST_MAX_USD_PER_DOCUMENT_FILE: undefined,\n",
+    "replace": "",
+    "testFile": "tests/integration/ingest/p4-soak.spec.ts",
+    "mustFail": [
+      "auto-approves and publishes a document whose high estimate exceeds $20 even when it exceeds maxUsd, because --max-usd caps spend at runtime"
+    ]
+  },
+  {
+    "id": "w09f-stage1-skip-graphics-filter",
+    "file": "core/application/ingest/extract-stage1.ts",
+    "find": "  const filtered = filterChartsWithoutGraphics(modelOut.items, graphicBoxes)",
+    "replace": "  const filtered = { items: modelOut.items, dropped: 0 }",
+    "testFile": "tests/integration/ingest/stage1-graphics.spec.ts",
+    "mustFail": [
+      "drops stage-1 chart detections on a text-only Figure Notes page even with a top header rule",
+      "keeps a real vector chart with a caption while dropping a text-only chart hallucination on the same page"
+    ]
+  },
+  {
+    "id": "w09f-graphics-drop-tables-too",
+    "file": "core/domain/extraction/stage1/graphics.ts",
+    "find": "    if (item.kind !== \"chart\") {\n      kept.push(item)\n      continue\n    }\n",
+    "replace": "",
+    "testFile": "tests/integration/ingest/stage1-graphics.spec.ts",
+    "mustFail": [
+      "keeps a real raster-image chart with a caption and keeps a text-only data table"
+    ]
+  },
+  {
+    "id": "w09f-graphics-count-glyph-uses",
+    "file": "core/domain/extraction/stage1/graphics.ts",
+    "find": "  if (!href || href.startsWith(\"glyph-\")) return null",
+    "replace": "  if (!href) return null",
+    "testFile": "tests/unit/extraction/stage1-graphics.spec.ts",
+    "mustFail": [
+      "extractSvgGraphicBoxes ignores glyph definitions, clipPaths, and page background rect on text-only SVGs"
+    ]
+  },
+  {
+    "id": "w09f-graphics-ignore-defs-images",
+    "file": "core/domain/extraction/stage1/graphics.ts",
+    "find": "  const img = defImages.get(href)\n  if (img) {\n    return rectBounds({ x: ux + img.x, y: uy + img.y, w: img.w, h: img.h }, mat)\n  }",
+    "replace": "  if (defImages.has(href)) return null",
+    "testFile": "tests/integration/ingest/stage1-graphics.spec.ts",
+    "mustFail": [
+      "keeps a real raster-image chart with a caption and keeps a text-only data table"
+    ]
+  },
+  {
+    "id": "w09f-poppler-drop-graphic-boxes",
+    "file": "core/adapters/pdf-poppler/preflight.ts",
+    "find": "    extractPageGraphicBoxes: (pdfPath, page, options) =>\n      extractPageGraphicBoxesSandboxed({ sandbox: deps.sandbox, pdfPath, page, options }),\n",
+    "replace": "",
+    "testFile": "tests/integration/ingest/stage1-graphics.spec.ts",
+    "mustFail": [
+      "drops stage-1 chart detections on a text-only Figure Notes page even with a top header rule"
+    ]
+  }
+]

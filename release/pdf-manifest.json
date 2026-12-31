@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "tests/fixtures/blank-and-table.pdf",
+      "sha256": "52d712a38073e647837a9ac5fbc722fe2c1a38df811212a1e7d07256183eda73",
+      "origin": "Synthetic test fixture created in commit 4fbd0cd for blank-page and table detection",
+      "rightsBasis": "Author-created test fixture (Apache-2.0)"
+    },
+    {
+      "path": "tests/fixtures/chart.pdf",
+      "sha256": "7b72be20750e563ec1a33cef76de57cc699b0c95a0c8456ba36afd7871d3f72b",
+      "origin": "Synthetic chart test fixture created in commit 6115254",
+      "rightsBasis": "Author-created test fixture (Apache-2.0)"
+    },
+    {
+      "path": "tests/fixtures/contents.pdf",
+      "sha256": "a716c4b91866f58cedf759769445ba4e016527991373fe4641f2ed82600e61e9",
+      "origin": "Synthetic table-of-contents test fixture created in commit fd4169f",
+      "rightsBasis": "Author-created test fixture (Apache-2.0)"
+    },
+    {
+      "path": "tests/fixtures/cropbox.pdf",
+      "sha256": "d0186db1c8cbc96f42c6da0e62131fdde6a241a2dca7c6f415be0a442af1d8ab",
+      "origin": "Synthetic cropbox geometry test fixture created in commit fd4169f",
+      "rightsBasis": "Author-created test fixture (Apache-2.0)"
+    },
+    {
+      "path": "tests/fixtures/injection-control.pdf",
+      "sha256": "adef712876ecee1f2222040a4d1dde900bfbf0512acf696db2ce4c6b85617664",
+      "origin": "Synthetic benign control fixture created in commit e7493ff",
+      "rightsBasis": "Author-created test fixture (Apache-2.0)"
+    },
+    {
+      "path": "tests/fixtures/injection.pdf",
+      "sha256": "132a49eb9610dbc72c125c8b6404c371d7e842748014561c18cf95b633163e5c",
+      "origin": "Synthetic prompt-injection test fixture created in commit e7493ff",
+      "rightsBasis": "Author-created test fixture (Apache-2.0)"
+    },
+    {
+      "path": "tests/fixtures/rotated.pdf",
+      "sha256": "0ec16da6e45673ee6996d643366c5385396e993b028b31f61247d436c86dba3b",
+      "origin": "Synthetic rotated-page test fixture created in commit fd4169f",
+      "rightsBasis": "Author-created test fixture (Apache-2.0)"
+    },
+    {
+      "path": "tests/fixtures/two-page.pdf",
+      "sha256": "5d56ffae8ded176226cb0ea5be80792a15015254cffc4611555f03ae4dadd3e1",
+      "origin": "Synthetic two-page test fixture created in commit 6115254",
+      "rightsBasis": "Author-created test fixture (Apache-2.0)"
+    }
+  ]
+}

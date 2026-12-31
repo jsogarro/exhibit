@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Exhibit P1 Vector Benchmark Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "generatedAt",
+    "seed",
+    "hardware",
+    "versions",
+    "config",
+    "recall",
+    "runs"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "enum": ["cs.bench.vector/1"]
+    },
+    "generatedAt": {
+      "type": "string"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform", "arch", "cpus", "cpuModel", "totalMemoryBytes", "nodeVersion"],
+      "properties": {
+        "platform": { "type": "string" },
+        "arch": { "type": "string" },
+        "cpus": { "type": "integer", "minimum": 1 },
+        "cpuModel": { "type": "string" },
+        "totalMemoryBytes": { "type": "integer", "minimum": 1 },
+        "nodeVersion": { "type": "string" }
+      }
+    },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sqliteVec", "betterSqlite3", "node"],
+      "properties": {
+        "sqliteVec": { "type": "string" },
+        "betterSqlite3": { "type": "string" },
+        "node": { "type": "string" }
+      }
+    },
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dims", "n", "queries", "k", "selectivity", "clients", "layout", "repetitions"],
+      "properties": {
+        "dims": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "n": { "type": "integer", "minimum": 1 },
+        "queries": { "type": "integer", "minimum": 1 },
+        "k": { "type": "integer", "minimum": 1 },
+        "selectivity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "clients": { "type": "integer", "minimum": 1 },
+        "layout": { "type": "string", "enum": ["partition-key", "table-per-workspace"] },
+        "repetitions": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "recall": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unfilteredAt10",
+          "unfilteredAt50",
+          "filtered1PctAt10",
+          "filtered1PctAt50"
+        ],
+        "properties": {
+          "unfilteredAt10": { "type": "number", "minimum": 0, "maximum": 1 },
+          "unfilteredAt50": { "type": "number", "minimum": 0, "maximum": 1 },
+          "filtered1PctAt10": { "type": "number", "minimum": 0, "maximum": 1 },
+          "filtered1PctAt50": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dims",
+          "layout",
+          "datasetChecksum",
+          "recall",
+          "latencyMs",
+          "write",
+          "rebuildMs",
+          "diskBytes",
+          "diskBytesPerVector",
+          "rssBytes"
+        ],
+        "properties": {
+          "dims": { "type": "integer", "minimum": 1 },
+          "layout": { "type": "string", "enum": ["partition-key", "table-per-workspace"] },
+          "datasetChecksum": { "type": "string" },
+          "recall": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "unfilteredAt10",
+              "unfilteredAt50",
+              "filtered1PctAt10",
+              "filtered1PctAt50"
+            ],
+            "properties": {
+              "unfilteredAt10": { "type": "number", "minimum": 0, "maximum": 1 },
+              "unfilteredAt50": { "type": "number", "minimum": 0, "maximum": 1 },
+              "filtered1PctAt10": { "type": "number", "minimum": 0, "maximum": 1 },
+              "filtered1PctAt50": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          },
+          "latencyMs": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["singleClient", "concurrentClients"],
+            "properties": {
+              "singleClient": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["p50", "p95", "p99", "iqr"],
+                "properties": {
+                  "p50": { "type": "number", "minimum": 0 },
+                  "p95": { "type": "number", "minimum": 0 },
+                  "p99": { "type": "number", "minimum": 0 },
+                  "iqr": { "type": "number", "minimum": 0 }
+                }
+              },
+              "concurrentClients": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["clients", "p50", "p95", "p99", "iqr"],
+                "properties": {
+                  "clients": { "type": "integer", "minimum": 1 },
+                  "p50": { "type": "number", "minimum": 0 },
+                  "p95": { "type": "number", "minimum": 0 },
+                  "p99": { "type": "number", "minimum": 0 },
+                  "iqr": { "type": "number", "minimum": 0 }
+                }
+              },
+              "unfilteredConcurrentClients": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["clients", "p50", "p95", "p99", "iqr"],
+                "properties": {
+                  "clients": { "type": "integer", "minimum": 1 },
+                  "p50": { "type": "number", "minimum": 0 },
+                  "p95": { "type": "number", "minimum": 0 },
+                  "p99": { "type": "number", "minimum": 0 },
+                  "iqr": { "type": "number", "minimum": 0 }
+                }
+              }
+            }
+          },
+          "write": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["bulkUpsertRowsPerSec", "singleUpsertMs", "deleteByIdsMs"],
+            "properties": {
+              "bulkUpsertRowsPerSec": { "type": "number", "minimum": 0 },
+              "singleUpsertMs": { "type": "number", "minimum": 0 },
+              "deleteByIdsMs": { "type": "number", "minimum": 0 }
+            }
+          },
+          "rebuildMs": { "type": "number", "minimum": 0 },
+          "diskBytes": { "type": "integer", "minimum": 0 },
+          "diskBytesPerVector": { "type": "number", "minimum": 0 },
+          "rssBytes": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

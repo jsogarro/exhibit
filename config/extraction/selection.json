@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "cs.extraction-selection/1",
+  "record": "eval/runs/p2-2026-12-28-replay.json",
+  "promptShas": {
+    "prompts/chart-helper-call.md": "e4d7f0fb90851a439d011d87811f8f4edc07000242bf67ddcb58a9a236e8528a",
+    "prompts/check-second.md": "14b358108010d70a46f492f845a92280f1921fadaaff9e3a0c8b74c59722667d",
+    "prompts/table-headers.md": "61a24bb30a0a2583db9e8fd8b9019058ab0db52cdb6b1f0b9ceb29859358bfdc"
+  },
+  "schemaShas": {},
+  "tables": { "method": "poppler-grid", "verdict": "poppler-grid-vlm" },
+  "charts": {
+    "default": { "method": "path-i", "model": "google/gemini-2.5-flash-lite" },
+    "line": { "method": "path-i", "model": "google/gemini-2.5-flash-lite" }
+  }
+}

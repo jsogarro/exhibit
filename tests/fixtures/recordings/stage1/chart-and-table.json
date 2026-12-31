@@ -1,0 +1,23 @@
+{
+  "description": "Synthetic stage-1 response with one valid chart and one valid table",
+  "items": [
+    {
+      "kind": "chart",
+      "title": "Synthetic Quarterly Growth",
+      "title_printed": true,
+      "summary": "Quarterly growth rose from 2.1% to 4.5% across 2024.",
+      "axis_labels": ["Percent (%)", "Quarter"],
+      "key_figures": ["2.1%", "4.5%"],
+      "box_2d": [120, 80, 420, 720]
+    },
+    {
+      "kind": "table",
+      "title": "Synthetic Regional Metrics",
+      "title_printed": true,
+      "summary": "Regional operating margin reached 21.0% in Q4 2024.",
+      "column_headers": ["Region", "Revenue", "Margin"],
+      "key_figures": ["1,234", "21.0%"],
+      "box_2d": [480, 80, 760, 900]
+    }
+  ]
+}

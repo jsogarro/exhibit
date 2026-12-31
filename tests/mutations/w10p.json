@@ -1,0 +1,152 @@
+[
+  {
+    "id": "w10p-quarter-year-first",
+    "file": "eval/charts/x-key.ts",
+    "find": "(m) => quarter(m[1], m[2])",
+    "replace": "(m) => quarter(m[1], \"1\")",
+    "testFile": "tests/unit/eval-charts/x-alignment.spec.ts",
+    "mustFail": [
+      "AC-97@M1: quarters match across publisher and model spellings"
+    ]
+  },
+  {
+    "id": "w10p-month-name-offset",
+    "file": "eval/charts/x-key.ts",
+    "find": "MONTHS.indexOf(name.slice(0, 3)) + 1",
+    "replace": "MONTHS.indexOf(name.slice(0, 3))",
+    "testFile": "tests/unit/eval-charts/x-alignment.spec.ts",
+    "mustFail": [
+      "AC-97@M1: months match month names, ISO months and month-end dates"
+    ]
+  },
+  {
+    "id": "w10p-label-case",
+    "file": "eval/charts/x-key.ts",
+    "find": ".trim().toLowerCase().replace(/\\s+/g, \" \")",
+    "replace": ".trim().replace(/\\s+/g, \" \")",
+    "testFile": "tests/unit/eval-charts/x-alignment.spec.ts",
+    "mustFail": [
+      "AC-97@M1: categories match ignoring case and whitespace"
+    ]
+  },
+  {
+    "id": "w10p-label-whitespace",
+    "file": "eval/charts/x-key.ts",
+    "find": ".trim().toLowerCase().replace(/\\s+/g, \" \")",
+    "replace": ".trim().toLowerCase()",
+    "testFile": "tests/unit/eval-charts/x-alignment.spec.ts",
+    "mustFail": [
+      "AC-97@M1: categories match ignoring case and whitespace"
+    ]
+  },
+  {
+    "id": "w10p-us-date",
+    "file": "eval/charts/x-key.ts",
+    "find": "(m) => dayKey(Number(m[3]), Number(m[1]), Number(m[2]))",
+    "replace": "(m) => dayKey(Number(m[3]), Number(m[2]), Number(m[1]))",
+    "testFile": "tests/unit/eval-charts/x-alignment.spec.ts",
+    "mustFail": [
+      "AC-97@M1: year ticks match dated gold, including US month/day/year strings"
+    ]
+  },
+  {
+    "id": "w10p-coarsen-floor",
+    "file": "eval/charts/x-key.ts",
+    "find": "Math.floor(monthIdx / (per ?? 1))",
+    "replace": "Math.round(monthIdx / (per ?? 1))",
+    "testFile": "tests/unit/eval-charts/x-alignment.spec.ts",
+    "mustFail": [
+      "AC-97@M1: month-end dates fall in the quarter and half that contain them"
+    ]
+  },
+  {
+    "id": "w10p-closest-wins",
+    "file": "eval/charts/x-align.ts",
+    "find": "(!held || hit.offset < held.offset)",
+    "replace": "true",
+    "testFile": "tests/unit/eval-charts/x-alignment.spec.ts",
+    "mustFail": [
+      "AC-97@M1: predictions outside the gold range are dropped, and each gold point takes only its closest prediction"
+    ]
+  },
+  {
+    "id": "w10p-gold-range",
+    "file": "eval/charts/x-align.ts",
+    "find": "idx === null || !r || idx < r.lo || idx > r.hi ? null",
+    "replace": "idx === null || !r ? null",
+    "testFile": "tests/unit/eval-charts/x-alignment.spec.ts",
+    "mustFail": [
+      "AC-97@M1: predictions outside the gold range are dropped, and each gold point takes only its closest prediction"
+    ]
+  },
+  {
+    "id": "w10p-coarse-tick-period",
+    "file": "eval/charts/x-align.ts",
+    "find": "indexAt(gold, pred.freq) === pred.idx ? 0 : null",
+    "replace": "indexAt(gold, pred.freq) !== pred.idx ? 0 : null",
+    "testFile": "tests/unit/eval-charts/x-alignment.spec.ts",
+    "mustFail": [
+      "AC-97@M1: a coarser prediction (a year tick) matches the first gold point inside that period and no other"
+    ]
+  },
+  {
+    "id": "w10p-exact-count",
+    "file": "eval/charts/metrics.ts",
+    "find": "recoveredExact += offset === 0 ? pt.recovered : 0",
+    "replace": "recoveredExact += pt.recovered",
+    "testFile": "tests/unit/eval-charts/x-alignment.spec.ts",
+    "mustFail": [
+      "AC-97@M1: a predicted period between gold periods matches the nearest gold period and records the offset, without interpolating gold"
+    ]
+  },
+  {
+    "id": "w10p-replay-cost",
+    "file": "eval/replay.ts",
+    "find": "Promise.resolve({ ...hit, costUsd: 0 })",
+    "replace": "Promise.resolve(hit)",
+    "testFile": "tests/unit/eval-runs/replay.spec.ts",
+    "mustFail": [
+      "AC-97@M1: the replay caller answers by method, chart and task at cost 0, whatever the prompt"
+    ]
+  },
+  {
+    "id": "w10p-replay-m5-only",
+    "file": "eval/replay.ts",
+    "find": "arm === \"M5\" &&",
+    "replace": "true &&",
+    "testFile": "tests/unit/eval-runs/replay.spec.ts",
+    "mustFail": [
+      "AC-97@M1: a missing call of any other arm is refused even when M2's read is logged"
+    ]
+  },
+  {
+    "id": "w10p-replay-run-id",
+    "file": "eval/charts/run.ts",
+    "find": "runId: `p2-${params.date}${params.replayOf ? \"-replay\" : \"\"}`",
+    "replace": "runId: `p2-${params.date}`",
+    "testFile": "tests/unit/eval-runs/replay.spec.ts",
+    "mustFail": [
+      "AC-97@M1: a replayed run costs 0, calls no live caller and writes a summary that names the run it replays"
+    ]
+  },
+  {
+    "id": "w10p-replay-summary-field",
+    "file": "eval/charts/run.ts",
+    "find": "...(params.replayOf ? { replayOf: params.replayOf } : {}),",
+    "replace": "",
+    "testFile": "tests/unit/eval-runs/replay.spec.ts",
+    "mustFail": [
+      "AC-97@M1: a replayed run costs 0, calls no live caller and writes a summary that names the run it replays"
+    ]
+  },
+  {
+    "id": "w10p-replay-flag",
+    "file": "eval/run-support.ts",
+    "find": "return argv.includes(\"--replay\") ? readValue(argv, \"--replay\") : undefined",
+    "replace": "return undefined",
+    "testFile": "tests/unit/eval-runs/replay.spec.ts",
+    "mustFail": [
+      "AC-97@M1: --replay takes a file path and is absent by default"
+    ]
+  }
+]

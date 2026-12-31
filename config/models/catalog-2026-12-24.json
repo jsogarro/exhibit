@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-24",
+  "models": [
+    {
+      "id": "google/gemini-2.5-flash-lite",
+      "providers": ["Google"],
+      "capabilities": ["vision", "json_schema", "long_context"],
+      "contextLength": 1000000,
+      "zdr": true
+    },
+    {
+      "id": "google/gemini-2.5-flash",
+      "providers": ["Google"],
+      "capabilities": ["vision", "json_schema", "long_context"],
+      "contextLength": 1000000,
+      "zdr": true
+    },
+    {
+      "id": "anthropic/claude-sonnet-4",
+      "providers": ["Anthropic"],
+      "capabilities": ["vision", "json_schema", "long_context"],
+      "contextLength": 200000,
+      "zdr": true
+    },
+    {
+      "id": "openai/gpt-4.1-mini",
+      "providers": ["OpenAI"],
+      "capabilities": ["vision", "json_schema", "long_context"],
+      "contextLength": 1000000,
+      "zdr": true
+    },
+    {
+      "id": "openai/text-embedding-3-small",
+      "providers": ["OpenAI"],
+      "capabilities": ["embeddings"],
+      "contextLength": 8192,
+      "zdr": true,
+      "dims": 1536
+    },
+    {
+      "id": "cohere/rerank-v3.5",
+      "providers": ["Amazon Bedrock"],
+      "capabilities": ["rerank"],
+      "contextLength": 4096,
+      "zdr": true
+    },
+    {
+      "id": "openai/whisper-1",
+      "providers": ["OpenAI"],
+      "capabilities": ["stt"],
+      "contextLength": 4096,
+      "zdr": false
+    },
+    {
+      "id": "google/gemini-2.5-flash-tts",
+      "providers": ["Google"],
+      "capabilities": ["tts"],
+      "contextLength": 32768,
+      "zdr": false
+    },
+    {
+      "id": "local/llama-3.2-vision",
+      "providers": ["local"],
+      "capabilities": ["vision", "json_schema"],
+      "contextLength": 128000,
+      "zdr": true,
+      "local": true
+    },
+    {
+      "id": "local/nomic-embed-text",
+      "providers": ["local"],
+      "capabilities": ["embeddings"],
+      "contextLength": 8192,
+      "zdr": true,
+      "local": true,
+      "dims": 768
+    }
+  ]
+}

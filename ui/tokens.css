@@ -1,0 +1,212 @@
+/* Exhibit design tokens (spec 02-ui-spec.md §6, UD17 AA fixes, Option 2A) */
+
+:root {
+  /* Canvas and surfaces (light) */
+  --canvas: #F6F4EF;
+  --canvas-sunk: #EFECE5;
+  --surface: #FFFFFF;
+  --surface-2: #FBFAF7;
+  --paper: #FFFFFF;
+  --scrim: rgba(28, 27, 24, 0.46);
+
+  /* Ink */
+  --ink: #24231F;
+  --ink-2: #4B4943;
+  --muted: #6E6A62;
+  --faint: #A6A196;
+  --hairline: #E6E2D9;
+  --hairline-strong: #D6D1C5;
+  --control-border: #8B877D;
+
+  /* Accent: deep teal */
+  --accent: #136F68;
+  --accent-hover: #0E5B55;
+  --accent-soft: #E3F0EE;
+  --accent-ink: #0B4A45;
+  --on-accent: #FFFFFF;
+  --focus-ring: 2px solid var(--accent);
+  --focus-offset: 2px;
+
+  /* Status: true states only */
+  --ok: #2D794C;
+  --ok-soft: #E6F2EA;
+  --warn: #955E10;
+  --warn-soft: #FAF0DC;
+  --bad: #B23A3A;
+  --bad-soft: #F8E5E3;
+  --ai: #6B5AA6;
+  --ai-soft: #EEEBF7;
+
+  /* Chart palette (avoids accent) */
+  --c1: #3B6FB6;
+  --c2: #C4702A;
+  --c3: #8E5AA8;
+  --c4: #C75A5A;
+  --c5: #5E9C59;
+  --c6: #7C8796;
+  --chart-grid: #ECE9E2;
+  --chart-axis: #8A857B;
+  --chart-text: #6E6A62;
+
+  /* Typography */
+  --font-ui: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-shelf: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --t-xs: 0.75rem;
+  --t-sm: 0.8125rem;
+  --t-base: 0.875rem;
+  --t-md: 0.96875rem;
+  --t-lg: 1.125rem;
+  --t-xl: 1.375rem;
+  --t-2xl: 1.75rem;
+  --t-3xl: 2.25rem;
+  --lh-tight: 1.25;
+  --lh: 1.5;
+  --w-regular: 400;
+  --w-medium: 500;
+  --w-semibold: 600;
+
+  /* Space (4 px base) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+  --s16: 64px;
+
+  /* Radii */
+  --r-sm: 6px;
+  --r: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-pill: 999px;
+
+  /* Elevation */
+  --sh-1: 0 1px 2px rgba(40, 34, 24, 0.05), 0 1px 1px rgba(40, 34, 24, 0.04);
+  --sh-2: 0 2px 6px rgba(40, 34, 24, 0.06), 0 8px 24px rgba(40, 34, 24, 0.06);
+  --sh-3: 0 12px 40px rgba(40, 34, 24, 0.16), 0 2px 8px rgba(40, 34, 24, 0.08);
+
+  /* Sizes */
+  --ctl-h: 34px;
+  --topbar-h: 60px;
+  --rail-w: 248px;
+  --detail-w: 380px;
+  --target-min: 24px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 180ms;
+}
+
+.dark {
+  --canvas: #1D1D1B;
+  --canvas-sunk: #191917;
+  --surface: #262624;
+  --surface-2: #2D2D2A;
+  --paper: #F4F2EC;
+  --scrim: rgba(0, 0, 0, 0.6);
+
+  --ink: #ECE9E2;
+  --ink-2: #CFCBC2;
+  --muted: #9E9A90;
+  --faint: #6E6B64;
+  --hairline: #34332F;
+  --hairline-strong: #43413C;
+  --control-border: #807D75;
+
+  --accent: #4DB3A8;
+  --accent-hover: #67C3B9;
+  --accent-soft: #1E3634;
+  --accent-ink: #9AD9D1;
+  --on-accent: #0F1F1D;
+
+  --ok: #6BBF8A;
+  --ok-soft: #1F3326;
+  --warn: #DDA24A;
+  --warn-soft: #3A2E1A;
+  --bad: #E27C7C;
+  --bad-soft: #3B2222;
+  --ai: #A79BDB;
+  --ai-soft: #2C2840;
+
+  --c1: #6E9FE0;
+  --c2: #F0A35E;
+  --c3: #B78BD0;
+  --c4: #E08484;
+  --c5: #86C381;
+  --c6: #A3ADBA;
+  --chart-grid: #34332F;
+  --chart-axis: #8A867D;
+  --chart-text: #B5B0A6;
+
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --sh-2: 0 2px 6px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --sh-3: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* System theme: dark first paint with no cookie and no flash */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --canvas: #1D1D1B;
+    --canvas-sunk: #191917;
+    --surface: #262624;
+    --surface-2: #2D2D2A;
+    --paper: #F4F2EC;
+    --scrim: rgba(0, 0, 0, 0.6);
+
+    --ink: #ECE9E2;
+    --ink-2: #CFCBC2;
+    --muted: #9E9A90;
+    --faint: #6E6B64;
+    --hairline: #34332F;
+    --hairline-strong: #43413C;
+    --control-border: #807D75;
+
+    --accent: #4DB3A8;
+    --accent-hover: #67C3B9;
+    --accent-soft: #1E3634;
+    --accent-ink: #9AD9D1;
+    --on-accent: #0F1F1D;
+
+    --ok: #6BBF8A;
+    --ok-soft: #1F3326;
+    --warn: #DDA24A;
+    --warn-soft: #3A2E1A;
+    --bad: #E27C7C;
+    --bad-soft: #3B2222;
+    --ai: #A79BDB;
+    --ai-soft: #2C2840;
+
+    --c1: #6E9FE0;
+    --c2: #F0A35E;
+    --c3: #B78BD0;
+    --c4: #E08484;
+    --c5: #86C381;
+    --c6: #A3ADBA;
+    --chart-grid: #34332F;
+    --chart-axis: #8A867D;
+    --chart-text: #B5B0A6;
+
+    --sh-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --sh-2: 0 2px 6px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    --sh-3: 0 12px 40px rgba(0, 0, 0, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}

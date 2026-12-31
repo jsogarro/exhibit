@@ -1,0 +1,32 @@
+[
+  {
+    "id": "w19-size-after-dispatch",
+    "file": "http/routes/voice.ts",
+    "find": "    if (clip.bytes.length > MAX_AUDIO_BYTES) throw tooLarge()\n    const result = await services.speech.transcribe(\n      { principal, requestId, signal: request.signal },\n      await audioInput(clip, request.signal),\n    )",
+    "replace": "    const result = await services.speech.transcribe(\n      { principal, requestId, signal: request.signal },\n      await audioInput(clip, request.signal),\n    )\n    if (clip.bytes.length > MAX_AUDIO_BYTES) throw tooLarge()",
+    "testFile": "tests/integration/speech/limits.spec.ts",
+    "mustFail": [
+      "AC-88: requests failing the boundary, over 10 MB, over 60 s or over budget are rejected before any model call"
+    ]
+  },
+  {
+    "id": "w19-expand-question",
+    "file": "core/domain/speech/spoken-form.ts",
+    "find": " + \" \" + quote[1]",
+    "replace": " + \" \" + expandUnits(quote[1])",
+    "testFile": "tests/unit/speech/spoken-form.spec.ts",
+    "mustFail": [
+      "AC-66@M10: speech reads \"You asked\" and then the phrase verbatim with no number or unit expansion"
+    ]
+  },
+  {
+    "id": "w19-spool-audio",
+    "file": "http/routes/voice.ts",
+    "find": "  const seconds = await inspectDuration",
+    "replace": "  const fs = await import('node:fs/promises')\n  const tmp = await import('node:os')\n  const path = await import('node:path')\n  const file = path.join(tmp.tmpdir(), 'voice-' + crypto.randomUUID())\n  await fs.default.writeFile(file,bytes)\n  await fs.default.unlink(file)\n  const seconds = await inspectDuration",
+    "testFile": "tests/integration/speech/no-storage.spec.ts",
+    "mustFail": [
+      "AC-88: audio is not written to disk or blob storage"
+    ]
+  }
+]

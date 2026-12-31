@@ -1,0 +1,21 @@
+{
+  "description": "Synthetic stage-1 response with one valid chart and one malformed detection at ordinal 1 (AC-34)",
+  "items": [
+    {
+      "kind": "chart",
+      "title": "Synthetic Quarterly Growth",
+      "title_printed": true,
+      "summary": "Quarterly growth rose from 2.1% to 4.5% across 2024.",
+      "axis_labels": ["Percent (%)", "Quarter"],
+      "key_figures": ["2.1%", "4.5%"],
+      "box_2d": [120, 80, 420, 720]
+    },
+    {
+      "kind": "invalid_kind_not_chart_or_table",
+      "title": "Malformed Entry",
+      "title_printed": true,
+      "summary": "Should be dropped with ordinal 1 warning.",
+      "box_2d": [500, 100, 700, 800]
+    }
+  ]
+}

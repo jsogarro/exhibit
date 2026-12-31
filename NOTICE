@@ -1,0 +1,22 @@
+exhibit
+Copyright 2026 exhibit contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components and external tools:
+
+- libvips (via optional @img/sharp-* prebuilt packages installed by npm):
+  Licensed under the GNU Lesser General Public License v3.0 or later
+  (LGPL-3.0-or-later). Source code: https://github.com/libvips/libvips
+  This repository distributes source code only and does not redistribute
+  prebuilt libvips binaries.
+
+- poppler-utils (pdftoppm, pdftotext, pdfinfo):
+  Invoked as separate host-installed command-line programs; licensed under
+  GPL-2.0-or-later. Source code: https://poppler.freedesktop.org/
+
+- Bundled font files in app/fonts/:
+  Licensed under the SIL Open Font License 1.1; see app/fonts/OFL-*.txt.
+
+- Browser compatibility data (caniuse-lite):
+  Licensed under CC-BY-4.0; see THIRD_PARTY_LICENSES.

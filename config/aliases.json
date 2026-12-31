@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "cs.aliases/1",
+  "aliases": {
+    "fsr": "Financial Stability Report",
+    "gfsr": "Global Financial Stability Report",
+    "weo": "World Economic Outlook",
+    "gep": "Global Economic Prospects",
+    "cpi": "Consumer Price Index",
+    "gdp": "Gross Domestic Product",
+    "yoy": "year over year",
+    "qoq": "quarter over quarter",
+    "bp": "basis points",
+    "bps": "basis points"
+  }
+}

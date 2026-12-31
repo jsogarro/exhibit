@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "cs.eval.run/1",
+  "runId": "shell-answer-run",
+  "gateId": "AC-72",
+  "task": "answer.write",
+  "model": "anthropic/claude-haiku-4.5",
+  "provider": "Anthropic",
+  "tableVersion": "0000000000000000000000000000000000000000000000000000000000000000",
+  "promptSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "schemaSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "result": "pass",
+  "metrics": { "falseAnswerRate": 0.01, "recall": 0.85 },
+  "createdAt": "2026-12-24T00:00:00.000Z"
+}

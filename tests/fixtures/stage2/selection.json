@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "cs.extraction-selection/1",
+  "record": "tests/fixtures/routes-stage2/runs/fixture-stage2-chart-run.json",
+  "promptShas": {},
+  "schemaShas": {},
+  "tables": { "method": "poppler-grid", "verdict": "poppler-grid-vlm" },
+  "charts": {
+    "default": { "method": "path-i", "model": "google/gemini-2.5-flash-lite" },
+    "line": { "method": "M1", "model": null },
+    "bar": { "method": "M3", "model": "google/gemini-3.1-flash-lite" }
+  }
+}

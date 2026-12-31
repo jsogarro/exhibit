@@ -1,0 +1,92 @@
+[
+  {
+    "id": "w10f-doc-meta-skip-catalog-names",
+    "file": "core/domain/search/document-metadata.ts",
+    "find": "  if (hasCatalogSeriesMetadata) {",
+    "replace": "  if (false && hasCatalogSeriesMetadata) {",
+    "testFile": "tests/unit/search/document-metadata.spec.ts",
+    "mustFail": [
+      "uses catalog publisher, series, edition label and period when present instead of locator filename"
+    ]
+  },
+  {
+    "id": "w10f-doc-meta-skip-month-expansion",
+    "file": "core/domain/search/document-metadata.ts",
+    "find": "  return appendExpandedMonths(cleaned)",
+    "replace": "  return cleaned",
+    "testFile": "tests/unit/search/document-metadata.spec.ts",
+    "mustFail": [
+      "falls back to cleaned locator filename with year-adjacent month expansion when catalog metadata is absent"
+    ]
+  },
+  {
+    "id": "w10f-doc-meta-skip-alias-expansion",
+    "file": "core/domain/search/document-metadata.ts",
+    "find": "  return appendAliasExpansions(parts.join(\" \").trim(), aliases)",
+    "replace": "  return parts.join(\" \").trim()",
+    "testFile": "tests/unit/search/document-metadata.spec.ts",
+    "mustFail": [
+      "expands configured aliases in document metadata while preserving original tokens"
+    ]
+  },
+  {
+    "id": "w10f-percent-skip-cue-gate",
+    "file": "core/domain/search/percent-tokens.ts",
+    "find": "  if (input.pageContext && GENERAL_PERCENT_CUE_RE.test(input.pageContext)) return true\n  return false",
+    "replace": "  if (input.pageContext && GENERAL_PERCENT_CUE_RE.test(input.pageContext)) return true\n  return true",
+    "testFile": "tests/unit/search/percent-tokens.spec.ts",
+    "mustFail": [
+      "detects percent cues from headers, axis labels, title, caption, and pageContext without false-firing on isolated percent figures"
+    ]
+  },
+  {
+    "id": "w10f-percent-drop-original-tokens",
+    "file": "core/domain/search/percent-tokens.ts",
+    "find": "  return variants.length > 0 ? `${text} ${variants.join(\" \")}` : text",
+    "replace": "  return variants.length > 0 ? variants.join(\" \") : text",
+    "testFile": "tests/unit/search/percent-tokens.spec.ts",
+    "mustFail": [
+      "appends N% variants for bare signed and decimal numbers while keeping original tokens and skipping years, currency, and suffixed tokens"
+    ]
+  },
+  {
+    "id": "w10f-percent-skip-augment-in-to-index-doc",
+    "file": "core/application/index/embed-batch.ts",
+    "find": "  return augmentDocPercentFields({",
+    "replace": "  return ({",
+    "testFile": "tests/integration/index/doc-metadata-percent.spec.ts",
+    "mustFail": [
+      "matches N% queries against bare numbers in percent-cued tables and charts while preserving plain number matches"
+    ]
+  },
+  {
+    "id": "w10f-ops-skip-fts-col-recipe-check",
+    "file": "core/adapters/search-sqlite/ops.ts",
+    "find": "      if (!hasFtsDocMetadataColumn(db, entry.table_name)) {",
+    "replace": "      if (false && !hasFtsDocMetadataColumn(db, entry.table_name)) {",
+    "testFile": "tests/unit/search/field-recipe.spec.ts",
+    "mustFail": [
+      "reports field_recipe_mismatch on FakeSearchIndex and both FTS-column and gen-meta checks in SqliteSearchIndex"
+    ]
+  },
+  {
+    "id": "w10f-ops-skip-gen-meta-recipe-check",
+    "file": "core/adapters/search-sqlite/ops.ts",
+    "find": "  if (recordedRecipe !== null && recordedRecipe !== expectedFieldRecipe) {",
+    "replace": "  if (false && recordedRecipe !== null && recordedRecipe !== expectedFieldRecipe) {",
+    "testFile": "tests/unit/search/field-recipe.spec.ts",
+    "mustFail": [
+      "reports field_recipe_mismatch on FakeSearchIndex and both FTS-column and gen-meta checks in SqliteSearchIndex"
+    ]
+  },
+  {
+    "id": "w10f-field-recipe-doc-meta-weight-above-title",
+    "file": "core/domain/search/field-recipe.ts",
+    "find": "export const FTS_BM25_WEIGHTS_V2 = [5.0, 3.0, 3.0, 2.0, 3.0, 4.0, 1.0, 0.5, 1.5, 1.0] as const",
+    "replace": "export const FTS_BM25_WEIGHTS_V2 = [5.0, 3.0, 3.0, 2.0, 3.0, 4.0, 1.0, 0.5, 9.0, 1.0] as const",
+    "testFile": "tests/integration/index/doc-metadata-percent.spec.ts",
+    "mustFail": [
+      "indexes catalog publisher/series/edition metadata and filename fallback into doc_metadata ranked below title"
+    ]
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "w09-cache-key-drop-row-version",
+    "file": "core/application/extraction-cache/index.ts",
+    "find": "      rowVersion: input.rowVersion,",
+    "replace": "      rowVersion: \"constant\",",
+    "testFile": "tests/unit/extraction/cache-key.spec.ts",
+    "mustFail": [
+      "AC-42: the extraction cache key changes when task rule (rowVersion), model, prompt, schema, renderer or input changes and not otherwise; a prompt edit never returns a cached response"
+    ]
+  },
+  {
+    "id": "w09-cache-reuse-partial",
+    "file": "core/application/extraction-cache/index.ts",
+    "find": "export const REUSABLE_ARTIFACT_STATUSES: ReadonlySet<string> = new Set([\"ok\", \"blank\"])",
+    "replace": "export const REUSABLE_ARTIFACT_STATUSES: ReadonlySet<string> = new Set([\"ok\", \"blank\", \"partial\"])",
+    "testFile": "tests/unit/extraction/cache-key.spec.ts",
+    "mustFail": [
+      "AC-42: the extraction cache key changes when task rule (rowVersion), model, prompt, schema, renderer or input changes and not otherwise; a prompt edit never returns a cached response"
+    ]
+  },
+  {
+    "id": "w09-budget-check-after-call",
+    "file": "core/application/ingest/budget.ts",
+    "find": "  if (!res.ok) {\n    throw new Stage1BudgetExceededError(res.remainingMicros)\n  }",
+    "replace": "  if (!res.ok) {\n    return {\n      id: \"rsv_01ARZ3NDEKTSV4RRFFQ69G5FAV\" as Id<\"rsv\">,\n      workspaceId: params.principal.workspaceId,\n      jobId: params.jobId,\n      userId: null,\n      apiKeyId: null,\n      task: \"extract.page.detect\",\n      micros: 0,\n      createdAt: new Date().toISOString(),\n      expiresAt: new Date(Date.now() + 60_000).toISOString(),\n    }\n  }",
+    "testFile": "tests/integration/ingest/budget.spec.ts",
+    "mustFail": [
+      "AC-22: a budget stop keeps partial results in staging and moves the version to needs_review with a re-approve action"
+    ]
+  },
+  {
+    "id": "w09-retry-whole-document",
+    "file": "core/application/ingest/extract-stage1.ts",
+    "find": "  const targetPages = input.pages",
+    "replace": "  const targetPages = undefined",
+    "testFile": "tests/integration/ingest/partial.spec.ts",
+    "mustFail": [
+      "AC-34: a targeted retry re-extracts only that page with the cache bypassed and the page becomes ok"
+    ]
+  },
+  {
+    "id": "w09-hold-blobs-across-gateway",
+    "file": "core/application/ingest/extract-stage1.ts",
+    "find": "  // 3. Model vision call through gateway (NEVER holding blobs lease!)\n  const modelOut = await callStage1Model({\n    deps,\n    input,\n    jpegBytes,\n    promptSha: params.promptSha,\n    schemaSha: params.schemaSha,\n    rendererVersion: params.rendererVersion,\n    estimateMicros: params.estimateMicros,\n  })",
+    "replace": "  // 3. Mutant: hold blobs lease across gateway call\n  const modelOut = await deps.withBlobsLease(input.leaseOwner, () => callStage1Model({\n    deps,\n    input,\n    jpegBytes,\n    promptSha: params.promptSha,\n    schemaSha: params.schemaSha,\n    rendererVersion: params.rendererVersion,\n    estimateMicros: params.estimateMicros,\n  }))",
+    "testFile": "tests/integration/ingest/merged-path.spec.ts",
+    "mustFail": [
+      "AC-14: a blobs holder waiting during a 100-page fake ingest at 200 ms per page acquires within one page's latency"
+    ]
+  }
+]

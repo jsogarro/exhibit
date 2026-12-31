@@ -1,0 +1,42 @@
+[
+  {
+    "id": "w16-pinned-version",
+    "file": "core/application/collections/read.ts",
+    "find": "(v.id=m.pinned_item_version_id or (m.pinned_item_version_id is null and v.status='live'))",
+    "replace": "v.status='live'",
+    "testFile": "tests/integration/collections/members.spec.ts",
+    "mustFail": [
+      "AC-80: a member pinned to an item version resolves after supersession, and after a forced prune resolves as pruned with title and page"
+    ]
+  },
+  {
+    "id": "w16-preserve-comment",
+    "file": "core/application/deletion/hooks/collections.ts",
+    "find": "update comment set anchor_json=null, item_version_id=null",
+    "replace": "update comment set body='', anchor_json=null, item_version_id=null",
+    "testFile": "tests/integration/collections/if-match.spec.ts",
+    "mustFail": [
+      "AC-81: a comment on an item in the trash renders \"in trash\"; after purge it keeps its body, loses its anchor and renders \"removed\""
+    ]
+  },
+  {
+    "id": "w16-duplicate-member",
+    "file": "core/application/collections/service.ts",
+    "find": "if (!result.changes) return { error: \"duplicate\" }",
+    "replace": "if (!result.changes) return { body: { id: entry } }",
+    "testFile": "tests/integration/collections/members.spec.ts",
+    "mustFail": [
+      "AC-80: a collection holds an item, a report, a dashboard and a family; a duplicate member is rejected"
+    ]
+  },
+  {
+    "id": "w16-keep-anchor",
+    "file": "core/application/comments/service.ts",
+    "find": "update comment set body=?, edited_at=?",
+    "replace": "update comment set body=?, edited_at=?, anchor_json=null",
+    "testFile": "tests/integration/comments/anchors.spec.ts",
+    "mustFail": [
+      "AC-81: a comment on a dashboard subject with an {x, y} anchor round-trips through create, read and edit, and keeps its anchor across dashboard versions"
+    ]
+  }
+]

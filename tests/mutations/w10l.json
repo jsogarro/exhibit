@@ -1,0 +1,112 @@
+[
+  {
+    "id": "w10l-dry-run-still-calls",
+    "file": "eval/charts/run.ts",
+    "find": "  if (options.dryRun) {",
+    "replace": "  if (false as boolean) {",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "--dry-run makes zero calls and reports the planned call count and estimate"
+    ]
+  },
+  {
+    "id": "w10l-m5-second-read-unplanned",
+    "file": "eval/charts/run.ts",
+    "find": "  M5: [SECOND],",
+    "replace": "  M5: [],",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "--dry-run makes zero calls and reports the planned call count and estimate"
+    ]
+  },
+  {
+    "id": "w10l-proxy-route-allowed",
+    "file": "eval/run-support.ts",
+    "find": "  if (route.proxy) {",
+    "replace": "  if (false as boolean) {",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "refuses a real run when the task has no route (proxy estimate only)"
+    ]
+  },
+  {
+    "id": "w10l-flags-default-budget",
+    "file": "eval/run-support.ts",
+    "find": "  const paid = parsePaidCliFlags(argv)",
+    "replace": "  const paid = { maxUsd: 1, budget: \"default\" }",
+    "testFile": "tests/unit/eval-runs/support.spec.ts",
+    "mustFail": [
+      "a paid run refuses to start without --max-usd and --budget"
+    ]
+  },
+  {
+    "id": "w10l-guard-bypassed",
+    "file": "eval/run-support.ts",
+    "find": "    call: (req) => guard.execute(plan(req), async () => {\n      const value = await inner.call(req)\n      return { value, actualCostUsd: value.costUsd }\n    }),\n  }\n}\n\nexport function guardTableCaller",
+    "replace": "    call: (req) => inner.call(req),\n  }\n}\n\nexport function guardTableCaller",
+    "testFile": "tests/unit/eval-runs/support.spec.ts",
+    "mustFail": [
+      "stops before the call that would exceed the cap and records actual spend"
+    ]
+  },
+  {
+    "id": "w10l-docling-missing-tolerated",
+    "file": "eval/tables/run.ts",
+    "find": "  if (!doclingAvailable) {",
+    "replace": "  if (false as boolean) {",
+    "testFile": "tests/unit/eval-runs/p2b-run.spec.ts",
+    "mustFail": [
+      "V2A-12: a missing Docling fails the P2b run before any paid call"
+    ]
+  },
+  {
+    "id": "w10l-p2b-min-tables-dropped",
+    "file": "eval/tables/run.ts",
+    "find": "options.gold.length < P2B_MIN_ANNOTATED_TABLES",
+    "replace": "options.gold.length < 0",
+    "testFile": "tests/unit/eval-runs/p2b-run.spec.ts",
+    "mustFail": [
+      "fewer than 100 gold tables is refused before any paid call"
+    ]
+  },
+  {
+    "id": "w10l-docling-sign-lost",
+    "file": "eval/tables/docling.ts",
+    "find": "sign: negative ? -1 : 1",
+    "replace": "sign: 1",
+    "testFile": "tests/unit/eval-runs/docling.spec.ts",
+    "mustFail": [
+      "maps body cells to indexed cells with bound headers, numbers and signs"
+    ]
+  },
+  {
+    "id": "w10l-gateway-denied-reservation-called",
+    "file": "eval/gateway-caller.ts",
+    "find": "  if (!reserved.ok) {",
+    "replace": "  if (false as boolean) {",
+    "testFile": "tests/unit/eval-runs/gateway-caller.spec.ts",
+    "mustFail": [
+      "a denied reservation throws and makes no model call"
+    ]
+  },
+  {
+    "id": "w10l-gateway-no-image",
+    "file": "eval/gateway-caller.ts",
+    "find": "    ...(req.imageDataUrl ? [{ type: \"image_url\" as const, image_url: { url: req.imageDataUrl } }] : []),\n  ]",
+    "replace": "  ]",
+    "testFile": "tests/unit/eval-runs/gateway-caller.spec.ts",
+    "mustFail": [
+      "routes the task, sends the crop as an image and returns cost and latency"
+    ]
+  },
+  {
+    "id": "w10l-chart-image-not-forwarded",
+    "file": "eval/charts/methods.ts",
+    "find": "        method: \"M2\",\n        chartId: formatChartId(input.ref),\n        prompt: formatPrompt(promptTemplate, input),\n        imageDataUrl: input.imageDataUrl,\n",
+    "replace": "        method: \"M2\",\n        chartId: formatChartId(input.ref),\n        prompt: formatPrompt(promptTemplate, input),\n",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "the crop image and text layer reach the caller"
+    ]
+  }
+]

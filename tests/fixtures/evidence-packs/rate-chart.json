@@ -1,0 +1,29 @@
+{
+  "name": "rate-chart",
+  "pack": {
+    "items": [
+      {
+        "itemVersionId": "itv_rate",
+        "documentVersionId": "dv_rate",
+        "documentId": "doc_rate",
+        "entitled": true,
+        "suspect": false,
+        "sourceDeleted": false,
+        "title": "Policy rate",
+        "documentEntities": ["Testland Central Bank"],
+        "cropUrl": "/v1/items/itm_rate/crop",
+        "values": [
+          { "id": "ser_1:0", "value": 4.25, "scale": 1, "unitKind": "percent", "currency": null, "status": "labelled", "errorAbs": null, "axisSpan": 6, "headers": ["Policy rate"], "period": "2023" },
+          { "id": "ser_1:1", "value": 3.75, "scale": 1, "unitKind": "percent", "currency": null, "status": "labelled", "errorAbs": null, "axisSpan": 6, "headers": ["Policy rate"], "period": "2024" }
+        ]
+      }
+    ],
+    "coverage": { "requested": ["Testland 2024"], "found": ["Testland 2024"], "missing": [], "inaccessible": 0, "excludedSuspect": [] }
+  },
+  "draft": {
+    "sentences": [
+      { "kind": "numeric", "sentenceId": "r23", "entity": "Testland Central Bank", "metric": "policy rate", "period": "2023", "unit": { "kind": "percent", "scale": "one" }, "value": 4.25, "hedged": false, "ref": { "documentVersionId": "dv_rate", "itemVersionId": "itv_rate", "observationId": "ser_1:0" } },
+      { "kind": "numeric", "sentenceId": "r24", "entity": "Testland Central Bank", "metric": "policy rate", "period": "2024", "unit": { "kind": "bp", "scale": "one" }, "value": 375, "hedged": false, "ref": { "documentVersionId": "dv_rate", "itemVersionId": "itv_rate", "observationId": "ser_1:1" } }
+    ]
+  }
+}

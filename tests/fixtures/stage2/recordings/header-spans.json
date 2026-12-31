@@ -1,0 +1,4 @@
+{
+  "spanning-table": { "headerRows": 2, "headerCols": 1, "spans": [{ "row": 0, "col": 1, "rowSpan": 1, "colSpan": 2 }, { "row": 0, "col": 3, "rowSpan": 1, "colSpan": 2 }] },
+  "two-page-table": { "headerRows": 1, "headerCols": 1, "spans": [] }
+}

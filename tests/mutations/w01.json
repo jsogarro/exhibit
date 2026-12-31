@@ -1,0 +1,44 @@
+[
+  {
+    "id": "w01-01-preflight-before-retries",
+    "file": "scripts/lib/paid-preflight.ts",
+    "find": "const projectedNano = priorNano + worstCaseNano",
+    "replace": "const projectedNano = priorNano + baseNano",
+    "testFile": "tests/unit/bench/paid-preflight.spec.ts",
+    "mustFail": ["tooling: a paid script prints its plan and makes no call above --max-usd"]
+  },
+  {
+    "id": "w01-02-decide-off-by-one-g3",
+    "file": "bench/vector/decide.ts",
+    "find": "metrics.recallUnfilteredAt10 >= OSS_GATE_THRESHOLDS.g3UnfilteredRecallAt10Min &&",
+    "replace": "metrics.recallUnfilteredAt10 > OSS_GATE_THRESHOLDS.g3UnfilteredRecallAt10Min &&",
+    "testFile": "tests/unit/bench/decide.spec.ts",
+    "mustFail": ["AC-96@M1: decide reproduces the OSS verdict table at every gate boundary"]
+  },
+  {
+    "id": "w01-03-decide-off-by-one-g4",
+    "file": "bench/vector/decide.ts",
+    "find": "const g4Passed = metrics.p95MsAt50k5Clients <= OSS_GATE_THRESHOLDS.g4P95MaxMs",
+    "replace": "const g4Passed = metrics.p95MsAt50k5Clients < OSS_GATE_THRESHOLDS.g4P95MaxMs",
+    "testFile": "tests/unit/bench/decide.spec.ts",
+    "mustFail": ["AC-96@M1: decide reproduces the OSS verdict table at every gate boundary"]
+  },
+  {
+    "id": "w01-04-unseeded-shuffle",
+    "file": "bench/vector/data.ts",
+    "find": "const j = Math.floor(rng() * (i + 1))",
+    "replace": "const j = Math.floor(Math.random() * (i + 1))",
+    "testFile": "tests/integration/bench/repro.spec.ts",
+    "mustFail": [
+      "AC-96@M1: the same seed gives the same recall numbers and a schema-valid result file"
+    ]
+  },
+  {
+    "id": "w01-05-drop-filter-in-query",
+    "file": "bench/vector/sqlite-vec.ts",
+    "find": "      if (filter?.workspaceId !== undefined) {\n        clauses.push(\"workspace_id = ?\")\n        params.push(validateWorkspaceId(filter.workspaceId))\n      }",
+    "replace": "      if (false && filter?.workspaceId !== undefined) {\n        clauses.push(\"workspace_id = ?\")\n        params.push(validateWorkspaceId(filter.workspaceId))\n      }",
+    "testFile": "tests/integration/bench/candidate.spec.ts",
+    "mustFail": ["AC-96@M1: sqlite-vec runs through the candidate interface"]
+  }
+]

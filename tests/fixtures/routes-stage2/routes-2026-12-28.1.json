@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "cs.routes/1",
+  "date": "2026-12-28",
+  "rules": [
+    {
+      "id": "fixture-extract-chart-series-bar",
+      "task": "extract.chart.series",
+      "when": { "capabilities": ["vision", "json_schema"], "maxImages": 2, "chartKind": ["bar"] },
+      "model": "google/gemini-3.1-flash-lite",
+      "fallbacks": [],
+      "provider": { "order": ["Google AI Studio"], "allowFallbacks": false, "dataCollection": "deny", "zdr": true },
+      "params": { "temperature": 0, "maxOutputTokens": 4096 },
+      "costCeilingUsd": 0.05,
+      "gate": { "id": "P2", "run": "fixture-stage2-chart-bar-run", "result": "pass" }
+    },
+    {
+      "id": "fixture-extract-chart-series",
+      "task": "extract.chart.series",
+      "when": { "capabilities": ["vision", "json_schema"], "maxImages": 2 },
+      "model": "google/gemini-2.5-flash-lite",
+      "fallbacks": [],
+      "provider": { "order": ["Google AI Studio"], "allowFallbacks": false, "dataCollection": "deny", "zdr": true },
+      "params": { "temperature": 0, "maxOutputTokens": 4096 },
+      "costCeilingUsd": 0.03,
+      "gate": { "id": "P2", "run": "fixture-stage2-chart-run", "result": "pass" }
+    },
+    {
+      "id": "fixture-extract-table-cells",
+      "task": "extract.table.cells",
+      "when": { "capabilities": ["json_schema"] },
+      "model": "google/gemini-2.5-flash-lite",
+      "fallbacks": [],
+      "provider": { "order": ["Google AI Studio"], "allowFallbacks": false, "dataCollection": "deny", "zdr": true },
+      "params": { "temperature": 0, "maxOutputTokens": 2048 },
+      "costCeilingUsd": 0.02,
+      "gate": { "id": "P2b", "run": "fixture-stage2-table-run", "result": "pass" }
+    }
+  ]
+}

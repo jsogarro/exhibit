@@ -1,0 +1,62 @@
+[
+  {
+    "id": "w17-widget-cap",
+    "file": "core/application/dashboards/generate.ts",
+    "find": "if (output.widgets.length > deps.config.CS_DASHBOARD_MAX_WIDGETS)",
+    "replace": "if (state.widgets.length > deps.config.CS_DASHBOARD_MAX_WIDGETS)",
+    "testFile": "tests/integration/dashboards/attempts.spec.ts",
+    "mustFail": [
+      "counts all proposed bindings before discarding widgets without evidence"
+    ]
+  },
+  {
+    "id": "w17-input-url",
+    "file": "core/domain/dashboards/definition.schema.ts",
+    "find": "z.strictObject({ seriesRefs:",
+    "replace": "z.strictObject({ url: z.string().optional(), seriesRefs:",
+    "testFile": "tests/unit/dashboards/binder.spec.ts",
+    "mustFail": [
+      "AC-76: the binder rejects outputs with data arrays, raw Plotly or URLs, and refs that do not exist or are not entitled"
+    ]
+  },
+  {
+    "id": "w17-reuse-version",
+    "file": "core/application/dashboards/repository.ts",
+    "find": "const versionId = deps.idGen.next(\"dbv\")",
+    "replace": "const versionId = parent?.versionId ?? deps.idGen.next(\"dbv\")",
+    "testFile": "tests/integration/dashboards/versions.spec.ts",
+    "mustFail": [
+      "AC-77: move, resize, add and remove each save a new dashboard_version with origin user_edit and a matching dashboard_tile projection"
+    ]
+  },
+  {
+    "id": "w17-entitlement",
+    "file": "core/domain/dashboards/binder.ts",
+    "find": "if (!ref?.entitled)",
+    "replace": "if (!ref)",
+    "testFile": "tests/unit/dashboards/binder.spec.ts",
+    "mustFail": [
+      "AC-76: the binder rejects outputs with data arrays, raw Plotly or URLs, and refs that do not exist or are not entitled"
+    ]
+  },
+  {
+    "id": "w17-prompt-slot",
+    "file": "core/application/dashboards/model.ts",
+    "find": "    task, data:",
+    "replace": "    task: promptText(task + JSON.stringify(evidence)), data:",
+    "testFile": "tests/integration/dashboards/layout.spec.ts",
+    "mustFail": [
+      "expands the plan's grid preset in code and rejects model-supplied coordinates"
+    ]
+  },
+  {
+    "id": "w17-outside-transaction",
+    "file": "core/application/dashboards/service.ts",
+    "find": "  return writer.unitOfWork(async db => {\n    const parent = create ? undefined : current(db,ws,id)",
+    "replace": "  const parent = create ? undefined : writer.readOnly(db => current(db,ws,id))\n  return writer.unitOfWork(async db => {",
+    "testFile": "tests/integration/dashboards/versions.spec.ts",
+    "mustFail": [
+      "AC-77: two concurrent PATCHes produce one version per version_no and no 5xx"
+    ]
+  }
+]

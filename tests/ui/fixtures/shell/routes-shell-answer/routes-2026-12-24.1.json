@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "cs.routes/1",
+  "date": "2026-12-24",
+  "catalogFile": "catalog-2026-12-24.json",
+  "pricesFile": "prices-2026-12-24.json",
+  "rules": [
+    {
+      "id": "shell-fixture-answer-write-v1",
+      "task": "answer.write",
+      "when": { "capabilities": ["json_schema"], "tokensBelow": 150000 },
+      "model": "anthropic/claude-haiku-4.5",
+      "fallbacks": ["openai/gpt-4.1-mini"],
+      "provider": { "order": ["Anthropic", "OpenAI"], "allowFallbacks": false, "dataCollection": "deny", "zdr": true },
+      "params": { "temperature": 0, "maxOutputTokens": 4096 },
+      "costCeilingUsd": 0.12,
+      "promptSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "schemaSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "gate": { "id": "AC-72", "run": "shell-answer-run", "result": "pass" }
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+[
+  {
+    "id": "r7-1a-disable-txn-guard",
+    "file": "core/adapters/txn-guard.ts",
+    "find": "        if (isInsideTxn()) {\n          throw new TxnGuardError(options.name, String(prop))\n        }",
+    "replace": "        if (false && isInsideTxn()) {\n          throw new TxnGuardError(options.name, String(prop))\n        }",
+    "testFile": "tests/unit/dataroot/txn-guard.spec.ts",
+    "mustFail": [
+      "AC-16: [r7#1a] adapters throw inside an open catalog transaction except deleteUnreferenced"
+    ]
+  },
+  {
+    "id": "r7-1b-unwrap-blobs-txn-guard",
+    "file": "core/compose.ts",
+    "find": "  const blobs = txnGuard(overrides.blobs ?? rawFsBlobs ?? unconfiguredBlobs, { name: \"BlobStore\", exempt: [\"deleteUnreferenced\"] })",
+    "replace": "  const blobs = overrides.blobs ?? rawFsBlobs ?? unconfiguredBlobs",
+    "testFile": "tests/unit/dataroot/txn-guard.spec.ts",
+    "mustFail": [
+      "AC-16: [r7#1b] the real BlobStore.put throws inside an open catalog transaction and deleteUnreferenced does not"
+    ]
+  },
+  {
+    "id": "r7-1c-unlink-outside-transaction",
+    "file": "core/adapters/blob-fs/delete-batch.ts",
+    "find": "    await hooks?.beforeUnlink?.(deletedRows)\n\n    // Synchronous unlink inside the write transaction on purpose (D124, AC-16)\n    for (const row of deletedRows) {\n      rmSync(path.join(dataRoot, row.storage_key), { force: true })\n    }\n\n    await hooks?.afterUnlinkBeforeCommit?.(deletedRows)\n\n    return { deleted: deletedRows.length, kept: keptRow.c }\n  })",
+    "replace": "    return { deletedRows, keptCount: keptRow.c }\n  }).then(async ({ deletedRows, keptCount }) => {\n    await hooks?.beforeUnlink?.(deletedRows)\n    for (const row of deletedRows) {\n      rmSync(path.join(dataRoot, row.storage_key), { force: true })\n    }\n    await hooks?.afterUnlinkBeforeCommit?.(deletedRows)\n    return { deleted: deletedRows.length, kept: keptCount }\n  })",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: [r7#1c] no acquire succeeds while a delete transaction is open past the TTL"
+    ]
+  },
+  {
+    "id": "r7-1d-unwrap-gateway-txn-guard",
+    "file": "core/compose.ts",
+    "find": "  const gateway = txnGuard(rawGateway, { name: \"Gateway\", exempt: [\"route\"] })",
+    "replace": "  const gateway = rawGateway",
+    "testFile": "tests/unit/dataroot/txn-guard.spec.ts",
+    "mustFail": [
+      "AC-16: [r7#1d] a gateway call inside an open catalog transaction throws"
+    ]
+  },
+  {
+    "id": "r7-1e-unwrap-search-index-txn-guard",
+    "file": "core/adapters/search-sqlite/managed.ts",
+    "find": "    return txnGuard(raw, { name: \"SearchIndex\" })",
+    "replace": "    return raw",
+    "testFile": "tests/unit/dataroot/txn-guard.spec.ts",
+    "mustFail": [
+      "AC-16: [r7#1e] an index call inside an open catalog transaction throws"
+    ]
+  },
+  {
+    "id": "r7-2-skip-assert-present-on-reuse",
+    "file": "core/adapters/blob-fs/store.ts",
+    "find": "    async assertPresent(scope, sha256) {\n      if (!(await checkBlobExists(options, scope, sha256))) throw new BlobMissingError(sha256)\n    },",
+    "replace": "    async assertPresent(_scope, _sha256) {\n      await Promise.resolve()\n    },",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: [r7#2] a reuse commit racing the delete of the only other referrer re-puts and never commits over a missing file"
+    ]
+  },
+  {
+    "id": "r7-3-count-lease-wait-toward-attempts",
+    "file": "core/adapters/queue-sqlite/queue-ops.ts",
+    "find": "           attempts = attempts - 1,",
+    "replace": "           attempts = attempts,",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: [r7#3] a job behind a held lease past CS_BLOBS_LEASE_WAIT_MS fails blobs_lease_timeout and is queued with attempts unchanged"
+    ]
+  },
+  {
+    "id": "r7-4-count-checkpointed-job-as-busy",
+    "file": "core/application/deletion/compact.ts",
+    "find": "  return rows.map((r) => r.id).filter((id) => !checkpoints?.isJobStoppedAtCheckpoint(id))",
+    "replace": "  return rows.map((r) => r.id)",
+    "testFile": "tests/integration/compact/gate.spec.ts",
+    "mustFail": [
+      "AC-36: [r7#4] an ingest job waiting for blobs when compaction starts counts as stopped, so no deferred:leases_busy, and purge.compact never acquires blobs"
+    ]
+  },
+  {
+    "id": "r7-5a-skip-lease-renewal",
+    "file": "core/adapters/queue-sqlite/lease-coordinator.ts",
+    "find": "    if (nowMs - cur.lastRenewedMs < Math.floor(cur.ttlMs / 3)) return true",
+    "replace": "    if (true) return true",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: [r7#5a] a holder past a third of the TTL has renewed and keeps its epoch"
+    ]
+  },
+  {
+    "id": "r7-5b-release-backup-lease-before-blob-copy",
+    "file": "core/application/backup/run.ts",
+    "find": "    await options.onAfterSnapshotBeforeBlobCopy?.()",
+    "replace": "    await deps.leases.release(lease.name, lease.ownerId, lease.epoch)\n    await options.onAfterSnapshotBeforeBlobCopy?.()",
+    "testFile": "tests/integration/purge/backup-lease.spec.ts",
+    "mustFail": [
+      "AC-93: [r7#5b] a purge enqueued during the backup snapshot does not fail the backup; blobs.gc, deletion.purge and a blob write each wait while backup holds the lease and progress after its release"
+    ]
+  },
+  {
+    "id": "r7-6-unbounded-delete-batch-size",
+    "file": "core/adapters/blob-fs/store.ts",
+    "find": "const DELETE_BATCH_SIZE = 100",
+    "replace": "const DELETE_BATCH_SIZE = 5000",
+    "testFile": "tests/integration/purge/thousand-pages.spec.ts",
+    "mustFail": [
+      "AC-36: [r7#6] purging the 1,000-page bench document keeps every blob-step transaction under CS_DB_BUSY_TIMEOUT_MS"
+    ]
+  },
+  {
+    "id": "r7-7-skip-staged-version-blobs",
+    "file": "core/application/deletion/purge-catalog-tx.ts",
+    "find": "      \"select id, pdf_sha256 from document_version where workspace_id = ? and document_id = ? order by version_no desc\",",
+    "replace": "      \"select id, pdf_sha256 from document_version where workspace_id = ? and document_id = ? and state = 'published' order by version_no desc\",",
+    "testFile": "tests/integration/purge/staged-canary.spec.ts",
+    "mustFail": [
+      "AC-36: [r7#7] a never-published canary version's blobs are listed and deleted"
+    ]
+  },
+  {
+    "id": "r7-8a-skip-exempt-hash-column-check",
+    "file": "core/application/deletion/inventory.ts",
+    "find": "      if (!refSet.has(key) && !exemptSet.has(key)) {\n        errors.push(`Hash column \"${key}\" is in neither listBlobRefs nor EXEMPT_BLOB_HASH_COLUMNS`)\n      }",
+    "replace": "      if (false && !refSet.has(key) && !exemptSet.has(key)) {\n        errors.push(`Hash column \"${key}\" is in neither listBlobRefs nor EXEMPT_BLOB_HASH_COLUMNS`)\n      }",
+    "testFile": "tests/unit/deletion/inventory-schema.spec.ts",
+    "mustFail": [
+      "AC-36: [r7#8a] the schema test fails for a live blob-reference column outside listBlobRefs or without its FK to blob, and for a hash column in neither listBlobRefs nor the exempt list"
+    ]
+  },
+  {
+    "id": "r7-8b-drop-report-version-blob-ref",
+    "file": "core/application/blobs/gc.ts",
+    "find": "  { table: \"report_version\", column: \"pdf_sha256\" },",
+    "replace": "  // mutant: removed report_version.pdf_sha256",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: [r7#8b] blobs.gc keeps a blob named only by a report_version or export row"
+    ]
+  },
+  {
+    "id": "r7-9-unbounded-gc-batch-size",
+    "file": "core/adapters/blob-fs/store.ts",
+    "find": "const DELETE_BATCH_SIZE = 100",
+    "replace": "const DELETE_BATCH_SIZE = 5000",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: [r7#9] blobs.gc deletes 2,500 unreferenced blobs in 25 transactions"
+    ]
+  },
+  {
+    "id": "r7-10a-skip-recorded-row-version-check",
+    "file": "core/adapters/gateway-recorded/index.ts",
+    "find": "        if (fallbackMatch.rowVersion !== req.rowVersion) {\n          return Promise.reject(\n            new StaleRecordingError(req.ruleId, req.rowVersion, fallbackMatch.rowVersion),\n          )\n        }",
+    "replace": "        if (false && fallbackMatch.rowVersion !== req.rowVersion) {\n          return Promise.reject(\n            new StaleRecordingError(req.ruleId, req.rowVersion, fallbackMatch.rowVersion),\n          )\n        }",
+    "testFile": "tests/unit/ai/recorded.spec.ts",
+    "mustFail": [
+      "AC-72: [r7#10a] a recording whose replayed row's rowVersion is stale fails, and an edit to another row does not"
+    ]
+  },
+  {
+    "id": "r7-10b-skip-calibration-row-version-check",
+    "file": "core/domain/search/strength.ts",
+    "find": "    if (current.rowVersion !== expectedVersion) {\n      errors.push(\n        `Calibration rowVersion mismatch for \"${rowId}\": expected ${expectedVersion}, got ${current.rowVersion}`,\n      )\n    }",
+    "replace": "    if (false && current.rowVersion !== expectedVersion) {\n      errors.push(\n        `Calibration rowVersion mismatch for \"${rowId}\": expected ${expectedVersion}, got ${current.rowVersion}`,\n      )\n    }",
+    "testFile": "tests/unit/search/strength.spec.ts",
+    "mustFail": [
+      "AC-45: [r7#10b] the calibration file records the rowVersion of each row it measured; CI fails when one differs and an edit to another row leaves it valid"
+    ]
+  },
+  {
+    "id": "r7-11-gate-loop-wrong-order-or-cap",
+    "file": "scripts/release/gate-loop.ts",
+    "find": "export const MAX_GATE_REMOVALS = 3",
+    "replace": "export const MAX_GATE_REMOVALS = 99",
+    "testFile": "tests/unit/release/gate-loop.spec.ts",
+    "mustFail": [
+      "AC-138: [r7#11] the release workflow repeats the gate order until no row changes and stops after three removals"
+    ]
+  },
+  {
+    "id": "r7-12-gc-takes-catalog-maintenance",
+    "file": "core/application/blobs/gc.ts",
+    "find": "    const handle = await options.leases.acquire(\"blobs\", options.ownerId, options.leaseTtlMs)",
+    "replace": "    const handle = await options.leases.acquire(\"catalog-maintenance\", options.ownerId, options.leaseTtlMs)",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: [r7#12] blobs.gc takes blobs, never catalog-maintenance"
+    ]
+  },
+  {
+    "id": "r7-13-gc-skip-tombstone-drain",
+    "file": "core/application/blobs/gc.ts",
+    "find": "    // Step 1: drain tombstone_blob hashes first (spec §6.5)\n    if (options.listTombstoneHashes) {",
+    "replace": "    // Mutant: skip tombstone_blob drain\n    if (false && options.listTombstoneHashes) {",
+    "testFile": "tests/integration/purge/terminal-drain.spec.ts",
+    "mustFail": [
+      "AC-36: [r7#13] a purge forced failed has its tombstone_blob rows drained by the next blobs.gc and its tombstone reaches done"
+    ]
+  },
+  {
+    "id": "r7-14-allow-web-role-blob-put",
+    "file": "core/adapters/blob-fs/store.ts",
+    "find": "  if (role === \"web\" || lease.name !== \"blobs\") throw new LeaseRequiredError(\"put\")",
+    "replace": "  if (lease.name !== \"blobs\") throw new LeaseRequiredError(\"put\")",
+    "testFile": "tests/contract/blob.contract.ts",
+    "mustFail": [
+      "AC-14: [r7#14] the web role's put throws lease_required and its range read succeeds"
+    ]
+  },
+  {
+    "id": "r7-15-keep-gate-in-jcs-table-version",
+    "file": "core/domain/ai/jcs.ts",
+    "find": "const HARNESS_ONLY_ROW_KEYS = new Set([\"candidate\", \"measure\", \"gate\"])",
+    "replace": "const HARNESS_ONLY_ROW_KEYS = new Set([\"candidate\", \"measure\"])",
+    "testFile": "tests/unit/ai/jcs.spec.ts",
+    "mustFail": [
+      "AC-138: [r7#15] two tables differing only in key order or number spelling share a tableVersion; the run summary field is tableVersion"
+    ]
+  },
+  {
+    "id": "r7-10c-ignore-stale-tree-recording",
+    "file": "eval/report/recordings.ts",
+    "find": "if (row.rowVersion !== entry.rowVersion)",
+    "replace": "if (!row.rowVersion)",
+    "testFile": "tests/unit/eval/recordings-tree.spec.ts",
+    "mustFail": [
+      "AC-72: [r7#10c] every recording in the tree must match the rowVersion of its replayed row"
+    ]
+  }
+]

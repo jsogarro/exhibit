@@ -1,0 +1,94 @@
+[
+  {
+    "id": "w09k-prose-skip-multi-col-check",
+    "file": "core/domain/extraction/stage1/table-words.ts",
+    "find": "  if (countMultiColLines(lines) < MIN_MULTI_COL_LINES) return true\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-tables.spec.ts",
+    "mustFail": [
+      "w09k: filterProseTables drops wrapped prose paragraphs and TOC blocks while keeping numeric, qualitative, scanned, and chart items"
+    ]
+  },
+  {
+    "id": "w09k-prose-skip-toc-check",
+    "file": "core/domain/extraction/stage1/table-words.ts",
+    "find": "  return isTocTable(lines, box)\n",
+    "replace": "  return false\n",
+    "testFile": "tests/unit/extraction/stage1-tables.spec.ts",
+    "mustFail": [
+      "w09k: filterProseTables drops wrapped prose paragraphs and TOC blocks while keeping numeric, qualitative, scanned, and chart items"
+    ]
+  },
+  {
+    "id": "w09k-prose-toc-ignore-currency-guard",
+    "file": "core/domain/extraction/stage1/table-words.ts",
+    "find": "  if (TOC_FORBIDDEN_RE.test(fullText)) return false\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-tables.spec.ts",
+    "mustFail": [
+      "w09k: filterProseTables drops wrapped prose paragraphs and TOC blocks while keeping numeric, qualitative, scanned, and chart items"
+    ]
+  },
+  {
+    "id": "w09k-split-skip-unprinted-merge",
+    "file": "core/domain/extraction/stage1/tables.ts",
+    "find": "  if (!b.item.title_printed) return true\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-tables.spec.ts",
+    "mustFail": [
+      "w09k: mergeSplitTables consolidates duplicate boxes, unprinted row-group slices, same-title continuations, and headerless grid continuations while keeping separate stacked and side-by-side tables"
+    ]
+  },
+  {
+    "id": "w09k-split-ignore-explicit-table-prefix",
+    "file": "core/domain/extraction/stage1/tables.ts",
+    "find": "  if (EXPLICIT_TABLE_PREFIX_RE.test(b.item.title)) return true\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-tables.spec.ts",
+    "mustFail": [
+      "w09k: mergeSplitTables consolidates duplicate boxes, unprinted row-group slices, same-title continuations, and headerless grid continuations while keeping separate stacked and side-by-side tables"
+    ]
+  },
+  {
+    "id": "w09k-split-ignore-new-table-header",
+    "file": "core/domain/extraction/stage1/tables.ts",
+    "find": "  return hasInterveningBreak(wordBoxes, a.box, b.box) || hasNewTableHeader(wordBoxes, b.box)\n",
+    "replace": "  return false\n",
+    "testFile": "tests/unit/extraction/stage1-tables.spec.ts",
+    "mustFail": [
+      "w09k: mergeSplitTables consolidates duplicate boxes, unprinted row-group slices, same-title continuations, and headerless grid continuations while keeping separate stacked and side-by-side tables",
+      "w09k: mergeSplitTables does not merge full-page fallback boxes or tables separated by intervening prose/notes"
+    ]
+  },
+  {
+    "id": "w09k-split-ignore-full-page-guard",
+    "file": "core/domain/extraction/stage1/tables.ts",
+    "find": "  if (isFullPageBox(a.box) || isFullPageBox(b.box)) return false\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-tables.spec.ts",
+    "mustFail": [
+      "w09k: mergeSplitTables does not merge full-page fallback boxes or tables separated by intervening prose/notes"
+    ]
+  },
+  {
+    "id": "w09k-stage1-skip-table-refinement",
+    "file": "core/application/ingest/extract-stage1.ts",
+    "find": "  const refined = refineStage1Tables(filtered.items, wordBoxes)\n",
+    "replace": "  const refined = { items: filtered.items, dropped: 0 }\n",
+    "testFile": "tests/integration/ingest/stage1-tables.spec.ts",
+    "mustFail": [
+      "w09k: drops prose and TOC detections misclassified as tables during ingest while keeping a real data table",
+      "w09k: merges vertically contiguous row-group split tables into one union item while keeping separately titled stacked tables distinct"
+    ]
+  },
+  {
+    "id": "w09k-poppler-drop-word-boxes",
+    "file": "core/adapters/pdf-poppler/preflight.ts",
+    "find": "    extractPageWordBoxes: (pdfPath, page, options) =>\n      extractPageWordBoxesSandboxed({ sandbox: deps.sandbox, pdfPath, page, options }),\n",
+    "replace": "",
+    "testFile": "tests/integration/ingest/stage1-tables.spec.ts",
+    "mustFail": [
+      "w09k: drops prose and TOC detections misclassified as tables during ingest while keeping a real data table"
+    ]
+  }
+]

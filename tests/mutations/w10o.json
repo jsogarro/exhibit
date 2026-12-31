@@ -1,0 +1,112 @@
+[
+  {
+    "id": "w10o-m2-sends-schema",
+    "file": "eval/charts/methods.ts",
+    "find": "        responseSchema: responseSchemaFor(\"m2_response\", M2ResponseSchema),\n",
+    "replace": "",
+    "testFile": "tests/unit/eval-charts/response-schema.spec.ts",
+    "mustFail": [
+      "AC-97@M1: M2 request carries the M2 response schema, derived from the schema it parses with"
+    ]
+  },
+  {
+    "id": "w10o-m4-sends-schema",
+    "file": "eval/charts/methods.ts",
+    "find": "        responseSchema: responseSchemaFor(\"m4_response\", M4ResponseSchema),\n",
+    "replace": "",
+    "testFile": "tests/unit/eval-charts/response-schema.spec.ts",
+    "mustFail": [
+      "AC-97@M1: M4 request carries the M4 response schema"
+    ]
+  },
+  {
+    "id": "w10o-m5-sends-schema",
+    "file": "eval/charts/methods.ts",
+    "find": "        responseSchema: responseSchemaFor(\"m5_second_read\", SecondReadSchema),\n",
+    "replace": "",
+    "testFile": "tests/unit/eval-charts/response-schema.spec.ts",
+    "mustFail": [
+      "AC-97@M1: the M5 second read carries the second-read schema"
+    ]
+  },
+  {
+    "id": "w10o-schema-not-strict",
+    "file": "eval/gateway-caller.ts",
+    "find": "strict: true",
+    "replace": "strict: false",
+    "testFile": "tests/unit/eval-runs/gateway-caller.spec.ts",
+    "mustFail": [
+      "AC-97@M1: a response schema is sent as a strict json_schema response format"
+    ]
+  },
+  {
+    "id": "w10o-schema-ignored",
+    "file": "eval/gateway-caller.ts",
+    "find": "if (req.responseSchema) {",
+    "replace": "if (req.responseSchema && req.tools) {",
+    "testFile": "tests/unit/eval-runs/gateway-caller.spec.ts",
+    "mustFail": [
+      "AC-97@M1: a response schema is sent as a strict json_schema response format"
+    ]
+  },
+  {
+    "id": "w10o-unparseable-null",
+    "file": "eval/gateway-caller.ts",
+    "find": "return { unparseable: true, finishReason, tail: text.slice(-200) }",
+    "replace": "return null",
+    "testFile": "tests/unit/eval-runs/gateway-caller.spec.ts",
+    "mustFail": [
+      "AC-97@M1: text that is not JSON keeps its finish reason and tail so the call log shows why"
+    ]
+  },
+  {
+    "id": "w10o-limit-test-overshoots",
+    "file": "eval/charts/split.ts",
+    "find": "test: splits.test.slice(0, limit - calib.length)",
+    "replace": "test: splits.test.slice(0, limit)",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "AC-97@M1: --limit n runs the first n charts per arm in calib-then-test order, writes no committable summary and prints per-arm counts"
+    ]
+  },
+  {
+    "id": "w10o-canary-writes-summary",
+    "file": "eval/charts/run.ts",
+    "find": "options.limit === undefined ? buildP2Summary",
+    "replace": "true ? buildP2Summary",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "AC-97@M1: --limit n runs the first n charts per arm in calib-then-test order, writes no committable summary and prints per-arm counts"
+    ]
+  },
+  {
+    "id": "w10o-failures-not-recorded",
+    "file": "eval/charts/harness.ts",
+    "find": "if (!res.ok) {\n      failures.push",
+    "replace": "if (res.ok === null) {\n      failures.push",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "AC-97@M1: the private record lists every failed chart with its reason and a reason tally per arm"
+    ]
+  },
+  {
+    "id": "w10o-limit-zero-allowed",
+    "file": "eval/run-support.ts",
+    "find": "limit < 1",
+    "replace": "limit < 0",
+    "testFile": "tests/unit/eval-runs/support.spec.ts",
+    "mustFail": [
+      "AC-97@M1: --limit is an optional positive integer"
+    ]
+  },
+  {
+    "id": "w10o-plan-ignores-limit",
+    "file": "eval/charts/run.ts",
+    "find": "planChartCalls(options.gold, options.route, { minCalibPerShape: minCalib, limit: options.limit })",
+    "replace": "planChartCalls(options.gold, options.route, { minCalibPerShape: minCalib })",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "AC-97@M1: --limit sizes the spend plan to the limited call count and reports failure reasons"
+    ]
+  }
+]

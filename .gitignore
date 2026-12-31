@@ -1,0 +1,13 @@
+/data/
+/backups/
+/reports/
+/node_modules/
+/.next/
+/next-env.d.ts
+/coverage/
+/test-results/
+/playwright-report/
+/ui/api/schema.d.ts
+*.tsbuildinfo
+.env*
+!.env.example

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "w10d-tokenizer-revert-to-unicode61",
+    "file": "core/domain/search/tokenizer.ts",
+    "find": "  tokenizer: \"unicode61 tokenchars '%$€£¥()'\",",
+    "replace": "  tokenizer: \"unicode61\",",
+    "testFile": "tests/unit/search/tokenizer.spec.ts",
+    "mustFail": [
+      "exports the G6b-selected shipped tokenizer and legacy baseline"
+    ]
+  },
+  {
+    "id": "w10d-extract-sql-always-null",
+    "file": "core/domain/search/tokenizer.ts",
+    "find": "  const dq = TOKENIZE_DOUBLE_QUOTED_RE.exec(sql)\n  if (dq) return dq[1].replaceAll('\"\"', '\"')",
+    "replace": "  const dq = TOKENIZE_DOUBLE_QUOTED_RE.exec(sql)\n  if (dq) return null",
+    "testFile": "tests/unit/search/tokenizer.spec.ts",
+    "mustFail": [
+      "formats and parses FTS5 tokenize clauses across single- and double-quoted SQL"
+    ]
+  },
+  {
+    "id": "w10d-schema-hardcode-legacy-tokenizer",
+    "file": "core/adapters/search-sqlite/schema.ts",
+    "find": "  const tokenizeClause = formatFts5TokenizeClause(params.tokenizer ?? SHIPPED_FTS_TOKENIZER.tokenizer)",
+    "replace": "  const tokenizeClause = formatFts5TokenizeClause(LEGACY_FTS_TOKENIZER.tokenizer)",
+    "testFile": "tests/integration/index/tokenizer-rebuild.spec.ts",
+    "mustFail": [
+      "detects an old-tokenizer generation, rebuilds into a new generation via reconcile without altering gen 1 in place, and matches symbol-bearing number queries"
+    ]
+  },
+  {
+    "id": "w10d-ops-skip-fts-ddl-mismatch-check",
+    "file": "core/adapters/search-sqlite/ops.ts",
+    "find": "    if (actual !== null && actual !== expectedTokenizer) {",
+    "replace": "    if (false && actual !== null && actual !== expectedTokenizer) {",
+    "testFile": "tests/unit/search/tokenizer.spec.ts",
+    "mustFail": [
+      "detects both FTS5-DDL-only and generation-meta-only tokenizer mismatches"
+    ]
+  },
+  {
+    "id": "w10d-ops-skip-gen-meta-mismatch-check",
+    "file": "core/adapters/search-sqlite/ops.ts",
+    "find": "  if (recorded !== null && recorded !== expectedTokenizer) {",
+    "replace": "  if (false && recorded !== null && recorded !== expectedTokenizer) {",
+    "testFile": "tests/unit/search/tokenizer.spec.ts",
+    "mustFail": [
+      "detects both FTS5-DDL-only and generation-meta-only tokenizer mismatches"
+    ]
+  },
+  {
+    "id": "w10d-jobs-reconcile-skip-rebuild",
+    "file": "core/application/index/jobs.ts",
+    "find": "      if (rebuildCheck?.required) {",
+    "replace": "      if (false && rebuildCheck?.required) {",
+    "testFile": "tests/integration/index/tokenizer-rebuild.spec.ts",
+    "mustFail": [
+      "detects an old-tokenizer generation, rebuilds into a new generation via reconcile without altering gen 1 in place, and matches symbol-bearing number queries"
+    ]
+  },
+  {
+    "id": "w10d-g6b-runner-stale-baseline",
+    "file": "bench/vector/g6b-runner.ts",
+    "find": "export const BASELINE_TOKENIZER: G6bTokenizerCandidate = SHIPPED_FTS_TOKENIZER",
+    "replace": "export const BASELINE_TOKENIZER: G6bTokenizerCandidate = LEGACY_FTS_TOKENIZER",
+    "testFile": "tests/unit/bench/g6b-runner.spec.ts",
+    "mustFail": [
+      "runs paired comparison per slice and recommends switch only when decideG6b approves"
+    ]
+  }
+]

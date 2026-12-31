@@ -1,0 +1,88 @@
+[
+  {
+    "id": "w09e-client-401-labeled-http5xx",
+    "file": "core/adapters/gateway-openrouter/client.ts",
+    "find": "  if (status === 401 || status === 403) return \"policy\"",
+    "replace": "  if (status === 401 || status === 403) return \"http_5xx\"",
+    "testFile": "tests/unit/ai/openrouter-client.spec.ts",
+    "mustFail": [
+      "classifies HTTP 401 as policy without retrying or triggering fallback hops",
+      "classifies HTTP 403 as policy without retrying or triggering fallback hops"
+    ]
+  },
+  {
+    "id": "w09e-client-404-labeled-http5xx",
+    "file": "core/adapters/gateway-openrouter/client.ts",
+    "find": "  if (status === 404) return \"capability\"",
+    "replace": "  if (status === 404) return \"http_5xx\"",
+    "testFile": "tests/unit/ai/openrouter-client.spec.ts",
+    "mustFail": [
+      "classifies HTTP 404 as capability without retrying the same model and falls back to the secondary model"
+    ]
+  },
+  {
+    "id": "w09e-client-4xx-labeled-http5xx",
+    "file": "core/adapters/gateway-openrouter/client.ts",
+    "find": "  if (status >= 400 && status < 500) return \"http_4xx\"",
+    "replace": "  if (status >= 400 && status < 500) return \"http_5xx\"",
+    "testFile": "tests/unit/ai/openrouter-client.spec.ts",
+    "mustFail": [
+      "classifies HTTP 400 as http_4xx without retrying the same model and falls back to the secondary model",
+      "classifies HTTP 422 as http_4xx without retrying the same model and falls back to the secondary model"
+    ]
+  },
+  {
+    "id": "w09e-gateway-fallback-on-policy-budget",
+    "file": "core/application/ai/gateway.ts",
+    "find": "    const fallbackReason = err.fallbackReason ?? \"http_5xx\"\n    return { fallbackReason, status: \"error\", shouldFallback: !NON_FALLBACK_REASONS.has(fallbackReason) }",
+    "replace": "    const fallbackReason = err.fallbackReason ?? \"http_5xx\"\n    return { fallbackReason, status: \"error\", shouldFallback: true }",
+    "testFile": "tests/unit/ai/openrouter-client.spec.ts",
+    "mustFail": [
+      "classifies HTTP 401 as policy without retrying or triggering fallback hops",
+      "classifies HTTP 402 as budget without retrying or triggering fallback hops"
+    ]
+  },
+  {
+    "id": "w09e-gateway-stop-fallback-on-model-4xx",
+    "file": "core/application/ai/gateway.ts",
+    "find": "const NON_FALLBACK_REASONS = new Set<FallbackReason>([\"policy\", \"budget\"])",
+    "replace": "const NON_FALLBACK_REASONS = new Set<FallbackReason>([\"http_4xx\", \"policy\", \"capability\", \"budget\", \"timeout\"])",
+    "testFile": "tests/unit/ai/openrouter-client.spec.ts",
+    "mustFail": [
+      "classifies HTTP 404 as capability without retrying the same model and falls back to the secondary model",
+      "classifies HTTP 408 as timeout without retrying the same model and falls back to the secondary model",
+      "classifies HTTP 400 as http_4xx without retrying the same model and falls back to the secondary model",
+      "classifies HTTP 422 as http_4xx without retrying the same model and falls back to the secondary model"
+    ]
+  },
+  {
+    "id": "w09e-routes-detect-vertex-only",
+    "file": "config/routes/routes-2026-12-26.1.json",
+    "find": "\"order\": [\"Google AI Studio\", \"Google\"]",
+    "replace": "\"order\": [\"Google\"]",
+    "testFile": "tests/unit/ai/shipped-table.spec.ts",
+    "mustFail": [
+      "loads the refreshed 2026-12-26 table where every row model, fallback, and provider order matches the bundled catalog"
+    ]
+  },
+  {
+    "id": "w09e-routes-detect-retired-fallback",
+    "file": "config/routes/routes-2026-12-26.1.json",
+    "find": "\"fallbacks\": [\"google/gemini-3.1-flash-lite\"]",
+    "replace": "\"fallbacks\": [\"google/gemini-2.5-flash\"]",
+    "testFile": "tests/unit/ai/shipped-table.spec.ts",
+    "mustFail": [
+      "loads the refreshed 2026-12-26 table where every row model, fallback, and provider order matches the bundled catalog"
+    ]
+  },
+  {
+    "id": "w09e-routes-compose-missing-fallback-provider",
+    "file": "config/routes/routes-2026-12-26.1.json",
+    "find": "\"order\": [\"Anthropic\", \"OpenAI\"]",
+    "replace": "\"order\": [\"Anthropic\"]",
+    "testFile": "tests/unit/ai/shipped-table.spec.ts",
+    "mustFail": [
+      "loads the refreshed 2026-12-26 table where every row model, fallback, and provider order matches the bundled catalog"
+    ]
+  }
+]

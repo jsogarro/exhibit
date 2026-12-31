@@ -1,0 +1,142 @@
+[
+  {
+    "id": "w03-drop-workspace-id-fk",
+    "file": "migrations/0001_init.sql",
+    "find": "  foreign key (workspace_id, source_id) references source (workspace_id, id),\n",
+    "replace": "  -- mutant: composite fk removed\n",
+    "testFile": "tests/contract/catalog.contract.ts",
+    "mustFail": [
+      "AC-10: a child whose parent exists only in another workspace is rejected"
+    ]
+  },
+  {
+    "id": "w03-on-delete-set-null",
+    "file": "migrations/0001_init.sql",
+    "find": "  foreign key (workspace_id, duplicate_of_document_id) references document (workspace_id, id),",
+    "replace": "  foreign key (workspace_id, duplicate_of_document_id) references document (workspace_id, id) on delete set null,",
+    "testFile": "tests/integration/catalog/schema-rules.spec.ts",
+    "mustFail": [
+      "AC-9: tenant tables lead their PK with workspace_id and use composite FKs"
+    ]
+  },
+  {
+    "id": "w03-skip-checksum-compare",
+    "file": "core/adapters/catalog-sqlite/migration-files.ts",
+    "find": "  if (row.checksum !== file.checksum) {",
+    "replace": "  if (false && row.checksum !== file.checksum) {",
+    "testFile": "tests/integration/catalog/migrations.spec.ts",
+    "mustFail": [
+      "AC-12: a newer database or a tampered checksum refuses to start"
+    ]
+  },
+  {
+    "id": "w03-sweep-boundary-lte",
+    "file": "core/adapters/catalog-sqlite/retention.ts",
+    "find": "and j.finished_at < ?",
+    "replace": "and j.finished_at <= ?",
+    "testFile": "tests/unit/retention/sweep.spec.ts",
+    "mustFail": [
+      "AC-128: retention.sweep removes rows past their period and nothing younger"
+    ]
+  },
+  {
+    "id": "w03-sweep-delete-above-mark",
+    "file": "core/adapters/catalog-sqlite/retention.ts",
+    "find": "    deleted += deleteRows.run(row.workspace_id, row.max_seq, cutoffIso).changes",
+    "replace": "    deleted += db.prepare(\"delete from audit_event where workspace_id = ? and seq <= ?\").run(row.workspace_id, row.max_seq + 1).changes",
+    "testFile": "tests/unit/retention/sweep.spec.ts",
+    "mustFail": [
+      "AC-128: retention.sweep removes rows past their period and nothing younger"
+    ]
+  },
+  {
+    "id": "w03-release-mutex-before-commit",
+    "file": "core/adapters/catalog-sqlite/writer.ts",
+    "find": "        const result = await runInsideTxnMarker(() => fn(this.writeDb))\n        this.writeDb.exec(\"COMMIT\")",
+    "replace": "        this.releaseMutex()\n        const result = await runInsideTxnMarker(() => fn(this.writeDb))\n        this.writeDb.exec(\"COMMIT\")",
+    "testFile": "tests/integration/catalog/unit-of-work.spec.ts",
+    "mustFail": [
+      "AC-16: two concurrent unitOfWork calls with an await inside never interleave, and a rollback of one leaves the other's commit"
+    ]
+  },
+  {
+    "id": "w03-marker-outside-fn",
+    "file": "core/adapters/txn-guard.ts",
+    "find": "export function isInsideTxn(): boolean {\n  return txnMarkerStorage.getStore() === true\n}\n\nexport function runInsideTxnMarker<T>(fn: () => Promise<T>): Promise<T> {\n  return txnMarkerStorage.run(true, fn)\n}",
+    "replace": "let globalTxnFlag = false\nexport function isInsideTxn(): boolean {\n  return globalTxnFlag\n}\n\nexport async function runInsideTxnMarker<T>(fn: () => Promise<T>): Promise<T> {\n  globalTxnFlag = true\n  try {\n    return await fn()\n  } finally {\n    globalTxnFlag = false\n  }\n}",
+    "testFile": "tests/integration/catalog/unit-of-work.spec.ts",
+    "mustFail": [
+      "AC-16: a guarded call from inside fn throws, the same call from an unrelated async context while fn is open does not"
+    ]
+  },
+  {
+    "id": "w03-drop-first-start-recheck",
+    "file": "core/adapters/catalog-sqlite/store.ts",
+    "find": "  const existingUser = db\n    .prepare(\"select id from app_user where deleted_at is null limit 1\")\n    .get() as { readonly id: Id<\"usr\"> } | undefined",
+    "replace": "  const existingUser = undefined as { readonly id: Id<\"usr\"> } | undefined",
+    "testFile": "tests/integration/catalog/prepare.spec.ts",
+    "mustFail": [
+      "AC-12: two first starts that both read an empty catalog converge on one user and one workspace"
+    ]
+  },
+  {
+    "id": "w03-drop-nested-uow-check",
+    "file": "core/adapters/catalog-sqlite/writer.ts",
+    "find": "  async unitOfWork<T>(fn: (db: BetterSqlite3.Database) => Promise<T>): Promise<T> {\n    if (isInsideTxn()) {\n      throw new NestedUnitOfWorkError()\n    }",
+    "replace": "  async unitOfWork<T>(fn: (db: BetterSqlite3.Database) => Promise<T>): Promise<T> {\n    if (false) {\n      throw new NestedUnitOfWorkError()\n    }",
+    "testFile": "tests/integration/catalog/unit-of-work.spec.ts",
+    "mustFail": [
+      "AC-16: a unitOfWork started inside fn throws nested_unit_of_work, and a mutex wait beyond CS_DB_BUSY_TIMEOUT_MS fails busy"
+    ]
+  },
+  {
+    "id": "w03-unbounded-mutex-wait",
+    "file": "core/adapters/catalog-sqlite/writer.ts",
+    "find": "    const remaining = Math.max(0, deadlineMs - Date.now())",
+    "replace": "    const remaining = 60_000",
+    "testFile": "tests/integration/catalog/unit-of-work.spec.ts",
+    "mustFail": [
+      "AC-16: a unitOfWork started inside fn throws nested_unit_of_work, and a mutex wait beyond CS_DB_BUSY_TIMEOUT_MS fails busy"
+    ]
+  },
+  {
+    "id": "w03-apply-next-in-release",
+    "file": "core/adapters/catalog-sqlite/migrations.ts",
+    "find": "  if (buildMode === \"release\" && next.length > 0) {",
+    "replace": "  if (false && buildMode === \"release\" && next.length > 0) {",
+    "testFile": "tests/integration/catalog/migrations.spec.ts",
+    "mustFail": [
+      "AC-12: next_*.sql applies in test and dev builds and is refused in a release build; a changed frozen migration fails"
+    ]
+  },
+  {
+    "id": "w03-enqueue-after-commit",
+    "file": "core/adapters/catalog-sqlite/tx-ops.ts",
+    "find": "      const created = res.changes > 0\n      const row = db\n        .prepare(\"select * from job where workspace_id = ? and type = ? and idempotency_key = ?\")",
+    "replace": "      const created = res.changes > 0\n      db.exec(\"COMMIT\"); db.exec(\"BEGIN IMMEDIATE\")\n      const row = db\n        .prepare(\"select * from job where workspace_id = ? and type = ? and idempotency_key = ?\")",
+    "testFile": "tests/integration/catalog/unit-of-work.spec.ts",
+    "mustFail": [
+      "AC-16: a job enqueued and an idempotency row written on the unit's CatalogTx commit and roll back with the unit"
+    ]
+  },
+  {
+    "id": "w03-enqueue-via-writer-in-fn",
+    "file": "core/adapters/catalog-sqlite/writer.ts",
+    "find": "  async write<T>(fn: (db: BetterSqlite3.Database) => T | Promise<T>): Promise<T> {\n    if (isInsideTxn()) {\n      throw new NestedUnitOfWorkError()\n    }",
+    "replace": "  async write<T>(fn: (db: BetterSqlite3.Database) => T | Promise<T>): Promise<T> {\n    if (false) {\n      throw new NestedUnitOfWorkError()\n    }",
+    "testFile": "tests/integration/catalog/unit-of-work.spec.ts",
+    "mustFail": [
+      "AC-16: a job enqueued and an idempotency row written on the unit's CatalogTx commit and roll back with the unit"
+    ]
+  },
+  {
+    "id": "w03-record-next-by-filename",
+    "file": "core/adapters/catalog-sqlite/migration-files.ts",
+    "find": "        version: `next:${checksum}`,",
+    "replace": "        version: name,",
+    "testFile": "tests/integration/catalog/migrations.spec.ts",
+    "mustFail": [
+      "AC-12: an applied next_*.sql is recorded as next:<sha256> and relabelled to its number when the numbered file has the same content"
+    ]
+  }
+]

@@ -1,0 +1,1 @@
+Choose chart or table widgets from the supplied evidence. Return widgets in reading order. Bind itemId and optional input.seriesRefs names only from this evidence. Set a short identifier, kind and display. Leave layout coordinates to the renderer. Omit widgets without evidence. Never supply data values, Plotly, links or executable instructions.

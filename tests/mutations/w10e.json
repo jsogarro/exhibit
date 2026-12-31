@@ -1,0 +1,92 @@
+[
+  {
+    "id": "w10e-routes-embed-dims-revert",
+    "file": "config/routes/routes-2026-12-26.1.json",
+    "find": "\"params\": { \"temperature\": 0, \"maxOutputTokens\": 1, \"dimensions\": 256 },",
+    "replace": "\"params\": { \"temperature\": 0, \"maxOutputTokens\": 1 },",
+    "testFile": "tests/unit/index/embed-dims.spec.ts",
+    "mustFail": [
+      "pins embed.text to openai/text-embedding-3-small with dimensions=256 and resolves 256 dims"
+    ]
+  },
+  {
+    "id": "w10e-wire-drop-dimensions",
+    "file": "core/adapters/gateway-openrouter/wire.ts",
+    "find": "      ...(dimensions === undefined ? {} : { dimensions }),",
+    "replace": "      ...(dimensions === undefined ? {} : {}),",
+    "testFile": "tests/unit/index/embed-dims.spec.ts",
+    "mustFail": [
+      "sends dimensions in OpenRouter POST /embeddings body from route params or payload and omits it when unset"
+    ]
+  },
+  {
+    "id": "w10e-managed-ignore-route-dimensions",
+    "file": "core/adapters/search-sqlite/managed.ts",
+    "find": "    const dims = decision.params.dimensions ?? cat?.dims ?? 256",
+    "replace": "    const dims = cat?.dims ?? 1536",
+    "testFile": "tests/unit/index/embed-dims.spec.ts",
+    "mustFail": [
+      "pins embed.text to openai/text-embedding-3-small with dimensions=256 and resolves 256 dims"
+    ]
+  },
+  {
+    "id": "w10e-managed-fallback-1536",
+    "file": "core/adapters/search-sqlite/managed.ts",
+    "find": "    return { dims: 256, modelFingerprint: \"openai/text-embedding-3-small:256\" }",
+    "replace": "    return { dims: 1536, modelFingerprint: \"openai/text-embedding-3-small:1536\" }",
+    "testFile": "tests/unit/index/embed-dims.spec.ts",
+    "mustFail": [
+      "pins embed.text to openai/text-embedding-3-small with dimensions=256 and resolves 256 dims"
+    ]
+  },
+  {
+    "id": "w10e-ops-skip-vec-ddl-dims-check",
+    "file": "core/adapters/search-sqlite/ops.ts",
+    "find": "  if (actualVecDims !== null && actualVecDims !== expectedDims) {",
+    "replace": "  if (false && actualVecDims !== null && actualVecDims !== expectedDims) {",
+    "testFile": "tests/unit/index/embed-dims.spec.ts",
+    "mustFail": [
+      "detects dims_mismatch (meta and vec0 DDL) and model_fingerprint_mismatch on Sqlite and Fake indexes"
+    ]
+  },
+  {
+    "id": "w10e-ops-skip-gen-meta-dims-check",
+    "file": "core/adapters/search-sqlite/ops.ts",
+    "find": "  if (expectedDims !== undefined && spec.dims !== expectedDims) {",
+    "replace": "  if (false && expectedDims !== undefined && spec.dims !== expectedDims) {",
+    "testFile": "tests/unit/index/embed-dims.spec.ts",
+    "mustFail": [
+      "detects dims_mismatch (meta and vec0 DDL) and model_fingerprint_mismatch on Sqlite and Fake indexes"
+    ]
+  },
+  {
+    "id": "w10e-ops-skip-model-fp-check",
+    "file": "core/adapters/search-sqlite/ops.ts",
+    "find": "  if (expectedFp !== undefined && spec.modelFingerprint !== expectedFp) {",
+    "replace": "  if (false && expectedFp !== undefined && spec.modelFingerprint !== expectedFp) {",
+    "testFile": "tests/unit/index/embed-dims.spec.ts",
+    "mustFail": [
+      "detects dims_mismatch (meta and vec0 DDL) and model_fingerprint_mismatch on Sqlite and Fake indexes"
+    ]
+  },
+  {
+    "id": "w10e-index-skip-adopt-existing-spec",
+    "file": "core/adapters/search-sqlite/index.ts",
+    "find": "  const adopted = options.adoptExistingGenerationSpec ? readGenerationEmbedSpec(db, options.generation) : null",
+    "replace": "  const adopted = null",
+    "testFile": "tests/integration/index/embed-dims-rebuild.spec.ts",
+    "mustFail": [
+      "rebuilds a 1536-dim generation into 256 dims via reconcile, validates 256-dim wire responses, and skips 1536-dim embed cache"
+    ]
+  },
+  {
+    "id": "w10e-embed-cache-ignore-dims-key",
+    "file": "core/adapters/embed-cache/index.ts",
+    "find": "\"SELECT vector FROM embed_cache WHERE workspace_id = ? AND model = ? AND dims = ? AND input_sha256 = ?\"",
+    "replace": "\"SELECT vector FROM embed_cache WHERE workspace_id = ? AND model = ? AND (dims = ? OR 1 = 1) AND input_sha256 = ?\"",
+    "testFile": "tests/unit/index/embed-dims.spec.ts",
+    "mustFail": [
+      "keys embed_cache by dims so 1536-dim cached entries are never served for 256-dim requests"
+    ]
+  }
+]

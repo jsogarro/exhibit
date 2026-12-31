@@ -1,0 +1,31 @@
+{
+  "extends": "./tsconfig.json", "compilerOptions": { "incremental": false },
+  "include": [
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "core/**/*.ts",
+    "http/**/*.ts",
+    "cli/**/*.ts",
+    "worker/**/*.ts",
+    "mcp/**/*.ts",
+    "bench/**/*.ts",
+    "eval/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "ui/**/*.ts",
+    "ui/**/*.tsx",
+    "proxy.ts",
+    "instrumentation.ts",
+    "next.config.mjs"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next",
+    "tests/fixtures",
+    "private",
+    "backups",
+    "data",
+    "reports"
+  ]
+}

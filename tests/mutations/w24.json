@@ -1,0 +1,101 @@
+[
+  {
+    "id": "w24-keystroke-hybrid",
+    "runner": "vitest",
+    "file": "ui/results/search-controller.ts",
+    "find": "void this.keywordSearch()",
+    "replace": "void this.search(\"hybrid\")",
+    "testFile": "tests/unit/ui/results/controller.spec.ts",
+    "mustFail": [
+      "search-controller: typing sends one keyword GET per keystroke after the first character, aborts the previous, and sends hybrid only on a 300 ms pause"
+    ]
+  },
+  {
+    "id": "w24-hybrid-get",
+    "runner": "vitest",
+    "file": "ui/results/search-controller.ts",
+    "find": "method: \"POST\", body: postBody(this.request, this.overrides, cursor), signal",
+    "replace": "method: \"GET\", signal",
+    "testFile": "tests/unit/ui/results/controller.spec.ts",
+    "mustFail": [
+      "search-controller: keyword goes by GET (incl. groupBy=document); hybrid, semantic and similarTo go by POST /v1/search with the same parameters in the body"
+    ]
+  },
+  {
+    "id": "w24-space-collect",
+    "runner": "vitest",
+    "file": "ui/results/ResultGrid.tsx",
+    "find": "collect?.toggle(hit.itemId)",
+    "replace": "void hit.itemId",
+    "testFile": "tests/unit/ui/results/grid-keys-space.spec.tsx",
+    "mustFail": [
+      "grid keys: Space on a focused card calls slots.collect(itemId); slots.resultsFocus (↓ from the box after Enter, or from the last suggestion) lands on the grid's single tab stop (the first card on a new result set, else the last focused); Esc in the grid returns to the box; Tab is never intercepted"
+    ]
+  },
+  {
+    "id": "w24-keep-keyword-request",
+    "runner": "vitest",
+    "file": "ui/results/search-controller.ts",
+    "find": "    this.keyword?.abort()\n    this.primary?.abort()",
+    "replace": "    this.primary?.abort()",
+    "testFile": "tests/unit/ui/results/controller.spec.ts",
+    "mustFail": [
+      "search-controller: typing sends one keyword GET per keystroke after the first character, aborts the previous, and sends hybrid only on a 300 ms pause"
+    ]
+  },
+  {
+    "id": "w24-page-facets",
+    "runner": "vitest",
+    "file": "ui/results/FacetRail.tsx",
+    "find": "count: facets.kinds.chart",
+    "replace": "count: Math.min(24 - facets.kinds.table, facets.kinds.chart)",
+    "testFile": "tests/unit/ui/results/facets.spec.tsx",
+    "mustFail": [
+      "FacetGroup and EditionRange: one fieldset per facet with its legend; the two sliders and the From/To selects stay in sync; From never passes To; arrows step one edition"
+    ]
+  },
+  {
+    "id": "w24-all-years",
+    "runner": "vitest",
+    "file": "ui/results/operators.ts",
+    "find": "year >= 1990 && year <= 2099",
+    "replace": "year >= 0 && year <= 9999",
+    "testFile": "tests/unit/ui/results/operators.spec.ts",
+    "mustFail": [
+      "operators: kind words and years become filters and leave q; publisher words stay"
+    ]
+  },
+  {
+    "id": "w24-pending-copy",
+    "runner": "vitest",
+    "file": "ui/strings/results.ts",
+    "find": "Showing keyword matches. Better ranking in a moment.",
+    "replace": "Showing keyword matches. Hybrid in a moment.",
+    "testFile": "tests/unit/ui/results/caption.spec.ts",
+    "mustFail": [
+      "caption: pending ranking uses the R5 sentence and every degraded reason has reader-facing copy"
+    ]
+  },
+  {
+    "id": "w24-drop-height",
+    "runner": "playwright",
+    "file": "ui/results/ResultRegion.tsx",
+    "find": "el.style.setProperty(\"--held-height\", String(grid.getBoundingClientRect().height) + \"px\")",
+    "replace": "el.style.removeProperty(\"--held-height\")",
+    "testFile": "tests/ui/browser/results/typing.spec.ts",
+    "mustFail": [
+      "UI-12: aborting keyword searches precede a settled hybrid swap with stable layout and focus"
+    ]
+  },
+  {
+    "id": "w24-drop-hint",
+    "runner": "playwright",
+    "file": "ui/results/ResultCard.tsx",
+    "find": "aria-describedby={hintId}",
+    "replace": "aria-describedby={undefined}",
+    "testFile": "tests/ui/browser/results/desktop/keyboard.spec.ts",
+    "mustFail": [
+      "UI-20: four-column grid navigation, accessible names and card instructions"
+    ]
+  }
+]

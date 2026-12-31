@@ -1,0 +1,72 @@
+[
+  {
+    "id": "w24d-header",
+    "file": "core/application/assets/helpers.ts",
+    "find": "code >= 0x7f",
+    "replace": "code === 0x7f",
+    "testFile": "tests/integration/items/crop.spec.ts",
+    "mustFail": [
+      "serves a resized crop whose title contains typographic dashes"
+    ]
+  },
+  {
+    "id": "w24d-ambiguous-crop",
+    "file": "core/application/assets/variants.ts",
+    "find": "and other.page_no = a.page_no and other.crop_sha256 is not ?",
+    "replace": "and other.page_no = a.page_no and other.crop_sha256 is not ? and 0",
+    "testFile": "tests/integration/items/crop.spec.ts",
+    "mustFail": [
+      "serves the requested table when two crops share a page and cached width"
+    ]
+  },
+  {
+    "id": "w24d-chip",
+    "file": "ui/results/use-results-flow.ts",
+    "find": "setBoxKey((value) => value + 1)",
+    "replace": "setBoxKey((value) => value)",
+    "testFile": "tests/unit/ui/results/year-chip.spec.tsx",
+    "mustFail": [
+      "removing a typed year clears it from the input, URL state and search request"
+    ]
+  },
+  {
+    "id": "w24d-year",
+    "file": "core/adapters/search-sqlite/ops-io.ts",
+    "find": "filter.editionPeriod?.includeUndated ?",
+    "replace": "false ?",
+    "testFile": "tests/integration/search/routes.spec.ts",
+    "mustFail": [
+      "AC-44: GET/POST /v1/search and GET /v1/items return catalog metadata on hits, newest-first groups, and publisher/series/edition/document-title facets across the whole filter"
+    ]
+  },
+  {
+    "id": "w24d-title",
+    "file": "core/adapters/search-sqlite/catalog-search-store.ts",
+    "find": "return title?.trim() ? title : path.win32.basename(locator)",
+    "replace": "return title ?? \"\"",
+    "testFile": "tests/integration/search/routes.spec.ts",
+    "mustFail": [
+      "AC-44: GET/POST /v1/search and GET /v1/items return catalog metadata on hits, newest-first groups, and publisher/series/edition/document-title facets across the whole filter"
+    ]
+  },
+  {
+    "id": "w24d-clear-keeps-filters",
+    "file": "ui/results/FilterChips.tsx",
+    "find": "                onClearAll()",
+    "replace": "                void onClearAll",
+    "testFile": "tests/ui/browser/results/filters.spec.ts",
+    "mustFail": [
+      "UI-14: filter chips, reload and whole-result facet counts"
+    ]
+  },
+  {
+    "id": "w24d-missing-skeleton-slot",
+    "file": "ui/results/ResultStatus.tsx",
+    "find": "const SKELETON_COUNT = 12",
+    "replace": "const SKELETON_COUNT = 11",
+    "testFile": "tests/ui/browser/results/typing.spec.ts",
+    "mustFail": [
+      "results: first search uses skeleton slots until results arrive"
+    ]
+  }
+]

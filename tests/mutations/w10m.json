@@ -1,0 +1,82 @@
+[
+  {
+    "id": "w10m-m5-base-read-paid-twice",
+    "file": "eval/run-support.ts",
+    "find": "      const hit = reads.get(key)",
+    "replace": "      const hit = undefined as Promise<ChartModelCallResponse> | undefined",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "AC-97@M1: M5 reuses M2's base read: N series calls for M2+M5 together plus N second reads, not 2N"
+    ]
+  },
+  {
+    "id": "w10m-shared-read-ignores-chart",
+    "file": "eval/run-support.ts",
+    "find": "JSON.stringify([req.task, req.method, req.chartId, req.prompt, req.imageDataUrl ?? null])",
+    "replace": "JSON.stringify([req.task, req.method, req.prompt, req.imageDataUrl ?? null])",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "AC-97@M1: M5 reuses M2's base read: N series calls for M2+M5 together plus N second reads, not 2N"
+    ]
+  },
+  {
+    "id": "w10m-m5-plans-base-read",
+    "file": "eval/charts/run.ts",
+    "find": "  M5: [SECOND],",
+    "replace": "  M5: [SERIES, SECOND],",
+    "testFile": "tests/unit/eval-runs/p2-run.spec.ts",
+    "mustFail": [
+      "AC-97@M1: --dry-run makes zero calls and reports the planned call count and estimate"
+    ]
+  },
+  {
+    "id": "w10m-candidate-flag-dropped",
+    "file": "eval/candidates/routes-p2-2026-12-27.json",
+    "find": "\"candidate\": true,",
+    "replace": "\"candidate\": false,",
+    "testFile": "tests/unit/eval-runs/candidate-routes.spec.ts",
+    "mustFail": [
+      "AC-97@M1: is a candidate table: eval-harness loads it, runtime refuses it"
+    ]
+  },
+  {
+    "id": "w10m-chart-ceiling-guessed-low",
+    "file": "eval/candidates/routes-p2-2026-12-27.json",
+    "find": "\"costCeilingUsd\": 0.0029,",
+    "replace": "\"costCeilingUsd\": 0.0001,",
+    "testFile": "tests/unit/eval-runs/candidate-routes.spec.ts",
+    "mustFail": [
+      "AC-97@M1: every ceiling is the catalog price times the call's maximum tokens, rounded up at 5 decimals"
+    ]
+  },
+  {
+    "id": "w10m-table-ceiling-guessed-high",
+    "file": "eval/candidates/routes-p2-2026-12-27.json",
+    "find": "\"costCeilingUsd\": 0.00389,",
+    "replace": "\"costCeilingUsd\": 0.02,",
+    "testFile": "tests/unit/eval-runs/candidate-routes.spec.ts",
+    "mustFail": [
+      "AC-97@M1: every ceiling is the catalog price times the call's maximum tokens, rounded up at 5 decimals"
+    ]
+  },
+  {
+    "id": "w10m-check-second-uncapped-output",
+    "file": "eval/candidates/routes-p2-2026-12-27.json",
+    "find": "\"maxOutputTokens\": 256",
+    "replace": "\"maxOutputTokens\": 4096",
+    "testFile": "tests/unit/eval-runs/candidate-routes.spec.ts",
+    "mustFail": [
+      "AC-97@M1: every ceiling is the catalog price times the call's maximum tokens, rounded up at 5 decimals"
+    ]
+  },
+  {
+    "id": "w10m-table-row-missing",
+    "file": "eval/candidates/routes-p2-2026-12-27.json",
+    "find": "\"task\": \"extract.table.cells\"",
+    "replace": "\"task\": \"extract.table.cells.x\"",
+    "testFile": "tests/unit/eval-runs/candidate-routes.spec.ts",
+    "mustFail": [
+      "AC-97@M1: the route lookup finds a row for each P2/P2b task, so no estimate borrows another task's ceiling"
+    ]
+  }
+]

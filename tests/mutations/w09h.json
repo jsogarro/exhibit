@@ -1,0 +1,92 @@
+[
+  {
+    "id": "w09h-prompt-drop-chart-marks-rule",
+    "file": "core/domain/extraction/stage1/prompt.ts",
+    "find": "  \"A chart must encode values as graphical marks (bars, lines, points, areas, slices, or map shading) whose position or size carries the value; numbers shown as text, with or without icons, pictograms, or decorative shapes, are not a chart, and neither are product screenshots, maps of office locations without data values, or lists of business lines.\",\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09h: prompt consolidates table row-groups, excludes bulleted lists, requires graphical marks for charts, and rotates prompt hash"
+    ]
+  },
+  {
+    "id": "w09h-prompt-drop-table-grid-rule",
+    "file": "core/domain/extraction/stage1/prompt.ts",
+    "find": "  \"A table is one grid under one title; its row-group headings, subtotal and total rows, and section labels inside the grid are part of that table, not separate tables. Side-by-side or stacked grids with their own printed titles are separate tables. A bulleted or numbered list of text, even with numbers in it, is not a data table.\",\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09h: prompt consolidates table row-groups, excludes bulleted lists, requires graphical marks for charts, and rotates prompt hash"
+    ]
+  },
+  {
+    "id": "w09h-parse-skip-nested-table-backstop",
+    "file": "core/domain/extraction/stage1/parse.ts",
+    "find": "  const deduped = filterNestedTables(items)\n  dropped += deduped.dropped\n",
+    "replace": "  const deduped = { items, dropped: 0 }\n",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09h: drops nested sub-tables inside a larger table while keeping side-by-side, stacked, adjacent thin, full-page-sibling, and chart items"
+    ]
+  },
+  {
+    "id": "w09h-nested-table-drop-full-page-siblings",
+    "file": "core/domain/extraction/stage1/parse.ts",
+    "find": "  if (outer.w >= FULL_PAGE_BOX_EDGE && outer.h >= FULL_PAGE_BOX_EDGE) return false\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09h: drops nested sub-tables inside a larger table while keeping side-by-side, stacked, adjacent thin, full-page-sibling, and chart items"
+    ]
+  },
+  {
+    "id": "w09h-nested-table-skip-overlap-check",
+    "file": "core/domain/extraction/stage1/parse.ts",
+    "find": "  const overlapW = Math.max(0, Math.min(ix1, ox1) - Math.max(inner.x, outer.x))\n  const overlapH = Math.max(0, Math.min(iy1, oy1) - Math.max(inner.y, outer.y))\n  return (overlapW * overlapH) / innerArea >= MIN_NESTED_OVERLAP\n",
+    "replace": "  return true\n",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09h: drops nested sub-tables inside a larger table while keeping side-by-side, stacked, adjacent thin, full-page-sibling, and chart items"
+    ]
+  },
+  {
+    "id": "w09h-callout-skip-single-figure-rule",
+    "file": "core/domain/extraction/stage1/parse.ts",
+    "find": "  if (figures.length === 1) return isSingleFigureCallout(item.title, figures[0])\n",
+    "replace": "",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09h: widens callout backstop for run-5 survivors while keeping every Fed reference chart pattern"
+    ]
+  },
+  {
+    "id": "w09h-callout-skip-multi-figure-rules",
+    "file": "core/domain/extraction/stage1/parse.ts",
+    "find": "  if (figures.length > 1) {\n    const lowerTitle = cleanText(item.title).toLowerCase()\n    if (isHeadlineCalloutTitle(item.title) && figures.every((fig) => lowerTitle.includes(fig.toLowerCase()))) {\n      return true\n    }\n    return figures.every(isHeadlineStatPhrase)\n  }\n",
+    "replace": "  if (figures.length > 1) return false\n",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09h: widens callout backstop for run-5 survivors while keeping every Fed reference chart pattern"
+    ]
+  },
+  {
+    "id": "w09h-callout-skip-inline-stat-check",
+    "file": "core/domain/extraction/stage1/parse.ts",
+    "find": "  return (\n    CALLOUT_INLINE_CURRENCY_RE.test(cleaned) ||\n    CALLOUT_INLINE_STAT_RE.test(cleaned) ||\n    CALLOUT_INLINE_UPPER_SCALE_RE.test(cleaned)\n  )\n",
+    "replace": "  return false\n",
+    "testFile": "tests/unit/extraction/stage1-parse.spec.ts",
+    "mustFail": [
+      "w09h: widens callout backstop for run-5 survivors while keeping every Fed reference chart pattern"
+    ]
+  },
+  {
+    "id": "w09h-integration-skip-nested-table-backstop",
+    "file": "core/domain/extraction/stage1/parse.ts",
+    "find": "  const deduped = filterNestedTables(items)\n  dropped += deduped.dropped\n",
+    "replace": "  const deduped = { items, dropped: 0 }\n",
+    "testFile": "tests/integration/ingest/stage1-panels-callouts.spec.ts",
+    "mustFail": [
+      "w09h: drops nested sub-tables and widened text callouts during ingest and invalidates pre-w09h cache entries"
+    ]
+  }
+]

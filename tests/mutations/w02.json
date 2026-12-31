@@ -1,0 +1,42 @@
+[
+  {
+    "id": "w02-01-accept-extra-keys",
+    "file": "core/domain/charts/inputs.ts",
+    "find": "export const LineChartInputSchema = z\n  .object({\n    title: z.string().min(1),\n    xAxis: AxisSpecSchema,\n    yAxis: AxisSpecSchema,\n    series: z.array(XYSeriesSchema).min(1),\n  })\n  .strict()",
+    "replace": "export const LineChartInputSchema = z\n  .object({\n    title: z.string().min(1),\n    xAxis: AxisSpecSchema,\n    yAxis: AxisSpecSchema,\n    series: z.array(XYSeriesSchema).min(1),\n  })",
+    "testFile": "tests/unit/charts-inputs/schemas.spec.ts",
+    "mustFail": [
+      "AC-97@M1: every chart shape has an input schema that rejects Plotly JSON and unknown keys"
+    ]
+  },
+  {
+    "id": "w02-02-p975-as-p95",
+    "file": "eval/charts/metrics.ts",
+    "find": "p975PointErrorPct: bootstrapInterval(acc.pointErrorsPct, (xs) => quantile(xs, 0.975), {",
+    "replace": "p975PointErrorPct: bootstrapInterval(acc.pointErrorsPct, (xs) => quantile(xs, 0.95), {",
+    "testFile": "tests/unit/eval-charts/metrics.spec.ts",
+    "mustFail": [
+      "AC-97@M1: the harness emits per-shape metrics with intervals on synthetic fixtures"
+    ]
+  },
+  {
+    "id": "w02-03-document-in-two-splits",
+    "file": "eval/charts/split.ts",
+    "find": "  for (const item of items) {\n    const split = assignDocumentSplit(getDocSha256(item), seed)",
+    "replace": "  for (let i = 0; i < items.length; i += 1) {\n    const item = items[i]\n    const split = assignDocumentSplit(`${getDocSha256(item)}-${String(i)}`, seed)",
+    "testFile": "tests/unit/eval-charts/split.spec.ts",
+    "mustFail": [
+      "AC-97@M1: the split is by document and sizes calib per shape"
+    ]
+  },
+  {
+    "id": "w02-04-docling-rule-gte-zero",
+    "file": "eval/tables/rule.ts",
+    "find": "input.wilsonLowerBound > 0 &&",
+    "replace": "input.wilsonLowerBound >= 0 &&",
+    "testFile": "tests/unit/eval-tables/rule.spec.ts",
+    "mustFail": [
+      "AC-98: the P2b rule ships Docling only on a ≥ 5-point gain with a positive Wilson lower bound"
+    ]
+  }
+]

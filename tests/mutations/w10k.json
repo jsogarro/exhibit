@@ -1,0 +1,92 @@
+[
+  {
+    "id": "w10k-worker-ignore-int8-column",
+    "file": "core/adapters/search-sqlite/vector-worker.ts",
+    "find": "  const found = db.prepare(\"SELECT 1 FROM pragma_table_info(?) WHERE name = 'embedding_q'\").get(vecTable) !== undefined",
+    "replace": "  const found = false",
+    "testFile": "tests/integration/search/vector-int8-prefilter.spec.ts",
+    "mustFail": [
+      "takes its candidate set from the int8 column, so a doc whose int8 row is far from the query is not returned"
+    ]
+  },
+  {
+    "id": "w10k-worker-skip-exact-rescore",
+    "file": "core/adapters/search-sqlite/vector-worker.ts",
+    "find": "quantised ? rescoreExact(db, { vecTable, vector: req.vector, rows: survivors.slice(0, rescoreK) }) : survivors",
+    "replace": "survivors",
+    "testFile": "tests/integration/search/vector-int8-prefilter.spec.ts",
+    "mustFail": [
+      "returns the exact cosine top-k ids, order and scores, including paged and kind-filtered queries"
+    ]
+  },
+  {
+    "id": "w10k-worker-rescore-window-too-small",
+    "file": "core/adapters/search-sqlite/vector-worker.ts",
+    "find": "const rescoreK = Math.min(oversampleK, rescoreCount(want))",
+    "replace": "const rescoreK = Math.min(oversampleK, 5)",
+    "testFile": "tests/integration/search/vector-int8-prefilter.spec.ts",
+    "mustFail": [
+      "returns the exact cosine top-k ids, order and scores, including paged and kind-filtered queries"
+    ]
+  },
+  {
+    "id": "w10k-write-antipodal-int8",
+    "file": "core/adapters/search-sqlite/ops-io.ts",
+    "find": "params.vector, quantizeInt8(params.vector),",
+    "replace": "params.vector, quantizeInt8(params.vector.map((x) => -x)),",
+    "testFile": "tests/integration/search/vector-int8-prefilter.spec.ts",
+    "mustFail": [
+      "returns the exact cosine top-k ids, order and scores, including paged and kind-filtered queries"
+    ]
+  },
+  {
+    "id": "w10k-layout-check-never-flags",
+    "file": "core/adapters/search-sqlite/ops.ts",
+    "find": "vecMaster?.sql && !VEC_INT8_COLUMN_RE.test(vecMaster.sql) ?",
+    "replace": "vecMaster?.sql && false ?",
+    "testFile": "tests/integration/search/vector-int8-prefilter.spec.ts",
+    "mustFail": [
+      "still answers exactly and is flagged vec_layout_mismatch so reconcile rebuilds it"
+    ]
+  },
+  {
+    "id": "w10k-schema-default-chunk-size",
+    "file": "core/adapters/search-sqlite/schema.ts",
+    "find": "distance_metric=l2,\n      chunk_size=256\n",
+    "replace": "distance_metric=l2\n",
+    "testFile": "tests/integration/search/vector-int8-prefilter.spec.ts",
+    "mustFail": [
+      "creates the vec table with 256-row chunks so rescoring point reads skip short overflow chains"
+    ]
+  },
+  {
+    "id": "w10k-rescore-count-one-times-want",
+    "file": "core/adapters/search-sqlite/vector-quantize.ts",
+    "find": "return Math.max(want * 3, 32)",
+    "replace": "return Math.max(want, 32)",
+    "testFile": "tests/unit/search/vector-quantize.spec.ts",
+    "mustFail": [
+      "is three times the wanted rows, floored at 32"
+    ]
+  },
+  {
+    "id": "w10k-quantize-skip-normalise",
+    "file": "core/adapters/search-sqlite/vector-quantize.ts",
+    "find": "Math.sqrt(vector.length)) / norm",
+    "replace": "Math.sqrt(vector.length)) / 1",
+    "testFile": "tests/unit/search/vector-quantize.spec.ts",
+    "mustFail": [
+      "scales a unit vector by 32*sqrt(dims), independent of input magnitude"
+    ]
+  },
+  {
+    "id": "w10k-quantize-wrap-instead-of-clamp",
+    "file": "core/adapters/search-sqlite/vector-quantize.ts",
+    "find": "Math.max(-127, Math.min(127, Math.round(vector[i] * scale)))",
+    "replace": "Math.round(vector[i] * scale)",
+    "testFile": "tests/unit/search/vector-quantize.spec.ts",
+    "mustFail": [
+      "clamps outliers to the int8 range and keeps sign"
+    ]
+  }
+]

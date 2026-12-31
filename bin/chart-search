@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+exec node --import "$ROOT_DIR/node_modules/tsx/dist/loader.mjs" "$ROOT_DIR/cli/chart-search.ts" "$@"

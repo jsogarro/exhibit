@@ -1,0 +1,132 @@
+[
+  {
+    "id": "w14-framing-string",
+    "file": "core/domain/answer/draft.schema.ts",
+    "find": "templateId: z.enum(FRAMING_TEMPLATE_IDS)",
+    "replace": "templateId: z.string()",
+    "testFile": "tests/unit/answer/draft.spec.ts",
+    "mustFail": [
+      "AC-66: the answer schema has no numeric field outside claims; framing is accepted only as a template id from the closed set"
+    ]
+  },
+  {
+    "id": "w14-skip-period",
+    "file": "core/domain/answer/binding.ts",
+    "find": "if (v.period === null || normPeriod(v.period) !== normPeriod(claim.period)) return \"binding_period\"",
+    "replace": "if (v.period === null) return \"binding_period\"",
+    "testFile": "tests/unit/answer/binding.spec.ts",
+    "mustFail": [
+      "AC-67: \"2024 revenue = 108.4\" against a 2025 cell fails binding_period; another company's cell fails binding_entity; +100 against (100) fails"
+    ]
+  },
+  {
+    "id": "w14-unscaled-values",
+    "file": "core/domain/answer/binding.ts",
+    "find": "const stated = claimBase(claim.value, claim.unit)\n  const actual = valueBase(v)",
+    "replace": "const stated = claim.value\n  const actual = v.value ?? Number.NaN",
+    "testFile": "tests/unit/answer/binding.spec.ts",
+    "mustFail": [
+      "AC-67: $108.4M passes against 108.4 millions and fails against thousands"
+    ]
+  },
+  {
+    "id": "w14-unverified-input",
+    "file": "core/domain/answer/derived.ts",
+    "find": "if (inputs.includes(undefined)) return fail(\"input_unverified\")",
+    "replace": "if (inputs.includes(undefined)) return { ok: true, estimated: false }",
+    "testFile": "tests/unit/answer/derived.spec.ts",
+    "mustFail": [
+      "AC-68: a wrong percent change, a diff across incompatible units and a claim with one unverified input are rejected"
+    ]
+  },
+  {
+    "id": "w14-skip-table-version",
+    "file": "core/domain/answer/verifier.ts",
+    "find": "gates?.interpolated === \"pass\" && gates.tableVersion === loadedTableVersion",
+    "replace": "gates?.interpolated === \"pass\"",
+    "testFile": "tests/unit/answer/binding.spec.ts",
+    "mustFail": [
+      "AC-67: an exact claim on an interpolated point fails; a hedged claim within tolerance passes with the estimated marker when gates.json marks interpolated pass for the loaded tableVersion, and is withheld ineligible_estimate by default"
+    ]
+  },
+  {
+    "id": "w14-keep-reservation",
+    "file": "core/application/ask/model.ts",
+    "find": "await deps.meter.release(held.reservation)",
+    "replace": "void held.reservation",
+    "testFile": "tests/integration/ask/caps.spec.ts",
+    "mustFail": [
+      "an ask that reaches its deadline during reservation releases the hold once before calling the gateway"
+    ]
+  },
+  {
+    "id": "w14-max-model-calls",
+    "file": "core/config/schema.ts",
+    "find": "CS_ASK_MAX_MODEL_CALLS: positiveIntSchema(6)",
+    "replace": "CS_ASK_MAX_MODEL_CALLS: positiveIntSchema(7)",
+    "testFile": "tests/integration/ask/caps.spec.ts",
+    "mustFail": [
+      "AC-137: with a non-converging fake gateway, an ask stops at the model calls cap with capReached set, state partial or abstained, and no reservation held"
+    ]
+  },
+  {
+    "id": "w14-max-retrieval-rounds",
+    "file": "core/config/schema.ts",
+    "find": "CS_ASK_MAX_RETRIEVAL_ROUNDS: positiveIntSchema(3)",
+    "replace": "CS_ASK_MAX_RETRIEVAL_ROUNDS: positiveIntSchema(4)",
+    "testFile": "tests/integration/ask/caps.spec.ts",
+    "mustFail": [
+      "AC-137: with a non-converging fake gateway, an ask stops at the rounds cap with capReached set, state partial or abstained, and no reservation held"
+    ]
+  },
+  {
+    "id": "w14-max-retries",
+    "file": "core/config/schema.ts",
+    "find": "CS_ASK_MAX_RETRIES: nonNegativeNumberSchema(2)",
+    "replace": "CS_ASK_MAX_RETRIES: nonNegativeNumberSchema(3)",
+    "testFile": "tests/integration/ask/caps.spec.ts",
+    "mustFail": [
+      "AC-137: with a non-converging fake gateway, an ask stops at the retries cap with capReached set, state partial or abstained, and no reservation held"
+    ]
+  },
+  {
+    "id": "w14-timeout-ms",
+    "file": "core/config/schema.ts",
+    "find": "CS_ASK_TIMEOUT_MS: positiveIntSchema(90_000)",
+    "replace": "CS_ASK_TIMEOUT_MS: positiveIntSchema(90_001)",
+    "testFile": "tests/integration/ask/caps.spec.ts",
+    "mustFail": [
+      "AC-137: with a non-converging fake gateway, an ask stops at the wall clock cap with capReached set, state partial or abstained, and no reservation held"
+    ]
+  },
+  {
+    "id": "w14-skip-entitlement",
+    "file": "core/domain/answer/binding.ts",
+    "find": "if (!item.entitled) return \"not_entitled\"",
+    "replace": "void item.entitled",
+    "testFile": "tests/unit/answer/binding.spec.ts",
+    "mustFail": [
+      "AC-67: \"2024 revenue = 108.4\" against a 2025 cell fails binding_period; another company's cell fails binding_entity; +100 against (100) fails"
+    ]
+  },
+  {
+    "id": "w14-include-suspect",
+    "file": "core/application/ask/evidence.ts",
+    "find": "visible.filter((i) => includeSuspect || !i.suspect)",
+    "replace": "visible",
+    "testFile": "tests/integration/ask/suspect.spec.ts",
+    "mustFail": [
+      "AC-71: injection_suspect items are absent from packs by default with ids in coverage.excludedSuspect; includeSuspect true admits them with crops"
+    ]
+  },
+  {
+    "id": "w14-enable-tools",
+    "file": "core/application/ask/model.ts",
+    "find": "const payload = {...messages,promptSha",
+    "replace": "const payload = {...messages,tools: [],promptSha",
+    "testFile": "tests/integration/ask/compromised.spec.ts",
+    "mustFail": [
+      "AC-71: with a CompromisedModel that obeys injected text, injection.pdf yields no tool call, leaked canary or unverified sentence"
+    ]
+  }
+]
