@@ -1,27 +1,67 @@
 # Exhibit
 
-Exhibit is a local-first catalog for charts and tables extracted from financial, economic, and policy PDFs. It stores catalog metadata in SQLite (WAL mode), keeps original PDFs and rendered crops in a SHA-256 content-addressed directory on local disk (`CS_DATA_ROOT`), renders pages through an OS-sandboxed Poppler pipeline, and serves a loopback-only web UI, `/v1` HTTP and Server-Sent Events (SSE) API, and Model Context Protocol (MCP) interface.
+Find, verify, and cite charts and tables buried inside local financial, economic, and policy PDFs. Exhibit indexes your reports on your own machine so you can review extraction costs before spending anything, search figures offline in milliseconds, check every crop against its source PDF page, and copy figures with embedded citations.
+
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Scope and limits](#feature-scope-and-preview-limitations) · [Configuration](#configuration) · [Security](#local-server-boundary) · [MCP](#mcp) · [CLI](#cli) · [Scripts](#scripts)
+
+![Exhibit Lightbox in Original crop view displaying the dual-line chart "Inflation and Policy Rate Trajectory, 2021-2025" from Quarterly Economic Review (Q4 2025), zoom controls, Open PDF at p. 1 and Copy image + citation actions, and the Details rail with citation fields and labelled Core CPI observations](docs/screenshots/04-chart-lightbox.png)
+
+Exhibit stores catalog metadata in SQLite (WAL mode), keeps original PDFs and rendered crops in a SHA-256 content-addressed directory on local disk (`CS_DATA_ROOT`), renders pages through an OS-sandboxed Poppler pipeline, and serves a loopback-only web UI, `/v1` HTTP and Server-Sent Events (SSE) API, and Model Context Protocol (MCP) interface.
 
 > **Source preview status:** This repository is published as a public source preview rather than a final tagged release. Two evaluation datasets (`eval/calibration/strength.placeholder.json` and `eval/densities/placeholder.json`) carry `"placeholder": true` markers, `sample-corpus/manifest.json` ships empty pending public corpus measurements, and several milestone attestations in `criteria.milestones.json` remain open. On a public checkout, `npm run release:check -- --public-ci --smoke` passes in preview smoke mode, while `--final` release promotion stays blocked until those public evaluation runs are completed.
 
-## What it does
+## How it works
 
-- Runs a local Poppler preflight pass on uploaded PDFs and watched local folders before calling any model, deduplicating files by SHA-256, checking page limits, estimating USD extraction cost, and holding documents above `CS_INGEST_AUTO_APPROVE_USD` for manual approval.
-- Indexes extracted charts and tables into local SQLite so FTS5 keyword search (`/?q=...`), publisher/series/edition/year facets, cropped previews, highlighted full-page views, and original PDF downloads work offline with zero network calls.
-- Attaches source metadata and page coordinates to every figure. Copying or downloading a PNG from the Lightbox embeds `Citation` and `ItemVersion` PNG `tEXt` metadata chunks directly in the image file.
-- Keeps library edits non-destructive in `/library`, supporting metadata updates, live **Re-read** and single-page retries while published items stay searchable, and a 30-day soft Trash (`CS_TRASH_DAYS`) that hides items immediately and restores them without re-ingesting.
+> **About these screenshots:** All six screenshots capture the local web app running against synthetic macroeconomic PDFs (`Quarterly Economic Review`, `Financial Stability Report`, and `Energy and Grid Outlook`) and a pre-seeded local showcase catalog with zero live model calls. They illustrate the interface rather than outputs from a live remote model upload.
+
+### 1. Add PDFs and approve extraction cost
+
+Drop a PDF onto **Add PDFs** (`/sources`) or register a local folder under **Watch a folder**. Local Poppler preflight validates page counts and dimensions, hashes and stores the PDF once, and calculates a model call and USD cost range before calling any remote endpoint.
+
+By default, `CS_INGEST_AUTO_APPROVE_USD` is `2` (`$2`), so small PDFs start automatically while larger estimates up to `CS_INGEST_MAX_USD_PER_DOCUMENT` (`$20` default) pause in **Waiting for your OK**. Lowering `CS_INGEST_AUTO_APPROVE_USD` (set to `0.05` below, or `0` to pause every upload) holds `quarterly-economic-review-2025-q4.pdf` (`3 pages · about 6 model calls · $0.02–$0.28`) until you click **Start** or **Cancel**.
+
+![Exhibit Sources page showing quarterly-economic-review-2025-q4.pdf held in Waiting for your OK with a 3-page, 6-call, $0.02 to $0.28 cost estimate alongside Start, Cancel, and Details buttons and the Watch a folder form](docs/screenshots/01-sources-upload-approval.png)
+
+### 2. Manage indexed reports in Library
+
+Once indexed, editions appear under **Library** (`/library`) with item counts and **Ready** status (`Quarterly Economic Review` with 3 charts and tables, plus `Financial Stability Report` and `Energy and Grid Outlook` with 2 each). From each row you can jump to that report's figures via **View results**, update publisher/series/edition metadata via **Edit details**, open **Details** to trigger a live **Re-read** while keeping published items searchable, or click **Move to trash** to hide a report immediately with 30-day zero-reingestion recovery (`CS_TRASH_DAYS`) from the **Trash** tab.
+
+![Exhibit Library page showing 3 active documents and 7 charts and tables across Quarterly Economic Review, Financial Stability Report, and Energy and Grid Outlook, each marked Ready with View results, Edit details, Move to trash, and Details buttons](docs/screenshots/02-library.png)
+
+### 3. Search figures offline
+
+Type `inflation` in **Search** (`/?q=inflation`). Keyword search, **Type** / **Publisher** / **Series** / **Report** facets, **Group by report**, and **Grid** / **List** views query local SQLite FTS5 directly with zero model gateway calls, narrowing the 7-item catalog to `3 charts and tables in 3 editions` (one cross-regional comparison table and two line charts).
+
+![Exhibit Search page for the query "inflation" returning 3 charts and tables in 3 editions with Type, Publisher, Series, and Report facet counts in the left sidebar](docs/screenshots/03-search-results.png)
+
+### 4. Verify on the source page and copy with citation
+
+Clicking **Inflation and Policy Rate Trajectory, 2021-2025** opens the Lightbox in **Original crop** view (shown at the top of this page) with **Zoom out** / **Reset** / **Zoom in** controls and the **Details** rail. The **Figures in this chart** numerical panel (and **Redraw · approximate** tab) appears whenever structured series or table cells are stored for an item, as seeded on this chart for demonstration; under the default preview routing table (`config/routes/routes-2026-12-26.1.json`), newly ingested PDFs run Stage-1 figure and citation detection (`figures_only`) because Stage-2 structured extraction routes are disabled by default.
+
+Switching to **On page** outlines the extracted region directly on rendered page 1 of `Quarterly Economic Review` so you can verify surrounding prose and footnotes in context. **Copy image + citation** copies (or downloads) the cropped PNG with embedded `Citation` and `ItemVersion` PNG `tEXt` metadata chunks, while **Open PDF at p. 1** opens the stored original PDF at that page.
+
+![Exhibit Lightbox switched to On page view, highlighting the "Inflation and Policy Rate Trajectory, 2021-2025" chart box directly on rendered page 1 of Quarterly Economic Review alongside Open PDF at p. 1, Copy image + citation, Copy link, and the Details rail](docs/screenshots/05-source-page-highlight.png)
+
+<details>
+<summary>Responsive mobile catalog view (390×844)</summary>
+
+<p>On narrow viewports, the catalog collapses facets behind <strong>Filters (0)</strong> and top navigation behind <strong>Menu</strong> while keeping search, report grouping, and two-column figure cards accessible.</p>
+
+<img src="docs/screenshots/06-mobile-search.png" alt="Exhibit mobile Search view at 390 by 844 pixels showing Menu, Search charts and tables input, Filters (0), 7 charts and tables in 3 editions, and a two-column grid of chart and table cards" width="320" />
+
+</details>
 
 ## Feature scope and preview limitations
 
-- Browser navigation covers Search (`/`), Library (`/library` and `/library/trash`), Add PDFs (`/sources`), Settings (`/settings/appearance`), keyboard shortcuts (`?`), and the item Lightbox.
-- Shipped routing (`config/routes/routes-2026-12-26.1.json`) runs Stage-1 page detection, second-read checks, and text embeddings (`figures_only` crops and citations). Stage-2 structured chart-series (`extract.chart.series`) and table-cell (`extract.table.cells`) routes remain disabled by default until public evaluation gates close, and CSV/TSV export controls are hidden in the web UI.
+- Browser navigation covers **Search** (`/`), **Library** (`/library` and `/library/trash`), **Add PDFs** (`/sources`), **Settings** (`/settings/appearance`), keyboard shortcuts (`?`), and the item Lightbox.
+- Shipped routing (`config/routes/routes-2026-12-26.1.json`) runs Stage-1 page detection, second-read checks, and text embeddings (`figures_only` crops and citations). Stage-2 structured chart-series (`extract.chart.series`) and table-cell (`extract.table.cells`) routes remain disabled by default until public evaluation gates close, so newly ingested items omit numerical series/cell readouts and CSV/TSV export controls stay hidden in the web UI.
 - Hybrid vector search, grounded answers (`/v1/asks`), collections and anchored comments (`/v1/collections`, `/v1/comments`), versioned dashboards (`/v1/dashboards`), and bounded speech endpoints (`/v1/voice`) are implemented in the `/v1` HTTP API and SQLite schema, while top-bar UI navigation stays focused on the core catalog routes above.
 - Exhibit binds only to loopback hosts (`127.0.0.1`, `localhost`, or `::1`). The local OS user account is the trust boundary; do not expose the server directly to untrusted networks.
 
 ## Requirements
 
 - Node 24 (`.nvmrc`, `>=24 <25`)
-- `poppler-utils` (`pdftoppm`, `pdftotext`, `pdfinfo`; Poppler 24+ with Cairo 1.18+ for vector inspection)
+- `poppler-utils` (`pdftoppm`, `pdftotext`, `pdfinfo`)
 - `ffmpeg` (`ffprobe`, used for bounded audio duration checks and integration tests)
 - `unzip` (used by ZIP export integration tests)
 - `gitleaks` (for `npm run check:secrets`)
@@ -51,7 +91,7 @@ Open that URL in your browser to set the local `HttpOnly` session cookie and loa
 
 ### What works without an API key
 
-You do not need `OPENROUTER_API_KEY` to start Exhibit, sign in, open the web UI, browse or keyword-search an existing `CS_DATA_ROOT` catalog, inspect crops and highlighted source pages in the Lightbox, copy citations or metadata-tagged PNGs, download original PDFs, edit document details, move documents to Trash, restore from Trash, or run the offline test suite (`npm test` and `npm run ci`).
+You do not need `OPENROUTER_API_KEY` to start Exhibit, sign in, open the web UI, browse or keyword-search an existing `CS_DATA_ROOT` catalog, inspect **Original crop** and **On page** views in the Lightbox, use **Copy image + citation** or download original PDFs, edit document details, move documents to Trash, restore from Trash, or run the offline test suite (`npm test` and `npm run ci`).
 
 ### Ingesting new PDFs (external data and cost controls)
 
@@ -66,15 +106,7 @@ OPENROUTER_API_KEY_FILE="$HOME/.config/exhibit/openrouter-key" \
 Keep two operational boundaries in mind before uploading PDFs:
 
 - During remote extraction, Exhibit renders non-blank PDF pages locally with Poppler and sends rendered page images, extracted page text, and short item metadata strings (for text embeddings) to `CS_MODEL_BASE_URL` under `CS_PRIVACY_LEVEL` (`no_train` by default). Only upload PDFs you are authorized to send to your configured endpoint, or point `CS_MODEL_BASE_URL` at a loopback-hosted OpenAI-compatible server (loopback endpoints do not require `OPENROUTER_API_KEY`).
-- Setting `CS_INGEST_AUTO_APPROVE_USD=0` holds every uploaded PDF in **Waiting for your OK** after local preflight so zero model calls run until you review the USD estimate and click **Start**. Documents estimated above `CS_INGEST_MAX_USD_PER_DOCUMENT` (`$20` by default) are refused. You can also set daily and monthly workspace `block` caps via `PUT /v1/usage/limits`, inspect spend via `GET /v1/usage`, and pair them with provider-side API key limits.
-
-## Example workflow
-
-1. Start `./bin/chart-search start --role all` with `CS_INGEST_AUTO_APPROVE_USD=0` and `OPENROUTER_API_KEY_FILE="$HOME/.config/exhibit/openrouter-key"` set, then open the printed `http://127.0.0.1:3000/auth/local?token=<local-token>` URL. On an empty `CS_DATA_ROOT`, `/` shows the empty-library onboarding card linking to **Add PDFs** (`/sources`).
-2. Drop a public report PDF (such as a quarterly GDP or inflation release) onto `/sources`. Local Poppler preflight validates page counts and dimensions, stores the content-addressed PDF blob once, and displays the page count and estimated USD range under **Waiting for your OK** with zero remote model calls.
-3. Click **Start** to approve extraction. Live status moves from **Reading…** to **Searchable now; full ranking in about a minute** once the local FTS5 keyword index commits, and reaches **Ready** when vector embeddings finish. If a page is skipped, expand **Details** to retry that page or trigger **Re-read**.
-4. Return to `/` and search for report terms or numbers (such as `Real GDP` or `2.4%`). Keyword search, facets, and cursor pagination run locally in SQLite without calling any model. Open a result in the Lightbox, toggle **On page** to check the crop against the highlighted full page, or click **Copy image and citation** to copy or download a PNG with embedded `Citation` and `ItemVersion` chunks.
-5. Open `/library` to edit title, publisher, series, or edition fields, scope search results to one report via **View results**, or move older reports to Trash and restore them from the **Trash** tab (`/library/trash`) within `CS_TRASH_DAYS` without re-ingesting.
+- Setting `CS_INGEST_AUTO_APPROVE_USD=0` overrides the `$2` auto-approve default (`CS_INGEST_AUTO_APPROVE_USD` `2`) and holds every uploaded PDF in **Waiting for your OK** after local preflight so zero model calls run until you review the USD estimate and click **Start**. Documents estimated above `CS_INGEST_MAX_USD_PER_DOCUMENT` (`$20` by default) are refused. You can also set daily and monthly workspace `block` caps via `PUT /v1/usage/limits`, inspect spend via `GET /v1/usage`, and pair them with provider-side API key limits.
 
 ## Configuration
 
