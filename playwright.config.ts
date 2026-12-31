@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test"
 
+const useChromeChannel = process.env.GITHUB_ACTIONS === "true"
+
 const playwrightConfig = defineConfig({
   testDir: "tests/browser",
   retries: 0,
@@ -10,6 +12,7 @@ const playwrightConfig = defineConfig({
       name: "browser",
       use: {
         browserName: "chromium",
+        ...(useChromeChannel ? { channel: "chrome" as const } : {}),
         headless: true,
         launchOptions: {
           chromiumSandbox: true,

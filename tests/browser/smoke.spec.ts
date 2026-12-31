@@ -19,7 +19,7 @@ function isLoopbackUrl(rawUrl: string): boolean {
   }
 }
 
-test("tooling: the browser tier launches the headless shell and the loopback guard blocks a non-loopback request", async ({
+test("tooling: the browser tier launches Chromium and the loopback guard blocks a non-loopback request", async ({
   page,
 }) => {
   requireChromium()

@@ -3,9 +3,54 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import os from "node:os"
 import * as path from "node:path"
 
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 const ROOT = process.cwd()
+
+function expectedChromeChannelPath(): string {
+  if (process.platform === "darwin") {
+    return "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  }
+  if (process.platform === "win32") {
+    return path.join(
+      process.env.LOCALAPPDATA ?? "C:\\Users\\test\\AppData\\Local",
+      "Google",
+      "Chrome",
+      "Application",
+      "chrome.exe",
+    )
+  }
+  return "/opt/google/chrome/chrome"
+}
+
+async function loadBrowserProject(githubActions: string | undefined) {
+  vi.resetModules()
+  if (githubActions === undefined) {
+    vi.stubEnv("GITHUB_ACTIONS", "")
+    delete process.env.GITHUB_ACTIONS
+  } else {
+    vi.stubEnv("GITHUB_ACTIONS", githubActions)
+  }
+  const mod = await import("../../../playwright.config")
+  const project = mod.default.projects?.find((p) => p.name === "browser")
+  expect(project, "missing browser project in playwright.config.ts").toBeDefined()
+  return project?.use
+}
+
+async function loadRequireChromium(existingPaths: ReadonlySet<string>) {
+  vi.resetModules()
+  vi.doMock("node:fs", () => ({
+    existsSync: (p: string) => existingPaths.has(p),
+    readdirSync: () => [],
+  }))
+  return import("../../helpers/require-chromium")
+}
+
+afterEach(() => {
+  vi.doUnmock("node:fs")
+  vi.unstubAllEnvs()
+  vi.resetModules()
+})
 
 function extractIntegrationSummaryScript(yaml: string): string {
   const match =
@@ -159,5 +204,56 @@ describe("ci.yml parity", () => {
     expect(missing.status).toBe(0)
     expect(missing.stderr).toBe("")
     expect(missing.stdout).toBe("integration report unavailable or malformed")
+  })
+
+  it("installs both chromium-headless-shell and chrome in ci.yml", () => {
+    const yaml = readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8")
+    expect(yaml).toMatch(/playwright install --with-deps chromium-headless-shell/)
+    expect(yaml).toMatch(/playwright install --with-deps chrome/)
+  })
+
+  it("selects sandboxed chrome channel in playwright.config.ts only when GITHUB_ACTIONS is true", async () => {
+    for (const nonCiValue of [undefined, "", "false", "1"]) {
+      const localUse = await loadBrowserProject(nonCiValue)
+      expect(localUse?.browserName).toBe("chromium")
+      expect(localUse?.channel).toBeUndefined()
+      expect(localUse?.headless).toBe(true)
+      expect(localUse?.launchOptions?.chromiumSandbox).toBe(true)
+    }
+
+    const ciUse = await loadBrowserProject("true")
+    expect(ciUse?.browserName).toBe("chromium")
+    expect(ciUse?.channel).toBe("chrome")
+    expect(ciUse?.headless).toBe(true)
+    expect(ciUse?.launchOptions?.chromiumSandbox).toBe(true)
+
+    const uiMod = await import("../../../playwright.ui.config")
+    const uiProjects = uiMod.default.projects ?? []
+    expect(uiProjects.length).toBeGreaterThan(0)
+    for (const project of uiProjects) {
+      expect(project.use?.channel).toBe("chrome")
+      expect(project.use?.launchOptions?.chromiumSandbox).toBe(true)
+    }
+  })
+
+  it("matches requireChromium binary detection to GITHUB_ACTIONS chrome channel vs local headless shell", async () => {
+    const expectedChromePath = expectedChromeChannelPath()
+
+    vi.stubEnv("GITHUB_ACTIONS", "true")
+    vi.stubEnv("REQUIRE_CHROMIUM", "1")
+    const withChromeOnly = await loadRequireChromium(new Set([expectedChromePath]))
+    expect(withChromeOnly.requireChromium()).toBe(expectedChromePath)
+
+    const withNoChrome = await loadRequireChromium(new Set())
+    expect(() => withNoChrome.requireChromium()).toThrow(/npx playwright install chrome/)
+
+    delete process.env.GITHUB_ACTIONS
+    const withNoHeadless = await loadRequireChromium(new Set([expectedChromePath]))
+    expect(() => withNoHeadless.requireChromium()).toThrow(/npx playwright install chromium-headless-shell/)
+  })
+
+  it("keeps tests/browser/smoke.spec.ts title accurate across headless shell and chrome channel", () => {
+    const smokeSrc = readFileSync(path.join(ROOT, "tests/browser/smoke.spec.ts"), "utf8")
+    expect(smokeSrc).not.toContain("launches the headless shell")
   })
 })
