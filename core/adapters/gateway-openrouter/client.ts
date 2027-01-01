@@ -81,8 +81,8 @@ export function createOpenRouterTransport(options: OpenRouterTransportOptions): 
 
   return {
     async send(req: TransportRequest, ctx: AskTransportContext): Promise<TransportResponse> {
-      // AC-60: local_only with a non-loopback base URL MUST throw before any socket opens
-      if (req.privacy === "local_only" && !isLoopbackBaseUrl(options.baseUrl)) {
+      // AC-60: local_only or local provider route with a non-loopback base URL MUST throw before any socket opens
+      if ((req.privacy === "local_only" || req.provider.local) && !isLoopbackBaseUrl(options.baseUrl)) {
         throw new GatewayError("policy", "local_only privacy requires CS_MODEL_BASE_URL to be a loopback address", {
           fallbackReason: "policy",
         })

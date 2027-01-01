@@ -21,14 +21,15 @@ describe("params", () => {
       doc: "doc_3",
       collection: "col_4",
     })
-    expect(parse("item=itm_1&v=redraw&tab=history&ed=itm_2&ask=ask_1&v=bad")).toEqual({
+    expect(parse("item=itm_1&v=redraw&tab=history&ed=itm_2&ask=ask_1&version=itv_123&v=bad")).toEqual({
       item: "itm_1",
       v: "redraw",
       tab: "history",
       ed: "itm_2",
       ask: "ask_1",
+      version: "itv_123",
     })
-    expect(parse("item=%3Cscript%3E&publisher=a%20b&q=")).toEqual({})
+    expect(parse("item=%3Cscript%3E&publisher=a%20b&version=bad%20ver&q=")).toEqual({})
     expect(parse(`q=${"x".repeat(301)}`)).toEqual({})
   })
 
@@ -40,12 +41,14 @@ describe("params", () => {
     expect(buildSearchString({})).toBe("")
     const typedYear = "from=2024-01&to=2024-12&includeUndated=true"
     expect(buildSearchString(parse(typedYear))).toBe(typedYear)
+    const versioned = "item=itm_1&v=page&version=itv_9"
+    expect(buildSearchString(parse(versioned))).toBe(versioned)
   })
 
   it("params: a filter or a query selects the Results surface", () => {
     expect(hasResultsParams(parse(""))).toBe(false)
     expect(hasResultsParams(parse("view=list"))).toBe(false)
-    expect(hasResultsParams(parse("item=itm_1"))).toBe(false)
+    expect(hasResultsParams(parse("item=itm_1&version=itv_1"))).toBe(false)
     expect(hasResultsParams(parse("q=debt"))).toBe(true)
     expect(hasResultsParams(parse("kind=table"))).toBe(true)
     expect(hasResultsParams(parse("group=report"))).toBe(true)

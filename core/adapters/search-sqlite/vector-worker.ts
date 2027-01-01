@@ -36,6 +36,7 @@ interface RawVecHit {
 interface DocMetaRow {
   readonly doc_id: string
   readonly document_id: string
+  readonly document_version_id: string
   readonly series_id: string | null
   readonly publisher_id: string | null
   readonly edition_period: string | null
@@ -43,6 +44,12 @@ interface DocMetaRow {
 
 function matchesOptionalIds(allowed: readonly string[] | undefined, actual: string | null): boolean {
   if (!allowed || allowed.length === 0) return true
+  return actual !== null && allowed.includes(actual)
+}
+
+function matchesStrictIds(allowed: readonly string[] | undefined, actual: string | null): boolean {
+  if (allowed === undefined) return true
+  if (allowed.length === 0) return false
   return actual !== null && allowed.includes(actual)
 }
 
@@ -58,6 +65,7 @@ function matchesExtraFilter(meta: DocMetaRow | undefined, filter: IndexFilter): 
   if (!meta) return false
   return (
     matchesOptionalIds(filter.documentIds, meta.document_id) &&
+    matchesStrictIds(filter.documentVersionIds, meta.document_version_id) &&
     matchesOptionalIds(filter.seriesIds, meta.series_id) &&
     matchesOptionalIds(filter.publisherIds, meta.publisher_id) &&
     matchesPeriodRange(meta.edition_period, filter.editionPeriod)
@@ -72,7 +80,7 @@ function filterSecondaryRows(
   const placeholders = rawRows.map(() => "?").join(", ")
   const metaRows = db
     .prepare(
-      `SELECT doc_id, document_id, series_id, publisher_id, edition_period, kind
+      `SELECT doc_id, document_id, document_version_id, series_id, publisher_id, edition_period, kind
        FROM search_doc
        WHERE generation = ? AND workspace_id = ? AND doc_id IN (${placeholders})`,
     )
@@ -128,10 +136,12 @@ export function executeVectorQueryOnDb(
   db: BetterSqlite3.Database,
   req: Pick<VectorWorkerRequest, "generation" | "vector" | "filter" | "limit" | "offset">,
 ): { readonly candidates: readonly Candidate[]; readonly hasMore: boolean } {
+  if (req.filter.documentVersionIds?.length === 0) return { candidates: [], hasMore: false }
   const vecTable = vecTableNameForGeneration(req.generation)
   const ws = assertSafeIdent(req.filter.workspaceId, "workspaceId")
   const hasSecondaryFilter =
     (req.filter.documentIds?.length ?? 0) > 0 ||
+    req.filter.documentVersionIds !== undefined ||
     (req.filter.seriesIds?.length ?? 0) > 0 ||
     (req.filter.publisherIds?.length ?? 0) > 0 ||
     req.filter.editionPeriod !== undefined

@@ -147,6 +147,10 @@ function pruneJobsInTx(db: Database.Database, cutoffIso: string): {
            and not exists (
              select 1 from usage_reservation r
              where r.workspace_id = j.workspace_id and r.job_id = j.id
+           )
+           and not exists (
+             select 1 from conversation_turn ct
+             where ct.workspace_id = j.workspace_id and ct.job_id = j.id
            )`,
       )
       .all(cutoffIso) as { readonly workspace_id: string; readonly id: string }[]
@@ -280,7 +284,16 @@ export function buildCatalogRetention(writer: CatalogWriter): RetentionCatalogPo
         (db) =>
           db
             .prepare(
-              "delete from usage_reservation where state in ('settled', 'released') and created_at < ?",
+              `delete from usage_reservation
+               where state in ('settled', 'released') and created_at < ?
+                 and not exists (
+                   select 1 from conversation_turn ct
+                   where ct.workspace_id = usage_reservation.workspace_id and ct.starting_reservation_id = usage_reservation.id
+                 )
+                 and not exists (
+                   select 1 from conversation_dispatch cd
+                   where cd.workspace_id = usage_reservation.workspace_id and cd.reservation_id = usage_reservation.id
+                 )`,
             )
             .run(cutoffIso).changes,
       ),

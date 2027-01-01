@@ -62,6 +62,7 @@ export async function startWorkerProcess(options: StartWorkerOptions = {}): Prom
   await prepareWorkerRoot(config, supervised)
   const container = compose(config, { role: "worker" })
   await sweepWorkerTmpIfStandalone(config, container, supervised)
+  await container.services.conversations?.repairStranded()
 
   const registry = createHandlerRegistry()
   registerMaintenanceHandlers(registry)

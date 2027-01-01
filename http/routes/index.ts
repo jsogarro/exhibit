@@ -5,6 +5,8 @@ import { commentRoutes } from "./comments"
 import { dashboardRoutes } from "./dashboards"
 import { getAssetRoute, getItemCropRoute } from "./assets"
 import { askEvents, createAsk, deleteAsk, getAsk, listAsks } from "./asks"
+import { getChatCapabilitiesRoute } from "./chat"
+import { conversationRoutes } from "./conversations"
 import {
   deleteDocumentRoute,
   getDocumentRoute,
@@ -15,6 +17,7 @@ import {
   restoreDocumentRoute,
 } from "./documents"
 import { approveDocumentVersionRoute } from "./documents-approve"
+import { getDocumentVersionPageRoute } from "./document-pages"
 import { createExportRoute, downloadExportRoute, getExportRoute } from "./exports"
 import { getItemRoute, listItemsRoute } from "./items-browse"
 import {
@@ -90,6 +93,7 @@ export const V1_ROUTES: readonly AnyRouteDef[] = [
   getDocumentRoute,
   listDocumentVersionsRoute,
   getDocumentVersionPdfRoute,
+  getDocumentVersionPageRoute,
   patchDocumentRoute,
   deleteDocumentRoute,
   restoreDocumentRoute,
@@ -98,6 +102,8 @@ export const V1_ROUTES: readonly AnyRouteDef[] = [
   getUsageLimitsRoute,
   putUsageLimitsRoute,
   createAsk, getAsk, listAsks, deleteAsk, askEvents,
+  getChatCapabilitiesRoute,
+  ...conversationRoutes,
   ...collectionRoutes,
   ...commentRoutes,
   transcriptionRoute, speechRoute,

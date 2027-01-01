@@ -28,7 +28,7 @@ function rootQueryShortcut(event: KeyboardEvent) {
 
 function closeItem() {
   if (closeMethod(openedBy()) === "back") window.history.back()
-  else replaceLightbox({ item: undefined, v: undefined, ed: undefined, tab: undefined })
+  else replaceLightbox({ item: undefined, v: undefined, ed: undefined, tab: undefined, version: undefined })
 }
 
 export function LightboxHost() {
@@ -61,5 +61,13 @@ export function LightboxHost() {
     }
     previous.current = open
   }, [open])
-  return params.item ? <Lightbox id={params.ed ?? params.item} view={params.v ?? "crop"} tab={params.tab ?? "details"} close={closeItem} /> : null
+  return params.item ? (
+    <Lightbox
+      id={params.ed ?? params.item}
+      view={params.v ?? "crop"}
+      tab={params.tab ?? "details"}
+      version={params.version}
+      close={closeItem}
+    />
+  ) : null
 }

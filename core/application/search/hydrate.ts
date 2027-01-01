@@ -18,6 +18,7 @@ export function buildIndexFilter(workspaceId: Id<"ws">, filters?: SearchFilterIn
     workspaceId,
     ...(filters?.kind ? { kinds: [filters.kind] } : {}),
     ...(filters?.documentId ? { documentIds: [filters.documentId] } : {}),
+    ...(filters?.documentVersionIds === undefined ? {} : { documentVersionIds: filters.documentVersionIds }),
     ...(filters?.seriesId ? { seriesIds: [filters.seriesId] } : {}),
     ...(filters?.publisherId ? { publisherIds: [filters.publisherId] } : {}),
     ...(filters?.editionFrom || filters?.editionTo
@@ -64,6 +65,7 @@ export async function hydrateWithReplenishment(params: {
   readonly catalog: SearchCatalogStore
   readonly workspaceId: Id<"ws">
   readonly collectionId?: Id<"col">
+  readonly documentVersionIds?: readonly Id<"dv">[]
   readonly candidates: readonly RankedCandidate[]
   readonly offset: number
   readonly limit: number
@@ -89,7 +91,15 @@ export async function hydrateWithReplenishment(params: {
     cursorPos += slice.length
     if (slice.length === 0) break
 
-    const res = await params.catalog.hydrateLive(params.workspaceId, slice.map((c) => c.docId), params.collectionId)
+    const hydrateOpt =
+      params.documentVersionIds === undefined
+        ? params.collectionId
+        : { collectionId: params.collectionId, documentVersionIds: params.documentVersionIds }
+    const res = await params.catalog.hydrateLive(
+      params.workspaceId,
+      slice.map((c) => c.docId),
+      hydrateOpt,
+    )
     if (round === 0) firstRoundDroppedRatio = res.dropped / slice.length
     totalConsidered += slice.length
     totalDropped += res.dropped
@@ -157,7 +167,15 @@ async function fetchSimilarEntitled(params: {
     : []
   const fused = fuseArmsToRanked({ kwCandidates: kwRes.candidates, vecCandidates, orFallbackIds: kwRes.orFallbackIds, mode: params.seed.vector ? "hybrid" : "keyword" })
     .filter((c) => c.docId !== params.seed.itemVersionId)
-  const hydratedAll = await params.catalog.hydrateLive(params.workspaceId, fused.map((c) => c.docId), params.collectionId)
+  const similarOpt =
+    params.filter.documentVersionIds === undefined
+      ? params.collectionId
+      : { collectionId: params.collectionId, documentVersionIds: params.filter.documentVersionIds }
+  const hydratedAll = await params.catalog.hydrateLive(
+    params.workspaceId,
+    fused.map((c) => c.docId),
+    similarOpt,
+  )
   const liveById = new Map(hydratedAll.items.map((item) => [item.itemVersionId, item]))
   return fused.flatMap((cand) => {
     const item = liveById.get(cand.docId)
@@ -183,7 +201,7 @@ export async function executeSimilarSearch(params: {
   const [seed, facets, coverage] = await Promise.all([
     params.catalog.getSimilarSeed(workspaceId, params.input.similarTo),
     params.catalog.facetCounts(workspaceId, params.input.filters),
-    params.catalog.getCoverage(workspaceId),
+    params.catalog.getCoverage(workspaceId, params.input.filters),
   ])
   if (!seed) {
     return {

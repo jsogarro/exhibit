@@ -3,12 +3,14 @@ import {
   IndexModelFingerprintError,
   IndexOwnershipError,
   type IndexDoc,
+  type PageSpanDoc,
+  type PageSpanVersionEntry,
   type SearchIndex,
 } from "../../application/ports/search-index"
 import type { Id } from "../../domain/ids"
 import { SHIPPED_FIELD_RECIPE } from "../../domain/search/field-recipe"
 import { SHIPPED_FTS_TOKENIZER } from "../../domain/search/tokenizer"
-import { runFakeTextQuery, runFakeVectorQuery } from "./match"
+import { runFakePageSpanQuery, runFakeTextQuery, runFakeVectorQuery } from "./match"
 
 export interface FakeNamespaceBucket {
   readonly corpusId: string
@@ -17,6 +19,7 @@ export interface FakeNamespaceBucket {
   readonly tokenizer: string
   readonly fieldRecipe: string
   readonly docs: Map<Id<"itv">, IndexDoc>
+  readonly pageSpans: Map<string, PageSpanDoc>
 }
 
 export interface FakeSearchBackendState {
@@ -105,6 +108,7 @@ function ensureBucket(
     tokenizer: options.tokenizer ?? SHIPPED_FTS_TOKENIZER.tokenizer,
     fieldRecipe: options.fieldRecipe ?? SHIPPED_FIELD_RECIPE,
     docs: new Map(),
+    pageSpans: new Map(),
   })
 }
 
@@ -119,6 +123,27 @@ function countBucketStats(bucket: FakeNamespaceBucket): { readonly docs: number;
   let vectors = 0
   for (const doc of bucket.docs.values()) if (doc.vector) vectors += 1
   return { docs: bucket.docs.size, vectors, bytes: null }
+}
+
+function listBucketPageSpanVersions(
+  bucket: FakeNamespaceBucket,
+  workspaceId: Id<"ws">,
+): readonly PageSpanVersionEntry[] {
+  const counts = new Map<string, PageSpanVersionEntry>()
+  for (const span of bucket.pageSpans.values()) {
+    if (span.workspaceId !== workspaceId) continue
+    const key = `${span.documentVersionId}|${String(span.pageNo)}|${span.textSha256}`
+    const prev = counts.get(key)
+    counts.set(key, {
+      documentVersionId: span.documentVersionId,
+      pageNo: span.pageNo,
+      textSha256: span.textSha256,
+      spanCount: (prev?.spanCount ?? 0) + 1,
+    })
+  }
+  return Array.from(counts.values()).toSorted(
+    (a, b) => a.documentVersionId.localeCompare(b.documentVersionId) || a.pageNo - b.pageNo,
+  )
 }
 
 export function createFakeSearchIndex(options: CreateFakeSearchIndexOptions): FakeSearchIndex {
@@ -156,6 +181,27 @@ export function createFakeSearchIndex(options: CreateFakeSearchIndexOptions): Fa
     },
     listDocIds: (cursor, limit = 100) => Promise.resolve(listBucketDocIds(requireBucket(), cursor, limit)),
     stats: () => Promise.resolve(countBucketStats(requireBucket())),
+    async upsertPageSpans(spans) {
+      const bucket = requireBucket()
+      for (const span of spans) bucket.pageSpans.set(span.spanId, span)
+      return await Promise.resolve({ written: spans.length })
+    },
+    async deletePageSpansByVersions(workspaceId, documentVersionIds) {
+      const bucket = requireBucket()
+      const targets = new Set(documentVersionIds)
+      let deleted = 0
+      for (const [id, span] of bucket.pageSpans) {
+        if (span.workspaceId === workspaceId && targets.has(span.documentVersionId)) {
+          bucket.pageSpans.delete(id)
+          deleted += 1
+        }
+      }
+      return await Promise.resolve({ deleted })
+    },
+    async queryPageSpans(q) {
+      return await Promise.resolve(runFakePageSpanQuery(Array.from(requireBucket().pageSpans.values()), q))
+    },
+    listPageSpanVersions: (workspaceId) => Promise.resolve(listBucketPageSpanVersions(requireBucket(), workspaceId)),
     needsRebuild: () => {
       const existing = sharedState.namespaces.get(namespace)
       const expectedDims = options.expectedDims ?? options.dims

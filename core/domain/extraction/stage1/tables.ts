@@ -3,6 +3,7 @@ import type { BoundingBox, DetectedItem } from "./prompt"
 import {
   BOX_WORD_PAD,
   columnAlignmentScore,
+  extractBboxPageLayout,
   extractBboxWords,
   filterProseTables,
   hasInterveningBreak,
@@ -12,9 +13,10 @@ import {
   numericColumnRightEdges,
   startsWithDataRow,
   type PageWordBox,
+  type PageWordLayout,
 } from "./table-words"
 
-export { extractBboxWords, filterProseTables, type PageWordBox }
+export { extractBboxPageLayout, extractBboxWords, filterProseTables, type PageWordBox, type PageWordLayout }
 
 const DUP_BOX_IOU_MIN = 0.7
 const SAME_COL_X_OVERLAP_MIN = 0.8

@@ -80,6 +80,14 @@ function buildLiveFilterClauses(
   }
   if (filters?.kind) push("iv.kind = ?", filters.kind)
   if (filters?.documentId) push("dv.document_id = ?", filters.documentId)
+  if (filters?.documentVersionIds !== undefined) {
+    if (filters.documentVersionIds.length === 0) {
+      clauses.push("1 = 0")
+    } else {
+      clauses.push(`iv.document_version_id in (${filters.documentVersionIds.map(() => "?").join(", ")})`)
+      args.push(...filters.documentVersionIds)
+    }
+  }
   if (filters?.publisherId) push("d.publisher_id = ?", filters.publisherId)
   if (filters?.seriesId) push("d.series_id = ?", filters.seriesId)
   const date = "coalesce(e.period_date, e.published_date)"
@@ -97,17 +105,30 @@ function buildLiveFilterClauses(
 
 function hydrateLiveInDb(
   db: BetterSqlite3.Database,
-  params: { readonly workspaceId: Id<"ws">; readonly ids: readonly Id<"itv">[]; readonly collectionId?: Id<"col"> },
+  params: {
+    readonly workspaceId: Id<"ws">
+    readonly ids: readonly Id<"itv">[]
+    readonly collectionId?: Id<"col">
+    readonly documentVersionIds?: readonly Id<"dv">[]
+  },
 ): { readonly items: readonly HydratedSearchItem[]; readonly dropped: number } {
+  if (params.documentVersionIds?.length === 0) return { items: [], dropped: params.ids.length }
   const placeholders = params.ids.map(() => "?").join(", ")
-  const extra = params.collectionId
-    ? " and exists (select 1 from collection_member cm where cm.workspace_id = iv.workspace_id and cm.collection_id = ? and cm.item_id = iv.item_id)"
-    : ""
-  const args: unknown[] = params.collectionId
-    ? [params.workspaceId, ...params.ids, params.collectionId]
-    : [params.workspaceId, ...params.ids]
+  const extras: string[] = []
+  const args: unknown[] = [params.workspaceId, ...params.ids]
+  if (params.collectionId) {
+    extras.push(
+      "exists (select 1 from collection_member cm where cm.workspace_id = iv.workspace_id and cm.collection_id = ? and cm.item_id = iv.item_id)",
+    )
+    args.push(params.collectionId)
+  }
+  if (params.documentVersionIds) {
+    extras.push(`iv.document_version_id in (${params.documentVersionIds.map(() => "?").join(", ")})`)
+    args.push(...params.documentVersionIds)
+  }
+  const extraSql = extras.length > 0 ? ` and ${extras.join(" and ")}` : ""
   const rows = db.prepare(
-    `${HYDRATE_SELECT} where iv.workspace_id = ? and iv.status = 'live' and d.deleted_at is null and iv.id in (${placeholders})${extra}`,
+    `${HYDRATE_SELECT} where iv.workspace_id = ? and iv.status = 'live' and d.deleted_at is null and iv.id in (${placeholders})${extraSql}`,
   ).all(...args) as RawHydratedRow[]
   const byId = new Map(rows.map((r) => [r.id, mapHydratedRow(r)]))
   const items: HydratedSearchItem[] = []
@@ -170,13 +191,24 @@ function computeFacetsInDb(db: BetterSqlite3.Database, workspaceId: Id<"ws">, fi
   }
 }
 
-function readCoverageInDb(db: BetterSqlite3.Database, workspaceId: Id<"ws">): SearchCoverage {
+function readCoverageInDb(
+  db: BetterSqlite3.Database,
+  workspaceId: Id<"ws">,
+  filters?: SearchFilterInput,
+): SearchCoverage {
+  if (filters?.documentVersionIds?.length === 0) return { keywordReady: 0, vectorReady: 0, total: 0 }
+  const verClause = filters?.documentVersionIds
+    ? ` and d.published_version_id in (${filters.documentVersionIds.map(() => "?").join(", ")})`
+    : ""
+  const args: unknown[] = filters?.documentVersionIds
+    ? [workspaceId, ...filters.documentVersionIds]
+    : [workspaceId]
   const rows = db.prepare(
     `select d.published_version_id as dv_id,
             (select s.keyword_state from index_state s where s.workspace_id = d.workspace_id and s.document_version_id = d.published_version_id order by s.generation desc limit 1) as kw,
             (select s.vector_state from index_state s where s.workspace_id = d.workspace_id and s.document_version_id = d.published_version_id order by s.generation desc limit 1) as vec
-     from document d where d.workspace_id = ? and d.published_version_id is not null and d.deleted_at is null`,
-  ).all(workspaceId) as { readonly kw: string | null; readonly vec: string | null }[]
+     from document d where d.workspace_id = ? and d.published_version_id is not null and d.deleted_at is null${verClause}`,
+  ).all(...args) as { readonly kw: string | null; readonly vec: string | null }[]
   let keywordReady = 0
   let vectorReady = 0
   for (const r of rows) {
@@ -191,10 +223,22 @@ export function createSqliteSearchCatalogStore(
   getVectorForDoc?: (docId: Id<"itv">) => Promise<Float32Array | null>,
 ): SearchCatalogStore {
   return {
-    hydrateLive: (workspaceId, ids, collectionId) =>
-      ids.length === 0 ? Promise.resolve({ items: [], dropped: 0 }) : Promise.resolve(writer.readOnly((db) => hydrateLiveInDb(db, { workspaceId, ids, collectionId }))),
+    hydrateLive: (workspaceId, ids, scope) => {
+      if (ids.length === 0) return Promise.resolve({ items: [], dropped: 0 })
+      const opts = typeof scope === "string" ? { collectionId: scope } : (scope ?? {})
+      return Promise.resolve(
+        writer.readOnly((db) =>
+          hydrateLiveInDb(db, {
+            workspaceId,
+            ids,
+            collectionId: opts.collectionId,
+            documentVersionIds: opts.documentVersionIds,
+          }),
+        ),
+      )
+    },
     facetCounts: (workspaceId, filters) => Promise.resolve(writer.readOnly((db) => computeFacetsInDb(db, workspaceId, filters))),
-    getCoverage: (workspaceId) => Promise.resolve(writer.readOnly((db) => readCoverageInDb(db, workspaceId))),
+    getCoverage: (workspaceId, filters) => Promise.resolve(writer.readOnly((db) => readCoverageInDb(db, workspaceId, filters))),
     listSuggestions: (workspaceId, prefix, limit) =>
       Promise.resolve(writer.readOnly((db) => {
         const escaped = prefix.replace(/[\\%_]/g, "\\$&")

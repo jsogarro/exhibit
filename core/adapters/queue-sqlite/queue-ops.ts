@@ -3,6 +3,7 @@ import type Database from "better-sqlite3"
 import type { Clock } from "../../domain/clock"
 import type { Id, IdGen } from "../../domain/ids"
 import { isMaintenanceActiveInDb } from "../../application/deletion/maintenance"
+import { reconcileTerminalAskJobInDb } from "../../application/chat/recovery"
 import type { WorkspaceScope } from "../../application/ports/catalog"
 import type { JobError, JobEvent, JobRow, NewJob } from "../../application/ports/jobs"
 import { mapJob, type RawJobRow } from "../catalog-sqlite/mappers"
@@ -145,9 +146,21 @@ export function failJobInDb(
   }
   if (!error.retryable || row.attempts >= row.max_attempts) {
     const terminal = error.retryable ? "dead" : "failed"
-    db.prepare(
-      "update job set state = ?, error_json = ?, lease_owner = null, lease_expires_at = null, updated_at = ?, finished_at = ? where id = ? and state = 'leased' and lease_owner = ? and attempts = ?",
-    ).run(terminal, errorJson, nowIso, nowIso, id, workerId, attempt)
+    const res = db
+      .prepare(
+        "update job set state = ?, error_json = ?, lease_owner = null, lease_expires_at = null, updated_at = ?, finished_at = ? where id = ? and state = 'leased' and lease_owner = ? and attempts = ?",
+      )
+      .run(terminal, errorJson, nowIso, nowIso, id, workerId, attempt)
+    if (res.changes > 0 && row.type === "ask.run") {
+      reconcileTerminalAskJobInDb(db, {
+        workspaceId: row.workspace_id,
+        jobId: row.id,
+        terminalJobState: terminal,
+        nowIso,
+        errorCode: error.code,
+        errorMessage: error.message,
+      })
+    }
     return terminal
   }
   const delayMs = error.retryAfterMs ?? computeRetryDelayMs(row.attempts, random)
@@ -226,12 +239,23 @@ export function reapExpiredInDb(db: Database.Database, clock: Clock): number {
 
   let count = 0
   for (const row of expired) {
-    if (row.attempts >= row.max_attempts) {
-      const changes = markDead.run(deadErr, nowIso, nowIso, row.workspace_id, row.id).changes
-      count += changes
-      if (changes > 0) reconcileDeadIngestJobInDb(db, row, nowIso)
-    } else {
+    if (row.attempts < row.max_attempts) {
       count += requeue.run(nowIso, nowIso, row.workspace_id, row.id).changes
+      continue
+    }
+    const changes = markDead.run(deadErr, nowIso, nowIso, row.workspace_id, row.id).changes
+    count += changes
+    if (changes === 0) continue
+    reconcileDeadIngestJobInDb(db, row, nowIso)
+    if (row.type === "ask.run") {
+      reconcileTerminalAskJobInDb(db, {
+        workspaceId: row.workspace_id,
+        jobId: row.id,
+        terminalJobState: "dead",
+        nowIso,
+        errorCode: "lease_expired",
+        errorMessage: "Job lease expired after max attempts",
+      })
     }
   }
   return count

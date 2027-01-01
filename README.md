@@ -147,6 +147,8 @@ All configuration is read from environment variables (or `<VAR>_FILE` paths poin
 | `CS_ASK_MAX_RETRIEVAL_ROUNDS` | `3` | Maximum evidence retrieval rounds per ask. |
 | `CS_ASK_MAX_RETRIES` | `2` | Maximum retries per answer model call. |
 | `CS_ASK_TIMEOUT_MS` | `90000` | Wall-clock limit for an ask in milliseconds, including retry waits. |
+| `CS_CHAT_MAX_USD_PER_TURN` | unset | Finite positive USD cap across all model attempts for a single chat turn. Both limits are required for billable Chat requests (in development). |
+| `CS_CHAT_MAX_USD_PER_THREAD` | unset | Finite positive cumulative USD cap across all turns in one chat thread. |
 | `CS_TRASH_DAYS` | `30` | Retention period in days before trashed documents are purged automatically. |
 | `CS_PURGE_COMPACT_WAIT_S` | `300` | Maximum seconds `purge.compact` waits for leased jobs before deferring. |
 | `CS_PURGE_COMPACT_MAX_S` | `3600` | Maximum seconds the catalog maintenance flag stays held before expiring. |

@@ -1,6 +1,59 @@
 import type { Id } from "../../domain/ids"
+import type { PageSpanOffsetRun } from "../../domain/search/page-spans"
+
+export type { PageSpanOffsetRun }
 
 export type MatchedField = "title" | "caption" | "cells" | "series" | "pageContext" | "vector"
+
+export interface PageSpanDoc {
+  readonly spanId: string
+  readonly workspaceId: Id<"ws">
+  readonly corpusId: string
+  readonly documentId: Id<"doc">
+  readonly documentVersionId: Id<"dv">
+  readonly pageNo: number
+  readonly spanIndex: number
+  readonly textSha256: string
+  readonly normStart: number
+  readonly normEnd: number
+  readonly origStart: number
+  readonly origEnd: number
+  readonly offsetMap: readonly PageSpanOffsetRun[]
+  readonly text: string
+  readonly injectionSuspect: boolean
+}
+
+export interface PageSpanFilter {
+  readonly workspaceId: Id<"ws">
+  readonly documentVersionIds?: readonly Id<"dv">[]
+  readonly documentIds?: readonly Id<"doc">[]
+  readonly pageNos?: readonly number[]
+}
+
+export interface PageSpanCandidate {
+  readonly spanId: string
+  readonly documentId: Id<"doc">
+  readonly documentVersionId: Id<"dv">
+  readonly pageNo: number
+  readonly spanIndex: number
+  readonly textSha256: string
+  readonly normStart: number
+  readonly normEnd: number
+  readonly origStart: number
+  readonly origEnd: number
+  readonly offsetMap: readonly PageSpanOffsetRun[]
+  readonly text: string
+  readonly injectionSuspect: boolean
+  readonly rank: number
+  readonly score: number
+}
+
+export interface PageSpanVersionEntry {
+  readonly documentVersionId: Id<"dv">
+  readonly pageNo: number
+  readonly textSha256: string
+  readonly spanCount: number
+}
 
 export interface IndexDoc {
   readonly docId: Id<"itv">
@@ -31,6 +84,7 @@ export interface IndexFilter {
   readonly workspaceId: Id<"ws">
   readonly kinds?: readonly ("chart" | "table")[]
   readonly documentIds?: readonly Id<"doc">[]
+  readonly documentVersionIds?: readonly Id<"dv">[]
   readonly seriesIds?: readonly Id<"pser">[]
   readonly publisherIds?: readonly Id<"pub">[]
   readonly editionPeriod?: { readonly from?: string; readonly to?: string; readonly includeUndated?: boolean }
@@ -145,6 +199,23 @@ export interface SearchIndex {
     limit?: number,
   ): Promise<{ readonly ids: readonly Id<"itv">[]; readonly nextCursor: string | null }>
   stats(): Promise<{ readonly docs: number; readonly vectors: number; readonly bytes: number | null }>
+  upsertPageSpans?(spans: readonly PageSpanDoc[]): Promise<{ readonly written: number }>
+  deletePageSpansByVersions?(
+    workspaceId: Id<"ws">,
+    documentVersionIds: readonly Id<"dv">[],
+  ): Promise<{ readonly deleted: number }>
+  queryPageSpans?(q: {
+    readonly text: string
+    readonly operator?: "AND" | "OR"
+    readonly filter: PageSpanFilter
+    readonly limit: number
+    readonly cursor?: string
+  }): Promise<{
+    readonly candidates: readonly PageSpanCandidate[]
+    readonly nextCursor: string | null
+    readonly totalExact: number
+  }>
+  listPageSpanVersions?(workspaceId: Id<"ws">): Promise<readonly PageSpanVersionEntry[]>
   needsRebuild?(): Promise<IndexRebuildCheck>
   drop(confirm: { readonly namespace: string }): Promise<void>
   close?(): Promise<void> | void

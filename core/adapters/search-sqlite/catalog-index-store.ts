@@ -8,6 +8,7 @@ import type {
 } from "../../application/index/types"
 import type { Id } from "../../domain/ids"
 import type { CatalogWriter } from "../catalog-sqlite/writer"
+import { listLivePagesFromCatalog, listVersionPagesFromCatalog } from "./catalog-page-queries"
 
 export interface RawIndexableItem {
   readonly id: Id<"itv">
@@ -238,6 +239,8 @@ export function createSqliteIndexCatalogStore(writer: CatalogWriter): IndexCatal
       ),
     getItemsByIds: (workspaceId, ids) =>
       ids.length === 0 ? Promise.resolve([]) : queryIndexableBatch(writer, `${INDEXABLE_SELECT} where iv.workspace_id = ? and iv.id in (${ids.map(() => "?").join(", ")}) order by iv.id asc`, [workspaceId, ...ids]),
+    listVersionPages: (workspaceId, documentVersionId) => listVersionPagesFromCatalog(writer, workspaceId, documentVersionId),
+    listLivePages: (workspaceId) => listLivePagesFromCatalog(writer, workspaceId),
     upsertIndexState: (update) => writer.write((db) => { upsertIndexStateInDb(db, update) }),
     ensureActiveGeneration: (params) => writer.write((db) => ensureActiveGenerationInDb(db, params)),
     createBuildingGeneration: (params) => writer.write((db) => {

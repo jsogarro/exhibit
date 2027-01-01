@@ -9,6 +9,7 @@ export type DegradedReason = "semantic_unavailable" | "index_building" | "timeou
 export interface SearchFilterInput {
   readonly kind?: "chart" | "table"
   readonly documentId?: Id<"doc">
+  readonly documentVersionIds?: readonly Id<"dv">[]
   readonly publisherId?: Id<"pub">
   readonly seriesId?: Id<"pser">
   readonly editionFrom?: string
@@ -168,14 +169,18 @@ export interface SimilarSeedRecord {
   readonly vector: Float32Array | null
 }
 
+export type HydrateLiveOption =
+  | Id<"col">
+  | { readonly collectionId?: Id<"col">; readonly documentVersionIds?: readonly Id<"dv">[] }
+
 export interface SearchCatalogStore {
   hydrateLive(
     workspaceId: Id<"ws">,
     ids: readonly Id<"itv">[],
-    collectionId?: Id<"col">,
+    scope?: HydrateLiveOption,
   ): Promise<{ readonly items: readonly HydratedSearchItem[]; readonly dropped: number }>
   facetCounts(workspaceId: Id<"ws">, filters?: SearchFilterInput): Promise<SearchFacets>
-  getCoverage(workspaceId: Id<"ws">): Promise<SearchCoverage>
+  getCoverage(workspaceId: Id<"ws">, filters?: SearchFilterInput): Promise<SearchCoverage>
   listSuggestions(workspaceId: Id<"ws">, prefix: string, limit: number): Promise<readonly string[]>
   browseLiveItems(params: {
     readonly workspaceId: Id<"ws">

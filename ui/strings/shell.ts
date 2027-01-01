@@ -7,6 +7,7 @@ export const SHELL_STRINGS = {
   nav: {
     label: "Primary",
     search: "Search",
+    chat: "Chat",
     library: "Library",
     collections: "Collections",
     dashboards: "Dashboards",

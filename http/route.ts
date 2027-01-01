@@ -51,6 +51,7 @@ interface RouteBase<
   readonly query?: Q
   readonly body?: B
   readonly response: O
+  readonly successStatus?: number
   readonly idempotency?: "required" | "optional" | "none"
   readonly singleUnit?: boolean
   readonly streamBody?: boolean
@@ -122,6 +123,7 @@ export interface AnyRouteDef {
   readonly query?: z.ZodType
   readonly body?: z.ZodType
   readonly response: z.ZodType
+  readonly successStatus?: number
   readonly mcp?: { readonly name: string; readonly readOnly: boolean }
   readonly dryRunHandler?: (ctx: GenericRouteContext) => Promise<RouteOutput<unknown>>
   readonly handler: (ctx: GenericRouteContext) => Promise<RouteOutput<unknown>>

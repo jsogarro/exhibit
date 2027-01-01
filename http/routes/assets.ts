@@ -16,6 +16,7 @@ const CropQuerySchema = z.object({
     .enum(["true", "false"])
     .optional()
     .transform((v) => v === "true"),
+  version: z.string().min(1).optional(),
 })
 
 function toBinaryResponse(result: {
@@ -73,6 +74,7 @@ export const getItemCropRoute = route({
     const res = await services.assets.getItemCrop(principal, params.id, {
       width: query.w,
       download: query.download,
+      versionId: query.version,
     })
     if (!res) {
       throw new ProblemError(404, "not_found", { title: "Crop not found", detail: "Item crop not found" })

@@ -11,6 +11,7 @@ import {
   upsertBatchedItems,
   type CreateIndexServiceDeps,
 } from "./embed-batch"
+import { backfillOrRebuildPageText, indexVersionPageText } from "./page-text"
 import type { IndexBatchOptions, IndexService, RebuildGenerationOptions } from "./types"
 
 export { toIndexDoc, type CreateIndexServiceDeps }
@@ -103,6 +104,15 @@ async function executeKeywordIndex(
   if (res.canceled) return res
   const supersededIds = (await deps.store.listSupersededVersionItemIds?.(params.scope.workspaceId, params.documentVersionId)) ?? []
   if (supersededIds.length > 0) await idx.deleteDocs(supersededIds)
+  await indexVersionPageText({
+    index: idx,
+    store: deps.store,
+    blobs: deps.blobs,
+    hasher: deps.hasher,
+    corpusId,
+    scope: params.scope,
+    documentVersionId: params.documentVersionId,
+  })
   const vectorState = resolveInitialVectorState(params.options.vectorPending, deps.vectorStoreEnabled, res.indexed)
   await deps.store.upsertIndexState({
     workspaceId: params.scope.workspaceId, documentVersionId: params.documentVersionId,
@@ -214,11 +224,23 @@ export function createIndexService(deps: CreateIndexServiceDeps): IndexService {
     const idx = options.targetIndex ?? deps.indexFactory.getActiveIndex()
     await idx.ensure()
     const corpusId = await deps.store.getCorpusId()
-    return upsertBatchedItems({
+    const res = await upsertBatchedItems({
       index: idx, corpusId, scope, blobs: deps.blobs, aliases: deps.aliases, batchSize,
       signal: options.signal, onAfterBatch: options.onAfterBatch,
       fetchBatch: (afterId) => deps.store.listLiveItemsBatch({ workspaceId: scope.workspaceId, afterId, limit: batchSize }),
     })
+    if (!res.canceled) {
+      await backfillOrRebuildPageText({
+        index: idx,
+        store: deps.store,
+        blobs: deps.blobs,
+        hasher: deps.hasher,
+        corpusId,
+        scope,
+        mode: "rebuild",
+      })
+    }
+    return res
   }
 
   const rebuildGeneration: IndexService["rebuildGeneration"] = (scope, options = {}) =>
@@ -235,7 +257,9 @@ export function createIndexService(deps: CreateIndexServiceDeps): IndexService {
       const idx = deps.indexFactory.getActiveIndex()
       await idx.ensure()
       const docIds = await deps.store.listVersionItemIds(scope.workspaceId, documentVersionId)
-      return docIds.length === 0 ? { deleted: 0 } : idx.deleteDocs(docIds)
+      const deletedItems = docIds.length === 0 ? 0 : (await idx.deleteDocs(docIds)).deleted
+      await idx.deletePageSpansByVersions?.(scope.workspaceId, [documentVersionId])
+      return { deleted: deletedItems }
     },
     async reconcile(scope) {
       const active = deps.indexFactory.getActiveIndex()
@@ -251,7 +275,46 @@ export function createIndexService(deps: CreateIndexServiceDeps): IndexService {
           droppedGeneration: rebuilt.droppedGeneration,
         }
       }
-      return runReconcilePass(deps, scope, batchSize)
+      const res = await runReconcilePass(deps, scope, batchSize)
+      const corpusId = await deps.store.getCorpusId()
+      await backfillOrRebuildPageText({
+        index: active,
+        store: deps.store,
+        blobs: deps.blobs,
+        hasher: deps.hasher,
+        corpusId,
+        scope,
+        mode: "backfill",
+      })
+      return res
+    },
+    async indexPageTextForVersion(scope, documentVersionId, options = {}) {
+      const idx = options.targetIndex ?? deps.indexFactory.getActiveIndex()
+      await idx.ensure()
+      const corpusId = await deps.store.getCorpusId()
+      return indexVersionPageText({
+        index: idx,
+        store: deps.store,
+        blobs: deps.blobs,
+        hasher: deps.hasher,
+        corpusId,
+        scope,
+        documentVersionId,
+      })
+    },
+    async rebuildPageTextIndex(scope, options = {}) {
+      const idx = options.targetIndex ?? deps.indexFactory.getActiveIndex()
+      await idx.ensure()
+      const corpusId = await deps.store.getCorpusId()
+      return backfillOrRebuildPageText({
+        index: idx,
+        store: deps.store,
+        blobs: deps.blobs,
+        hasher: deps.hasher,
+        corpusId,
+        scope,
+        mode: options.mode ?? "rebuild",
+      })
     },
     indexAllLive,
     rebuildGeneration,

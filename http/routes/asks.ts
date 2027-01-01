@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { LinkedAskDeleteConflictError } from "../../core/application/ask/store"
 import { RouteError } from "../../core/domain/ai/route"
 import { RefSchema } from "../../core/domain/answer/draft.schema"
 import type { Services } from "../../core/compose"
@@ -112,7 +113,14 @@ export const deleteAsk = route({
   method: "DELETE", path: "/v1/asks/{id}", operationId: "deleteAsk", scope: "write", permission: "ask", rateClass: "write",
   params, audit: "ask.delete", idempotency: "optional", response: z.object({ id: z.string() }),
   handler: async ({ services, principal, params: { id }, requestId }) => {
-    if (!await askService(services).remove(principal, id, requestId)) throw absent()
-    return { body: { id } }
+    try {
+      if (!(await askService(services).remove(principal, id, requestId))) throw absent()
+      return { body: { id } }
+    } catch (err) {
+      if (err instanceof LinkedAskDeleteConflictError) {
+        throw new ProblemError(409, "conflict", "Conversation-linked asks must be deleted through their conversation")
+      }
+      throw err
+    }
   },
 })

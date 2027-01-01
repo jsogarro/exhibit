@@ -158,11 +158,26 @@ function appendInFilter(clauses: string[], args: unknown[], field: { readonly co
   args.push(...field.vals)
 }
 
+function appendStrictInFilter(
+  clauses: string[],
+  args: unknown[],
+  field: { readonly col: string; readonly vals?: readonly string[] },
+): void {
+  if (field.vals === undefined) return
+  if (field.vals.length === 0) {
+    clauses.push("1 = 0")
+    return
+  }
+  clauses.push(`${field.col} IN (${field.vals.map(() => "?").join(", ")})`)
+  args.push(...field.vals)
+}
+
 function buildFilterSql(filter: IndexFilter, alias: string): { readonly sql: string; readonly args: unknown[] } {
   const clauses: string[] = [`${alias}.workspace_id = ?`]
   const args: unknown[] = [filter.workspaceId]
   appendInFilter(clauses, args, { col: `${alias}.kind`, vals: filter.kinds })
   appendInFilter(clauses, args, { col: `${alias}.document_id`, vals: filter.documentIds })
+  appendStrictInFilter(clauses, args, { col: `${alias}.document_version_id`, vals: filter.documentVersionIds })
   appendInFilter(clauses, args, { col: `${alias}.series_id`, vals: filter.seriesIds })
   appendInFilter(clauses, args, { col: `${alias}.publisher_id`, vals: filter.publisherIds })
   const date = `${alias}.edition_period`

@@ -856,6 +856,285 @@
         "x-scope": "read"
       }
     },
+    "/v1/chat/capabilities": {
+      "get": {
+        "operationId": "getChatCapabilities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "caps": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "maxModelCalls": {
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991,
+                          "type": "integer"
+                        },
+                        "maxRetries": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "maxRetrievalRounds": {
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991,
+                          "type": "integer"
+                        },
+                        "timeoutMs": {
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "maxModelCalls",
+                        "maxRetrievalRounds",
+                        "maxRetries",
+                        "timeoutMs"
+                      ],
+                      "type": "object"
+                    },
+                    "disclosure": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "destinationFingerprint": {
+                          "type": "string"
+                        },
+                        "destinationKind": {
+                          "enum": [
+                            "local",
+                            "remote",
+                            "none"
+                          ],
+                          "type": "string"
+                        },
+                        "destinationOrigin": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "privacyLevel": {
+                          "enum": [
+                            "any",
+                            "no_train",
+                            "zdr",
+                            "local_only"
+                          ],
+                          "type": "string"
+                        },
+                        "sends": {
+                          "items": {
+                            "enum": [
+                              "question",
+                              "bounded_context",
+                              "permitted_evidence_text_and_metadata"
+                            ],
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "staysLocal": {
+                          "items": {
+                            "enum": [
+                              "source_pdfs",
+                              "page_images",
+                              "crops"
+                            ],
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "summary": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "destinationKind",
+                        "destinationOrigin",
+                        "destinationFingerprint",
+                        "privacyLevel",
+                        "sends",
+                        "staysLocal",
+                        "summary"
+                      ],
+                      "type": "object"
+                    },
+                    "limits": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "billable": {
+                          "type": "boolean"
+                        },
+                        "estimatedMaxTurnMicros": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "minAttemptMicros": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "remainingPrincipalMicros": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "remainingWorkspaceMicros": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "threadLimitMicros": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "turnLimitMicros": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "billable",
+                        "turnLimitMicros",
+                        "threadLimitMicros",
+                        "estimatedMaxTurnMicros",
+                        "minAttemptMicros",
+                        "remainingWorkspaceMicros",
+                        "remainingPrincipalMicros"
+                      ],
+                      "type": "object"
+                    },
+                    "proof": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "planVerified": {
+                          "type": "boolean"
+                        },
+                        "tableVersion": {
+                          "type": "string"
+                        },
+                        "writeVerified": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "planVerified",
+                        "writeVerified",
+                        "tableVersion"
+                      ],
+                      "type": "object"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "routeLocality": {
+                      "enum": [
+                        "local",
+                        "remote",
+                        "none"
+                      ],
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "ready",
+                        "unavailable",
+                        "half_configured",
+                        "blocked_privacy",
+                        "missing_proof",
+                        "missing_key",
+                        "budget_unconfigured",
+                        "budget_exhausted"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ready",
+                    "state",
+                    "reason",
+                    "routeLocality",
+                    "proof",
+                    "disclosure",
+                    "limits",
+                    "caps"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem response"
+          }
+        },
+        "x-permission": "ask",
+        "x-rate-class": "read",
+        "x-read-only": true,
+        "x-scope": "read"
+      }
+    },
     "/v1/collections": {
       "get": {
         "operationId": "listCollections",
@@ -1935,6 +2214,2807 @@
         "x-permission": "comment:write",
         "x-rate-class": "write",
         "x-scope": "write"
+      }
+    },
+    "/v1/conversations": {
+      "get": {
+        "operationId": "listConversations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": true,
+            "schema": {
+              "default": 24,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "activeTurnId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "scopeFingerprint": {
+                            "type": "string"
+                          },
+                          "scopeStatus": {
+                            "enum": [
+                              "valid",
+                              "stale"
+                            ],
+                            "type": "string"
+                          },
+                          "sources": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "contentRevision": {
+                                  "type": "string"
+                                },
+                                "documentId": {
+                                  "type": "string"
+                                },
+                                "documentVersionId": {
+                                  "type": "string"
+                                },
+                                "locator": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "status": {
+                                  "enum": [
+                                    "valid",
+                                    "missing",
+                                    "trashed",
+                                    "superseded",
+                                    "changed"
+                                  ],
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "versionNo": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "documentId",
+                                "documentVersionId",
+                                "versionNo",
+                                "title",
+                                "locator",
+                                "contentRevision",
+                                "status"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "totalQuarantinedMicros": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "totalSettledCostMicros": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "turnCount": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "scopeStatus",
+                          "scopeFingerprint",
+                          "sources",
+                          "turnCount",
+                          "totalSettledCostMicros",
+                          "totalQuarantinedMicros",
+                          "activeTurnId",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "page": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "hasMore": {
+                          "type": "boolean"
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "hasMore",
+                        "nextCursor"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "page"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem response"
+          }
+        },
+        "x-permission": "ask",
+        "x-rate-class": "read",
+        "x-read-only": true,
+        "x-scope": "read"
+      },
+      "post": {
+        "operationId": "createConversation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "sources": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "documentId": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "documentVersionId": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "documentId",
+                        "documentVersionId"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "title": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sources"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "activeTurnId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "scopeFingerprint": {
+                      "type": "string"
+                    },
+                    "scopeStatus": {
+                      "enum": [
+                        "valid",
+                        "stale"
+                      ],
+                      "type": "string"
+                    },
+                    "sources": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "contentRevision": {
+                            "type": "string"
+                          },
+                          "documentId": {
+                            "type": "string"
+                          },
+                          "documentVersionId": {
+                            "type": "string"
+                          },
+                          "locator": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "valid",
+                              "missing",
+                              "trashed",
+                              "superseded",
+                              "changed"
+                            ],
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "versionNo": {
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "documentId",
+                          "documentVersionId",
+                          "versionNo",
+                          "title",
+                          "locator",
+                          "contentRevision",
+                          "status"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "totalQuarantinedMicros": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "totalSettledCostMicros": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "turnCount": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "scopeStatus",
+                    "scopeFingerprint",
+                    "sources",
+                    "turnCount",
+                    "totalSettledCostMicros",
+                    "totalQuarantinedMicros",
+                    "activeTurnId",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem response"
+          }
+        },
+        "x-audit": "conversation.create",
+        "x-idempotency": "optional",
+        "x-permission": "ask",
+        "x-rate-class": "write",
+        "x-scope": "ask"
+      }
+    },
+    "/v1/conversations/{id}": {
+      "delete": {
+        "operationId": "deleteConversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem response"
+          }
+        },
+        "x-audit": "conversation.delete",
+        "x-idempotency": "optional",
+        "x-permission": "ask",
+        "x-rate-class": "write",
+        "x-scope": "write"
+      },
+      "get": {
+        "operationId": "getConversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": true,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "activeTurnId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "scopeFingerprint": {
+                      "type": "string"
+                    },
+                    "scopeStatus": {
+                      "enum": [
+                        "valid",
+                        "stale"
+                      ],
+                      "type": "string"
+                    },
+                    "sources": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "contentRevision": {
+                            "type": "string"
+                          },
+                          "documentId": {
+                            "type": "string"
+                          },
+                          "documentVersionId": {
+                            "type": "string"
+                          },
+                          "locator": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "enum": [
+                              "valid",
+                              "missing",
+                              "trashed",
+                              "superseded",
+                              "changed"
+                            ],
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "versionNo": {
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "documentId",
+                          "documentVersionId",
+                          "versionNo",
+                          "title",
+                          "locator",
+                          "contentRevision",
+                          "status"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "title": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "totalQuarantinedMicros": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "totalSettledCostMicros": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "turnCount": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "turns": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "answer": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "askId": {
+                                    "type": "string"
+                                  },
+                                  "capReached": {
+                                    "enum": [
+                                      "model_calls",
+                                      "retrieval_rounds",
+                                      "retries",
+                                      "wall_clock",
+                                      "budget"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "clarification": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "candidates": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "prompt": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "enum": [
+                                          "ambiguous_series",
+                                          "ambiguous_entity",
+                                          "ambiguous_period",
+                                          "ambiguous_source"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "source": {
+                                        "enum": [
+                                          "planner",
+                                          "scope_ambiguity"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "reason",
+                                      "prompt",
+                                      "candidates",
+                                      "source"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "coverage": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "excludedSuspect": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "found": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "inaccessible": {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer"
+                                      },
+                                      "missing": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "requested": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "requested",
+                                      "found",
+                                      "missing",
+                                      "inaccessible",
+                                      "excludedSuspect"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "exhibitCoverage": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "droppedCount": {
+                                        "maximum": 9007199254740991,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "foundTypes": {
+                                        "items": {
+                                          "enum": [
+                                            "chart",
+                                            "table"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "missingTypes": {
+                                        "items": {
+                                          "enum": [
+                                            "chart",
+                                            "table"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "requestedTypes": {
+                                        "items": {
+                                          "enum": [
+                                            "chart",
+                                            "table"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": [
+                                      "requestedTypes",
+                                      "foundTypes",
+                                      "missingTypes",
+                                      "droppedCount"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "exhibits": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "actions": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "canCopyImage": {
+                                              "type": "boolean"
+                                            },
+                                            "canDownloadCrop": {
+                                              "type": "boolean"
+                                            },
+                                            "canOpenPdf": {
+                                              "type": "boolean"
+                                            },
+                                            "canOpenSource": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": [
+                                            "canOpenSource",
+                                            "canCopyImage",
+                                            "canDownloadCrop",
+                                            "canOpenPdf"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "bbox": {
+                                          "anyOf": [
+                                            {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "h": {
+                                                  "type": "number"
+                                                },
+                                                "w": {
+                                                  "type": "number"
+                                                },
+                                                "x": {
+                                                  "type": "number"
+                                                },
+                                                "y": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": [
+                                                "x",
+                                                "y",
+                                                "w",
+                                                "h"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "caption": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "citationText": {
+                                          "type": "string"
+                                        },
+                                        "citationUrl": {
+                                          "type": "string"
+                                        },
+                                        "contentRevision": {
+                                          "type": "string"
+                                        },
+                                        "copyPngUrl": {
+                                          "type": "string"
+                                        },
+                                        "cropSha256": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "cropUrl": {
+                                          "type": "string"
+                                        },
+                                        "documentId": {
+                                          "type": "string"
+                                        },
+                                        "documentTitle": {
+                                          "type": "string"
+                                        },
+                                        "documentVersionId": {
+                                          "type": "string"
+                                        },
+                                        "editionLabel": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "editionPeriod": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "inTrash": {
+                                          "const": true,
+                                          "type": "boolean"
+                                        },
+                                        "itemId": {
+                                          "type": "string"
+                                        },
+                                        "itemVersionId": {
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "enum": [
+                                            "chart",
+                                            "table"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        "pageNo": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "pageUrl": {
+                                          "type": "string"
+                                        },
+                                        "pdfUrl": {
+                                          "type": "string"
+                                        },
+                                        "publisher": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "sourceUrl": {
+                                          "type": "string"
+                                        },
+                                        "title": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "itemId",
+                                        "itemVersionId",
+                                        "documentId",
+                                        "documentVersionId",
+                                        "kind",
+                                        "title",
+                                        "caption",
+                                        "documentTitle",
+                                        "publisher",
+                                        "editionLabel",
+                                        "editionPeriod",
+                                        "pageNo",
+                                        "bbox",
+                                        "contentRevision",
+                                        "cropSha256",
+                                        "cropUrl",
+                                        "copyPngUrl",
+                                        "citationUrl",
+                                        "sourceUrl",
+                                        "pageUrl",
+                                        "pdfUrl",
+                                        "citationText",
+                                        "actions"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "sentences": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "estimated": {
+                                          "type": "boolean"
+                                        },
+                                        "id": {
+                                          "type": "string"
+                                        },
+                                        "inTrash": {
+                                          "const": true,
+                                          "type": "boolean"
+                                        },
+                                        "refs": {
+                                          "items": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "cellId": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                              },
+                                              "documentVersionId": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                              },
+                                              "itemVersionId": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                              },
+                                              "observationId": {
+                                                "minLength": 1,
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "documentVersionId",
+                                              "itemVersionId"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "spanRefs": {
+                                          "items": {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "documentId": {
+                                                "type": "string"
+                                              },
+                                              "documentTitle": {
+                                                "type": "string"
+                                              },
+                                              "documentVersionId": {
+                                                "type": "string"
+                                              },
+                                              "editionPeriod": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ]
+                                              },
+                                              "highlight": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "boxes": {
+                                                    "items": {
+                                                      "additionalProperties": false,
+                                                      "properties": {
+                                                        "h": {
+                                                          "type": "number"
+                                                        },
+                                                        "w": {
+                                                          "type": "number"
+                                                        },
+                                                        "x": {
+                                                          "type": "number"
+                                                        },
+                                                        "y": {
+                                                          "type": "number"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "x",
+                                                        "y",
+                                                        "w",
+                                                        "h"
+                                                      ],
+                                                      "type": "object"
+                                                    },
+                                                    "type": "array"
+                                                  },
+                                                  "pageHeightPt": {
+                                                    "type": [
+                                                      "number",
+                                                      "null"
+                                                    ]
+                                                  },
+                                                  "pageWidthPt": {
+                                                    "type": [
+                                                      "number",
+                                                      "null"
+                                                    ]
+                                                  },
+                                                  "reason": {
+                                                    "enum": [
+                                                      "missing_word_boxes",
+                                                      "ambiguous_match",
+                                                      "no_word_match",
+                                                      "unsupported_rotation",
+                                                      "missing_dimensions"
+                                                    ],
+                                                    "type": "string"
+                                                  },
+                                                  "rotation": {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": -9007199254740991,
+                                                    "type": "integer"
+                                                  },
+                                                  "status": {
+                                                    "enum": [
+                                                      "mapped",
+                                                      "quote_only"
+                                                    ],
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "status",
+                                                  "boxes",
+                                                  "pageWidthPt",
+                                                  "pageHeightPt",
+                                                  "rotation"
+                                                ],
+                                                "type": "object"
+                                              },
+                                              "normEnd": {
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 9007199254740991,
+                                                "type": "integer"
+                                              },
+                                              "normStart": {
+                                                "maximum": 9007199254740991,
+                                                "minimum": 0,
+                                                "type": "integer"
+                                              },
+                                              "origEnd": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "origStart": {
+                                                "anyOf": [
+                                                  {
+                                                    "maximum": 9007199254740991,
+                                                    "minimum": 0,
+                                                    "type": "integer"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "pageNo": {
+                                                "maximum": 9007199254740991,
+                                                "minimum": 1,
+                                                "type": "integer"
+                                              },
+                                              "quote": {
+                                                "type": "string"
+                                              },
+                                              "spanId": {
+                                                "type": "string"
+                                              },
+                                              "textSha256": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "spanId",
+                                              "documentId",
+                                              "documentVersionId",
+                                              "documentTitle",
+                                              "editionPeriod",
+                                              "pageNo",
+                                              "textSha256",
+                                              "normStart",
+                                              "normEnd",
+                                              "origStart",
+                                              "origEnd",
+                                              "quote"
+                                            ],
+                                            "type": "object"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "text": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "text",
+                                        "refs",
+                                        "estimated"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "state": {
+                                    "enum": [
+                                      "answered",
+                                      "partial",
+                                      "abstained"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "withheld": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "byReason": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "ambiguous_binding": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": -9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "ineligible_estimate": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": -9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "mismatch": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": -9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "no_evidence": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": -9007199254740991,
+                                            "type": "integer"
+                                          },
+                                          "source_deleted": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": -9007199254740991,
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "no_evidence",
+                                          "ambiguous_binding",
+                                          "mismatch",
+                                          "source_deleted",
+                                          "ineligible_estimate"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "count": {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "count",
+                                      "byReason"
+                                    ],
+                                    "type": "object"
+                                  }
+                                },
+                                "required": [
+                                  "askId",
+                                  "sentences",
+                                  "state",
+                                  "withheld",
+                                  "coverage"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "askId": {
+                            "type": "string"
+                          },
+                          "conversationId": {
+                            "type": "string"
+                          },
+                          "cost": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "quarantinedMicros": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "reconciliationState": {
+                                "enum": [
+                                  "none",
+                                  "quarantined",
+                                  "reconciled"
+                                ],
+                                "type": "string"
+                              },
+                              "settledMicros": {
+                                "maximum": 9007199254740991,
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "threadLimitMicros": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "turnLimitMicros": {
+                                "anyOf": [
+                                  {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "settledMicros",
+                              "quarantinedMicros",
+                              "turnLimitMicros",
+                              "threadLimitMicros",
+                              "reconciliationState"
+                            ],
+                            "type": "object"
+                          },
+                          "coverage": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "excludedSuspect": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "found": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "inaccessible": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "missing": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "requested": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": [
+                                  "requested",
+                                  "found",
+                                  "missing",
+                                  "inaccessible",
+                                  "excludedSuspect"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "message"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "exhibits": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "actions": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "canCopyImage": {
+                                      "type": "boolean"
+                                    },
+                                    "canDownloadCrop": {
+                                      "type": "boolean"
+                                    },
+                                    "canOpenPdf": {
+                                      "type": "boolean"
+                                    },
+                                    "canOpenSource": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "canOpenSource",
+                                    "canCopyImage",
+                                    "canDownloadCrop",
+                                    "canOpenPdf"
+                                  ],
+                                  "type": "object"
+                                },
+                                "bbox": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "h": {
+                                          "type": "number"
+                                        },
+                                        "w": {
+                                          "type": "number"
+                                        },
+                                        "x": {
+                                          "type": "number"
+                                        },
+                                        "y": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "x",
+                                        "y",
+                                        "w",
+                                        "h"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "caption": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "citationText": {
+                                  "type": "string"
+                                },
+                                "citationUrl": {
+                                  "type": "string"
+                                },
+                                "contentRevision": {
+                                  "type": "string"
+                                },
+                                "copyPngUrl": {
+                                  "type": "string"
+                                },
+                                "cropSha256": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "cropUrl": {
+                                  "type": "string"
+                                },
+                                "documentId": {
+                                  "type": "string"
+                                },
+                                "documentTitle": {
+                                  "type": "string"
+                                },
+                                "documentVersionId": {
+                                  "type": "string"
+                                },
+                                "editionLabel": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "editionPeriod": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "inTrash": {
+                                  "const": true,
+                                  "type": "boolean"
+                                },
+                                "itemId": {
+                                  "type": "string"
+                                },
+                                "itemVersionId": {
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "enum": [
+                                    "chart",
+                                    "table"
+                                  ],
+                                  "type": "string"
+                                },
+                                "pageNo": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "pageUrl": {
+                                  "type": "string"
+                                },
+                                "pdfUrl": {
+                                  "type": "string"
+                                },
+                                "publisher": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "sourceUrl": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "itemId",
+                                "itemVersionId",
+                                "documentId",
+                                "documentVersionId",
+                                "kind",
+                                "title",
+                                "caption",
+                                "documentTitle",
+                                "publisher",
+                                "editionLabel",
+                                "editionPeriod",
+                                "pageNo",
+                                "bbox",
+                                "contentRevision",
+                                "cropSha256",
+                                "cropUrl",
+                                "copyPngUrl",
+                                "citationUrl",
+                                "sourceUrl",
+                                "pageUrl",
+                                "pdfUrl",
+                                "citationText",
+                                "actions"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "finishedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "jobId": {
+                            "type": "string"
+                          },
+                          "question": {
+                            "type": "string"
+                          },
+                          "retryOfTurnId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "seq": {
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991,
+                            "type": "integer"
+                          },
+                          "startedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "state": {
+                            "enum": [
+                              "queued",
+                              "running",
+                              "completed",
+                              "partial",
+                              "abstained",
+                              "failed",
+                              "canceled"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "conversationId",
+                          "seq",
+                          "question",
+                          "state",
+                          "askId",
+                          "jobId",
+                          "retryOfTurnId",
+                          "answer",
+                          "coverage",
+                          "exhibits",
+                          "cost",
+                          "error",
+                          "createdAt",
+                          "startedAt",
+                          "finishedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "turnsPage": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "hasMore": {
+                          "type": "boolean"
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "hasMore",
+                        "nextCursor"
+                      ],
+                      "type": "object"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "scopeStatus",
+                    "scopeFingerprint",
+                    "sources",
+                    "turnCount",
+                    "totalSettledCostMicros",
+                    "totalQuarantinedMicros",
+                    "activeTurnId",
+                    "createdAt",
+                    "updatedAt",
+                    "turns",
+                    "turnsPage"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem response"
+          }
+        },
+        "x-permission": "ask",
+        "x-rate-class": "read",
+        "x-read-only": true,
+        "x-scope": "read"
+      }
+    },
+    "/v1/conversations/{id}/stop": {
+      "post": {
+        "operationId": "stopConversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "askId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "conversationId": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "queued",
+                            "running",
+                            "completed",
+                            "partial",
+                            "abstained",
+                            "failed",
+                            "canceled"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "stopped": {
+                      "type": "boolean"
+                    },
+                    "turnId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "conversationId",
+                    "stopped",
+                    "turnId",
+                    "askId",
+                    "state"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem response"
+          }
+        },
+        "x-audit": "conversation.stop",
+        "x-idempotency": "optional",
+        "x-permission": "ask",
+        "x-rate-class": "write",
+        "x-scope": "write"
+      }
+    },
+    "/v1/conversations/{id}/turns": {
+      "post": {
+        "operationId": "appendConversationTurn",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "expectedDestinationFingerprint": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "includeSuspect": {
+                    "type": "boolean"
+                  },
+                  "question": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "retryOfTurnId": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "question"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "answer": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "askId": {
+                              "type": "string"
+                            },
+                            "capReached": {
+                              "enum": [
+                                "model_calls",
+                                "retrieval_rounds",
+                                "retries",
+                                "wall_clock",
+                                "budget"
+                              ],
+                              "type": "string"
+                            },
+                            "clarification": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "candidates": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "prompt": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "enum": [
+                                    "ambiguous_series",
+                                    "ambiguous_entity",
+                                    "ambiguous_period",
+                                    "ambiguous_source"
+                                  ],
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "enum": [
+                                    "planner",
+                                    "scope_ambiguity"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "reason",
+                                "prompt",
+                                "candidates",
+                                "source"
+                              ],
+                              "type": "object"
+                            },
+                            "coverage": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "excludedSuspect": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "found": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "inaccessible": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "missing": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "requested": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "requested",
+                                "found",
+                                "missing",
+                                "inaccessible",
+                                "excludedSuspect"
+                              ],
+                              "type": "object"
+                            },
+                            "exhibitCoverage": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "droppedCount": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                },
+                                "foundTypes": {
+                                  "items": {
+                                    "enum": [
+                                      "chart",
+                                      "table"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "missingTypes": {
+                                  "items": {
+                                    "enum": [
+                                      "chart",
+                                      "table"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "requestedTypes": {
+                                  "items": {
+                                    "enum": [
+                                      "chart",
+                                      "table"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "requestedTypes",
+                                "foundTypes",
+                                "missingTypes",
+                                "droppedCount"
+                              ],
+                              "type": "object"
+                            },
+                            "exhibits": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "actions": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "canCopyImage": {
+                                        "type": "boolean"
+                                      },
+                                      "canDownloadCrop": {
+                                        "type": "boolean"
+                                      },
+                                      "canOpenPdf": {
+                                        "type": "boolean"
+                                      },
+                                      "canOpenSource": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "canOpenSource",
+                                      "canCopyImage",
+                                      "canDownloadCrop",
+                                      "canOpenPdf"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "bbox": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "h": {
+                                            "type": "number"
+                                          },
+                                          "w": {
+                                            "type": "number"
+                                          },
+                                          "x": {
+                                            "type": "number"
+                                          },
+                                          "y": {
+                                            "type": "number"
+                                          }
+                                        },
+                                        "required": [
+                                          "x",
+                                          "y",
+                                          "w",
+                                          "h"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "caption": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "citationText": {
+                                    "type": "string"
+                                  },
+                                  "citationUrl": {
+                                    "type": "string"
+                                  },
+                                  "contentRevision": {
+                                    "type": "string"
+                                  },
+                                  "copyPngUrl": {
+                                    "type": "string"
+                                  },
+                                  "cropSha256": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "cropUrl": {
+                                    "type": "string"
+                                  },
+                                  "documentId": {
+                                    "type": "string"
+                                  },
+                                  "documentTitle": {
+                                    "type": "string"
+                                  },
+                                  "documentVersionId": {
+                                    "type": "string"
+                                  },
+                                  "editionLabel": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "editionPeriod": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "inTrash": {
+                                    "const": true,
+                                    "type": "boolean"
+                                  },
+                                  "itemId": {
+                                    "type": "string"
+                                  },
+                                  "itemVersionId": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "enum": [
+                                      "chart",
+                                      "table"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "pageNo": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  "pageUrl": {
+                                    "type": "string"
+                                  },
+                                  "pdfUrl": {
+                                    "type": "string"
+                                  },
+                                  "publisher": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "sourceUrl": {
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "itemVersionId",
+                                  "documentId",
+                                  "documentVersionId",
+                                  "kind",
+                                  "title",
+                                  "caption",
+                                  "documentTitle",
+                                  "publisher",
+                                  "editionLabel",
+                                  "editionPeriod",
+                                  "pageNo",
+                                  "bbox",
+                                  "contentRevision",
+                                  "cropSha256",
+                                  "cropUrl",
+                                  "copyPngUrl",
+                                  "citationUrl",
+                                  "sourceUrl",
+                                  "pageUrl",
+                                  "pdfUrl",
+                                  "citationText",
+                                  "actions"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "sentences": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "estimated": {
+                                    "type": "boolean"
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "inTrash": {
+                                    "const": true,
+                                    "type": "boolean"
+                                  },
+                                  "refs": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "cellId": {
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "documentVersionId": {
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "itemVersionId": {
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "observationId": {
+                                          "minLength": 1,
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "documentVersionId",
+                                        "itemVersionId"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "spanRefs": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "documentId": {
+                                          "type": "string"
+                                        },
+                                        "documentTitle": {
+                                          "type": "string"
+                                        },
+                                        "documentVersionId": {
+                                          "type": "string"
+                                        },
+                                        "editionPeriod": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "highlight": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "boxes": {
+                                              "items": {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "h": {
+                                                    "type": "number"
+                                                  },
+                                                  "w": {
+                                                    "type": "number"
+                                                  },
+                                                  "x": {
+                                                    "type": "number"
+                                                  },
+                                                  "y": {
+                                                    "type": "number"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "x",
+                                                  "y",
+                                                  "w",
+                                                  "h"
+                                                ],
+                                                "type": "object"
+                                              },
+                                              "type": "array"
+                                            },
+                                            "pageHeightPt": {
+                                              "type": [
+                                                "number",
+                                                "null"
+                                              ]
+                                            },
+                                            "pageWidthPt": {
+                                              "type": [
+                                                "number",
+                                                "null"
+                                              ]
+                                            },
+                                            "reason": {
+                                              "enum": [
+                                                "missing_word_boxes",
+                                                "ambiguous_match",
+                                                "no_word_match",
+                                                "unsupported_rotation",
+                                                "missing_dimensions"
+                                              ],
+                                              "type": "string"
+                                            },
+                                            "rotation": {
+                                              "maximum": 9007199254740991,
+                                              "minimum": -9007199254740991,
+                                              "type": "integer"
+                                            },
+                                            "status": {
+                                              "enum": [
+                                                "mapped",
+                                                "quote_only"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "status",
+                                            "boxes",
+                                            "pageWidthPt",
+                                            "pageHeightPt",
+                                            "rotation"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "normEnd": {
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991,
+                                          "type": "integer"
+                                        },
+                                        "normStart": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 0,
+                                          "type": "integer"
+                                        },
+                                        "origEnd": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "origStart": {
+                                          "anyOf": [
+                                            {
+                                              "maximum": 9007199254740991,
+                                              "minimum": 0,
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "pageNo": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "quote": {
+                                          "type": "string"
+                                        },
+                                        "spanId": {
+                                          "type": "string"
+                                        },
+                                        "textSha256": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "spanId",
+                                        "documentId",
+                                        "documentVersionId",
+                                        "documentTitle",
+                                        "editionPeriod",
+                                        "pageNo",
+                                        "textSha256",
+                                        "normStart",
+                                        "normEnd",
+                                        "origStart",
+                                        "origEnd",
+                                        "quote"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "text": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "text",
+                                  "refs",
+                                  "estimated"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "state": {
+                              "enum": [
+                                "answered",
+                                "partial",
+                                "abstained"
+                              ],
+                              "type": "string"
+                            },
+                            "withheld": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "byReason": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "ambiguous_binding": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "ineligible_estimate": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "mismatch": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "no_evidence": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    },
+                                    "source_deleted": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "no_evidence",
+                                    "ambiguous_binding",
+                                    "mismatch",
+                                    "source_deleted",
+                                    "ineligible_estimate"
+                                  ],
+                                  "type": "object"
+                                },
+                                "count": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "count",
+                                "byReason"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "askId",
+                            "sentences",
+                            "state",
+                            "withheld",
+                            "coverage"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "askId": {
+                      "type": "string"
+                    },
+                    "conversationId": {
+                      "type": "string"
+                    },
+                    "cost": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "quarantinedMicros": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "reconciliationState": {
+                          "enum": [
+                            "none",
+                            "quarantined",
+                            "reconciled"
+                          ],
+                          "type": "string"
+                        },
+                        "settledMicros": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "threadLimitMicros": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "turnLimitMicros": {
+                          "anyOf": [
+                            {
+                              "maximum": 9007199254740991,
+                              "minimum": 0,
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "settledMicros",
+                        "quarantinedMicros",
+                        "turnLimitMicros",
+                        "threadLimitMicros",
+                        "reconciliationState"
+                      ],
+                      "type": "object"
+                    },
+                    "coverage": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "excludedSuspect": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "found": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "inaccessible": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "missing": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "requested": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "requested",
+                            "found",
+                            "missing",
+                            "inaccessible",
+                            "excludedSuspect"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "exhibits": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "actions": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "canCopyImage": {
+                                "type": "boolean"
+                              },
+                              "canDownloadCrop": {
+                                "type": "boolean"
+                              },
+                              "canOpenPdf": {
+                                "type": "boolean"
+                              },
+                              "canOpenSource": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "canOpenSource",
+                              "canCopyImage",
+                              "canDownloadCrop",
+                              "canOpenPdf"
+                            ],
+                            "type": "object"
+                          },
+                          "bbox": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "h": {
+                                    "type": "number"
+                                  },
+                                  "w": {
+                                    "type": "number"
+                                  },
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "w",
+                                  "h"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "caption": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "citationText": {
+                            "type": "string"
+                          },
+                          "citationUrl": {
+                            "type": "string"
+                          },
+                          "contentRevision": {
+                            "type": "string"
+                          },
+                          "copyPngUrl": {
+                            "type": "string"
+                          },
+                          "cropSha256": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "cropUrl": {
+                            "type": "string"
+                          },
+                          "documentId": {
+                            "type": "string"
+                          },
+                          "documentTitle": {
+                            "type": "string"
+                          },
+                          "documentVersionId": {
+                            "type": "string"
+                          },
+                          "editionLabel": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "editionPeriod": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "inTrash": {
+                            "const": true,
+                            "type": "boolean"
+                          },
+                          "itemId": {
+                            "type": "string"
+                          },
+                          "itemVersionId": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "chart",
+                              "table"
+                            ],
+                            "type": "string"
+                          },
+                          "pageNo": {
+                            "maximum": 9007199254740991,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "pageUrl": {
+                            "type": "string"
+                          },
+                          "pdfUrl": {
+                            "type": "string"
+                          },
+                          "publisher": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sourceUrl": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "itemId",
+                          "itemVersionId",
+                          "documentId",
+                          "documentVersionId",
+                          "kind",
+                          "title",
+                          "caption",
+                          "documentTitle",
+                          "publisher",
+                          "editionLabel",
+                          "editionPeriod",
+                          "pageNo",
+                          "bbox",
+                          "contentRevision",
+                          "cropSha256",
+                          "cropUrl",
+                          "copyPngUrl",
+                          "citationUrl",
+                          "sourceUrl",
+                          "pageUrl",
+                          "pdfUrl",
+                          "citationText",
+                          "actions"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "finishedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "jobId": {
+                      "type": "string"
+                    },
+                    "question": {
+                      "type": "string"
+                    },
+                    "retryOfTurnId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "seq": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    },
+                    "startedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "queued",
+                        "running",
+                        "completed",
+                        "partial",
+                        "abstained",
+                        "failed",
+                        "canceled"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "conversationId",
+                    "seq",
+                    "question",
+                    "state",
+                    "askId",
+                    "jobId",
+                    "retryOfTurnId",
+                    "answer",
+                    "coverage",
+                    "exhibits",
+                    "cost",
+                    "error",
+                    "createdAt",
+                    "startedAt",
+                    "finishedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem response"
+          }
+        },
+        "x-audit": "conversation.turn.create",
+        "x-idempotency": "required",
+        "x-permission": "ask",
+        "x-rate-class": "ask",
+        "x-scope": "ask"
       }
     },
     "/v1/dashboards": {
@@ -4129,6 +7209,305 @@
         "x-scope": "write"
       }
     },
+    "/v1/documents/{id}/versions/{vid}/pages/{pageNo}": {
+      "get": {
+        "operationId": "getDocumentVersionPage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "pageNo",
+            "required": true,
+            "schema": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "vid",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "normEnd",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "normStart",
+            "required": false,
+            "schema": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "spanId",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "textSha256",
+            "required": false,
+            "schema": {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "documentId": {
+                      "type": "string"
+                    },
+                    "documentTitle": {
+                      "type": "string"
+                    },
+                    "documentVersionId": {
+                      "type": "string"
+                    },
+                    "editionLabel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "editionPeriod": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "hasText": {
+                      "type": "boolean"
+                    },
+                    "heightPt": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "highlight": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "boxes": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "h": {
+                                    "type": "number"
+                                  },
+                                  "w": {
+                                    "type": "number"
+                                  },
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "w",
+                                  "h"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "pageHeightPt": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "pageWidthPt": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "reason": {
+                              "enum": [
+                                "missing_word_boxes",
+                                "ambiguous_match",
+                                "no_word_match",
+                                "unsupported_rotation",
+                                "missing_dimensions"
+                              ],
+                              "type": "string"
+                            },
+                            "rotation": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "status": {
+                              "enum": [
+                                "mapped",
+                                "quote_only"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "boxes",
+                            "pageWidthPt",
+                            "pageHeightPt",
+                            "rotation"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "pageAssetId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "pageCount": {
+                      "anyOf": [
+                        {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "pageImageUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "pageNo": {
+                      "maximum": 9007199254740991,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "pageStatus": {
+                      "type": "string"
+                    },
+                    "pdfUrl": {
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "rotation": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "snippet": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "textSha256": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "widthPt": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "documentId",
+                    "documentVersionId",
+                    "documentTitle",
+                    "publisher",
+                    "editionLabel",
+                    "editionPeriod",
+                    "pageNo",
+                    "pageCount",
+                    "widthPt",
+                    "heightPt",
+                    "rotation",
+                    "pageStatus",
+                    "hasText",
+                    "textSha256",
+                    "pageAssetId",
+                    "pageImageUrl",
+                    "pdfUrl",
+                    "snippet",
+                    "highlight"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Problem response"
+          }
+        },
+        "x-permission": "document:read",
+        "x-rate-class": "read",
+        "x-read-only": true,
+        "x-scope": "read"
+      }
+    },
     "/v1/documents/{id}/versions/{vid}/pdf": {
       "get": {
         "operationId": "getDocumentVersionPdf",
@@ -5571,6 +8950,15 @@
             "name": "download",
             "required": true,
             "schema": {}
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
           },
           {
             "in": "query",

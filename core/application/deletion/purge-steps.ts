@@ -83,7 +83,7 @@ export async function removeNonCatalogEntries(params: {
   readonly itemVersionIds: readonly Id<"itv">[]
   readonly sleep: (ms: number) => Promise<void>
 }): Promise<void> {
-  if (params.searchIndex && params.itemVersionIds.length > 0) {
+  if (params.searchIndex && (params.itemVersionIds.length > 0 || params.versionIds.length > 0)) {
     const idxLease = await acquireLeaseWaiting({
       leases: params.leases,
       clock: params.clock,
@@ -95,7 +95,12 @@ export async function removeNonCatalogEntries(params: {
     })
     try {
       await params.searchIndex.ensure()
-      await params.searchIndex.deleteDocs(params.itemVersionIds)
+      if (params.itemVersionIds.length > 0) {
+        await params.searchIndex.deleteDocs(params.itemVersionIds)
+      }
+      if (params.versionIds.length > 0) {
+        await params.searchIndex.deletePageSpansByVersions?.(params.workspaceId, params.versionIds)
+      }
     } finally {
       await params.leases.release(idxLease.name, idxLease.ownerId, idxLease.epoch)
     }

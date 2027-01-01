@@ -28,6 +28,12 @@ import {
   ftsTableNameForWorkspace,
   vecTableNameForGeneration,
 } from "./schema"
+import {
+  deletePageSpansByVersionsBatch,
+  listSqlitePageSpanVersions,
+  runSqlitePageSpanQuery,
+  upsertPageSpansBatch,
+} from "./page-spans"
 import { createVectorWorkerClient, type VectorWorkerClient } from "./vector-client"
 import { executeVectorQueryOnDb } from "./vector-worker"
 
@@ -190,6 +196,7 @@ export function createSqliteSearchIndex(options: CreateSqliteSearchIndexOptions)
   const useWorker = (effectiveOptions.useWorkerThread ?? !isMemory) && !isMemory
   const vectorTimeoutMs = effectiveOptions.vectorTimeoutMs ?? 5_000
   const ensuredWorkspaces = new Set<string>()
+  const ensuredPageWorkspaces = new Set<string>()
   let vectorClient: VectorWorkerClient | null = null
 
   const getWorker = (): VectorWorkerClient => {
@@ -224,6 +231,32 @@ export function createSqliteSearchIndex(options: CreateSqliteSearchIndexOptions)
     },
     listDocIds: (cursor, limit = 100) => Promise.resolve(listDocIdsPage(db, { generation: effectiveOptions.generation, cursor, limit })),
     stats: () => Promise.resolve(readSqliteIndexStats(db, { generation: effectiveOptions.generation, isMemory, dbPath: effectiveOptions.dbPath })),
+    async upsertPageSpans(spans) {
+      validateIndexMeta(db, effectiveOptions)
+      return await Promise.resolve({
+        written: upsertPageSpansBatch(db, {
+          corpusId: effectiveOptions.corpusId,
+          generation: effectiveOptions.generation,
+          tokenizer,
+          spans,
+          ensuredWorkspaces: ensuredPageWorkspaces,
+        }),
+      })
+    },
+    async deletePageSpansByVersions(workspaceId, documentVersionIds) {
+      validateIndexMeta(db, effectiveOptions)
+      return await Promise.resolve({
+        deleted: deletePageSpansByVersionsBatch(db, {
+          corpusId: effectiveOptions.corpusId,
+          generation: effectiveOptions.generation,
+          workspaceId,
+          documentVersionIds,
+        }),
+      })
+    },
+    queryPageSpans: (q) => Promise.resolve(runSqlitePageSpanQuery(db, effectiveOptions.generation, q)),
+    listPageSpanVersions: (workspaceId) =>
+      Promise.resolve(listSqlitePageSpanVersions(db, effectiveOptions.generation, workspaceId)),
     needsRebuild: () =>
       Promise.resolve(
         checkGenerationNeedsRebuild(db, effectiveOptions.generation, {
@@ -238,6 +271,7 @@ export function createSqliteSearchIndex(options: CreateSqliteSearchIndexOptions)
       if (confirm.namespace !== namespace) throw new Error(`Namespace mismatch on drop: expected "${namespace}", got "${confirm.namespace}"`)
       dropGenerationTables(db, effectiveOptions.generation, vecTable)
       ensuredWorkspaces.clear()
+      ensuredPageWorkspaces.clear()
       await Promise.resolve()
     },
     async close() { if (vectorClient) { await vectorClient.close(); vectorClient = null } db.close() },

@@ -476,3 +476,8 @@ tests/unit/eval/stats.spec.ts
 tests/unit/eval-charts/**
 tests/unit/eval-runs/**
 tests/unit/eval-tables/**
+core/application/chat/**
+core/domain/chat/**
+scripts/lib/check-route-proof.ts
+tests/integration/chat/**
+tests/unit/chat/**

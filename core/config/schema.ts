@@ -72,22 +72,40 @@ function nonNegativeNumberSchema(defaultValue: number) {
     })
 }
 
+function parsePositiveNumber(raw: string, ctx: z.RefinementCtx): number {
+  const trimmed = raw.trim()
+  if (trimmed.length === 0 || !/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    ctx.addIssue({ code: "custom", message: "must be a positive number" })
+    return z.NEVER
+  }
+  const n = Number(trimmed)
+  if (!Number.isFinite(n) || n <= 0) {
+    ctx.addIssue({ code: "custom", message: "must be a positive number" })
+    return z.NEVER
+  }
+  return n
+}
+
 function positiveNumberSchema(defaultValue: number) {
   return z
     .string()
     .optional()
-    .transform((raw, ctx) => {
-      if (raw === undefined) {
-        return defaultValue
+    .transform((raw, ctx) => (raw === undefined ? defaultValue : parsePositiveNumber(raw, ctx)))
+}
+
+const MAX_CHAT_USD_CAP = 9_000_000_000
+
+function optionalPositiveNumberSchema(maxValue?: number) {
+  return z
+    .string()
+    .optional()
+    .transform((raw, ctx): number | undefined => {
+      if (raw === undefined || raw.trim().length === 0) {
+        return
       }
-      const trimmed = raw.trim()
-      if (trimmed.length === 0 || !/^\d+(?:\.\d+)?$/.test(trimmed)) {
-        ctx.addIssue({ code: "custom", message: "must be a positive number" })
-        return z.NEVER
-      }
-      const n = Number(trimmed)
-      if (!Number.isFinite(n) || n <= 0) {
-        ctx.addIssue({ code: "custom", message: "must be a positive number" })
+      const n = parsePositiveNumber(raw, ctx)
+      if (maxValue !== undefined && n > maxValue) {
+        ctx.addIssue({ code: "custom", message: `must be at most ${String(maxValue)}` })
         return z.NEVER
       }
       return n
@@ -245,53 +263,14 @@ export const ConfigSchema = z.object({
   CS_ASK_MAX_RETRIEVAL_ROUNDS: positiveIntSchema(3),
   CS_ASK_MAX_RETRIES: nonNegativeNumberSchema(2).pipe(z.number().int()),
   CS_ASK_TIMEOUT_MS: positiveIntSchema(90_000),
+  CS_CHAT_MAX_USD_PER_TURN: optionalPositiveNumberSchema(MAX_CHAT_USD_CAP),
+  CS_CHAT_MAX_USD_PER_THREAD: optionalPositiveNumberSchema(MAX_CHAT_USD_CAP),
 })
 
 export type AppConfig = Readonly<z.infer<typeof ConfigSchema>>
 
 export type ConfigKey = keyof AppConfig
 
-export const CONFIG_KEYS: readonly ConfigKey[] = [
-  "CS_DATA_ROOT",
-  "CS_BACKUP_DIR",
-  "OPENROUTER_API_KEY",
-  "CS_DB_BUSY_TIMEOUT_MS",
-  "CS_RETENTION_JOB_DAYS",
-  "CS_RETENTION_AUDIT_DAYS",
-  "CS_RETENTION_PRE_MIGRATE_DAYS",
-  "CS_TRASH_DAYS",
-  "CS_PURGE_COMPACT_WAIT_S",
-  "CS_PURGE_COMPACT_MAX_S",
-  "CS_PURGE_COMPACT_MAX_QUEUE_S",
-  "CS_PURGE_COMPACT_DEFER_MAX",
-  "CS_ASSET_WIDTHS",
-  "CS_SSE_MAX_PER_PRINCIPAL",
-  "CS_JOB_LEASE_MS",
-  "CS_BLOBS_LEASE_WAIT_MS",
-  "CS_WORKER_CONCURRENCY",
-  "CS_JOB_MAX_RUNNING_PER_WORKSPACE",
-  "CS_BIND_HOST",
-  "CS_CONFIG_DIR",
-  "CS_MAX_UPLOAD_MB",
-  "CS_MAX_PAGES",
-  "CS_MAX_PAGE_POINTS",
-  "CS_RENDER_BYTES_PER_PAGE",
-  "CS_INGEST_AUTO_APPROVE_USD",
-  "CS_INGEST_MAX_USD_PER_DOCUMENT",
-  "CS_PARSER_SANDBOX",
-  "CS_PRIVACY_LEVEL",
-  "CS_MODEL_RULES_FILE",
-  "CS_MODEL_BASE_URL",
-  "CS_VECTOR_STORE",
-  "CS_INDEX_IMAGES",
-  "CS_INDEX_BATCH_SIZE",
-  "CS_DASHBOARD_MAX_CALLS",
-  "CS_DASHBOARD_MAX_WIDGETS",
-  "CS_DASHBOARD_MAX_ROUNDS",
-  "CS_ASK_MAX_MODEL_CALLS",
-  "CS_ASK_MAX_RETRIEVAL_ROUNDS",
-  "CS_ASK_MAX_RETRIES",
-  "CS_ASK_TIMEOUT_MS",
-] as const
+export const CONFIG_KEYS: readonly ConfigKey[] = Object.keys(ConfigSchema.shape) as ConfigKey[]
 
 export const SECRET_KEYS: ReadonlySet<ConfigKey> = new Set<ConfigKey>(["OPENROUTER_API_KEY"])

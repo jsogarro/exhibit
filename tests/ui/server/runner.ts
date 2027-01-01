@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs"
 import http from "node:http"
 import type { Socket } from "node:net"
 import * as path from "node:path"
@@ -45,7 +46,20 @@ function createLatchController() {
   return { latches, latchTask, releaseTask, clearLatches }
 }
 
+function recordedChatPayload(task: string): unknown {
+  const recPath = process.env.EXHIBIT_UI_CHAT_RECORDINGS_FILE
+  if (!recPath || !existsSync(recPath)) return null
+  const parsed = JSON.parse(readFileSync(recPath, "utf8")) as Readonly<Record<string, unknown>>
+  const reply = parsed[task]
+  if (reply === undefined) return null
+  return {
+    choices: [{ message: { content: JSON.stringify(reply) }, finish_reason: "stop" }],
+  }
+}
+
 function fakeGatewayPayloadFor(req: { readonly task: string; readonly payload: { readonly kind: string; readonly input?: string | readonly string[] } }): unknown {
+  const recorded = recordedChatPayload(req.task)
+  if (recorded !== null) return recorded
   if (req.payload.kind === "embeddings") {
     const inputs = typeof req.payload.input === "string" ? [req.payload.input] : (req.payload.input ?? [""])
     return { embeddings: inputs.map(() => Array.from({ length: 256 }, (_, i) => (i === 0 ? 1 : 0))) }

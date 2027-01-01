@@ -4,6 +4,7 @@ import type { Services } from "../core/compose"
 export interface WorkerJobContext {
   readonly job: JobRow
   readonly attempt: number
+  readonly workerId?: string
   readonly leaseOwner: string
   readonly signal: AbortSignal
   readonly emit: (event: JobEventInput) => Promise<void>
@@ -221,8 +222,16 @@ export function registerMaintenanceHandlers(registry: HandlerRegistry): void {
   })
   registry.register<Parameters<NonNullable<Services["asks"]>["run"]>[1]>("ask.run", async (ctx, payload) => {
     if (!ctx.services.asks) throw new Error("Ask service unavailable")
-    await ctx.services.asks.run({ workspaceId: ctx.job.workspaceId, jobId: ctx.job.id, signal: ctx.signal }, payload)
-    return { askId: payload.askId }
+    const outcome = await ctx.services.asks.run(
+      {
+        workspaceId: ctx.job.workspaceId,
+        jobId: ctx.job.id,
+        signal: ctx.signal,
+        ...(ctx.workerId ? { lease: { workerId: ctx.workerId, attempt: ctx.attempt } } : {}),
+      },
+      payload,
+    )
+    return outcome?.status ? { askId: payload.askId, status: outcome.status } : { askId: payload.askId }
   })
   registry.register<Parameters<NonNullable<Services["dashboards"]>["run"]>[1]>("dashboard.generate", async (ctx, payload) => {
     const dashboards = ctx.services.dashboards

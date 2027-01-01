@@ -28,7 +28,7 @@ async function readStreamUtf8(stream: ReadableStream<Uint8Array>): Promise<strin
   return new TextDecoder("utf-8").decode(combined)
 }
 
-async function readPageTextBlob(
+export async function readPageTextBlob(
   blobs: BlobStore,
   scope: WorkspaceScope,
   sha256: string,

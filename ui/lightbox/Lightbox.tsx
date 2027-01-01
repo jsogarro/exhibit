@@ -88,7 +88,7 @@ function useModalBody(body: RefObject<HTMLDivElement | null>) {
   }, [body])
 }
 
-interface ViewProps { id: string; view: View; tab: string; close: () => void }
+interface ViewProps { id: string; view: View; tab: string; version?: string; close: () => void }
 
 function useItemTitle(item: Item) {
   useEffect(() => {
@@ -206,8 +206,8 @@ function ItemBody({ item, view, tab }: Omit<ViewProps, "id" | "close"> & { item:
   </>
 }
 
-export function Lightbox({ id, view, tab, close }: ViewProps) {
-  const version = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("version")
+export function Lightbox({ id, view, tab, version: propVersion, close }: ViewProps) {
+  const version = propVersion ?? (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("version"))
   const result = useItemResource<Item>(itemPath(id, "", version?.startsWith("itv_") ? new URLSearchParams({ version }) : undefined))
   const body = useRef<HTMLDivElement>(null)
   const closing = useRef(false)

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import * as path from "node:path"
 
 import type Database from "better-sqlite3"
@@ -35,6 +36,10 @@ import { createAsksPurgeHook } from "./application/deletion/hooks/asks"
 import { createDashboardsPurgeHook } from "./application/deletion/hooks/dashboards"
 import { createDashboardService, type DashboardService } from "./application/dashboards/generate"
 import { createAskService, type AskService } from "./application/ask/service"
+import { createChatService, type ChatService } from "./application/chat/capability"
+import { createConversationService, type ConversationService } from "./application/chat/conversations"
+import { canAccessJobInDb } from "./application/chat/job-access"
+import { reconcileTerminalAskJobInDb } from "./application/chat/recovery"
 import { loadAnswerSettings } from "./application/ask/model"
 import type { AskStorage } from "./application/ask/store"
 import { createDirectExportService, type DirectExportService } from "./application/exports/direct"
@@ -53,6 +58,7 @@ import { repairTombstonesFile } from "./application/deletion/replay"
 import { restoreDocument, type RestoreDocumentOutcome } from "./application/deletion/restore"
 import { trashDocument, type TrashDocumentResult } from "./application/deletion/trash"
 import { createItemSourceService, type ItemSourceService } from "./application/items/source"
+import { createPageSourceService, type PageSourceService } from "./application/items/page-source"
 import { registerAssetVariantsPublishHook } from "./application/publish-hooks/asset-variants"
 import { registerIndexPublishHooks, type PublishCrashHook } from "./application/publish-hooks/index-handoff"
 import { registerRefuseTrashedHooks } from "./application/publish-hooks/refuse-trashed"
@@ -201,6 +207,8 @@ export interface Services {
   readonly collections?: ReturnType<typeof createCollectionsService>
   readonly comments?: ReturnType<typeof createCommentsService>
   readonly asks?: AskService
+  readonly chat?: ChatService
+  readonly conversations?: ConversationService
   readonly dashboards?: DashboardService
   readonly firstStart: () => Promise<FirstStartResult>
   readonly retention: { readonly sweep: () => Promise<RetentionSweepResult> }
@@ -216,6 +224,7 @@ export interface Services {
   readonly itemPlotly?: ItemPlotlyService
   readonly itemCitation?: ItemCitationService
   readonly itemSource?: ItemSourceService
+  readonly pageSource?: PageSourceService
   readonly assets?: AssetsService
   readonly directExport?: DirectExportService
   readonly exports?: ExportsService
@@ -372,11 +381,13 @@ function applyDoneInTx(db: Database.Database, scope: WorkspaceScope, nowIso: str
 
 function cancelJobInDb(
   db: Database.Database,
-  params: { readonly scope: WorkspaceScope; readonly id: Id<"job">; readonly nowIso: string; readonly idGen: IdGen },
+  params: { readonly principal: Principal; readonly scope: WorkspaceScope; readonly id: Id<"job">; readonly nowIso: string; readonly idGen: IdGen },
 ): JobCancelResult {
-  const { scope, id, nowIso, idGen } = params
+  const { principal, scope, id, nowIso, idGen } = params
   const raw = db.prepare("select * from job where workspace_id = ? and id = ?").get(scope.workspaceId, id) as RawJobRow | undefined
-  if (!raw) return { status: "not_found" }
+  if (!raw || !canAccessJobInDb(db, { workspaceId: scope.workspaceId, principal, jobId: raw.id, jobType: raw.type, payloadJson: raw.payload_json })) {
+    return { status: "not_found" }
+  }
   if (raw.state === "succeeded" || raw.state === "failed" || raw.state === "dead") return { status: "conflict" }
 
   if (raw.state === "queued") {
@@ -385,9 +396,21 @@ function cancelJobInDb(
     const nextEvt = db.prepare("select coalesce(max(seq), 0) + 1 as s from job_event where workspace_id = ? and job_id = ?").get(scope.workspaceId, id) as { s: number }
     db.prepare("insert into job_event (workspace_id, job_id, seq, at, stage, detail_json) values (?, ?, ?, ?, 'job.canceled', ?)")
       .run(scope.workspaceId, id, nextEvt.s, nowIso, JSON.stringify({ jobId: id }))
+    if (raw.type === "ask.run") {
+      reconcileTerminalAskJobInDb(db, {
+        workspaceId: scope.workspaceId, jobId: id, terminalJobState: "canceled", nowIso,
+        errorCode: "canceled_by_job", errorMessage: "Ask job canceled.",
+      })
+    }
   } else if (raw.state === "leased") {
     db.prepare("update job set cancel_requested_at = coalesce(cancel_requested_at, ?), updated_at = ? where workspace_id = ? and id = ?")
       .run(nowIso, nowIso, scope.workspaceId, id)
+    if (raw.type === "ask.run") {
+      reconcileTerminalAskJobInDb(db, {
+        workspaceId: scope.workspaceId, jobId: id, terminalJobState: "canceled", nowIso,
+        errorCode: "canceled_by_job", errorMessage: "Ask job canceled.",
+      })
+    }
   }
 
   const nextSeq = db.prepare("select coalesce(max(seq), 0) + 1 as s from audit_event where workspace_id = ?").get(scope.workspaceId) as { s: number }
@@ -404,12 +427,24 @@ function buildJobService(params: {
   readonly catalog: CatalogStore; readonly writer: CatalogWriter | null; readonly clock: Clock; readonly idGen: IdGen
 }): JobService {
   const { catalog, writer, clock, idGen } = params
+  const canAccessJob = writer
+    ? (principal: Principal, job: { readonly workspaceId: Id<"ws">; readonly id: Id<"job">; readonly type: string; readonly payloadJson: string }) =>
+        writer.readOnly((db) =>
+          canAccessJobInDb(db, { workspaceId: job.workspaceId, principal, jobId: job.id, jobType: job.type, payloadJson: job.payloadJson }),
+        )
+    : undefined
   const readers = createJobReaderService({
     catalog,
-    readEvents: (scope, id, afterSeq) => {
+    canAccessJob,
+    readEvents: ({ principal, scope, id, afterSeq }) => {
       if (!writer) return Promise.resolve([])
       return Promise.resolve(writer.readOnly((db): readonly JobEventView[] | null => {
-        if (!db.prepare("select id from job where workspace_id = ? and id = ?").get(scope.workspaceId, id)) return null
+        const job = db.prepare("select id, type, payload_json from job where workspace_id = ? and id = ?").get(scope.workspaceId, id) as
+          | { readonly id: string; readonly type: string; readonly payload_json: string }
+          | undefined
+        if (!job || !canAccessJobInDb(db, { workspaceId: scope.workspaceId, principal, jobId: job.id, jobType: job.type, payloadJson: job.payload_json })) {
+          return null
+        }
         const rows = db.prepare("select seq, at, stage, detail_json from job_event where workspace_id = ? and job_id = ? and seq > ? order by seq asc")
           .all(scope.workspaceId, id, afterSeq) as { seq: number; at: string; stage: string; detail_json: string }[]
         return rows.map((r) => ({ seq: r.seq, at: r.at, stage: r.stage, detailJson: r.detail_json }))
@@ -429,7 +464,7 @@ function buildJobService(params: {
       }
       const idemHook = txIdempotencyStorage.getStore()
       return writer.unitOfWork(async (db) => {
-        const result = cancelJobInDb(db, { scope, id, nowIso, idGen })
+        const result = cancelJobInDb(db, { principal, scope, id, nowIso, idGen })
         if (result.status === "canceled" && result.job && idemHook) {
           await idemHook.applyInTx({ idempotency: applyDoneInTx(db, scope, nowIso) } as CatalogTx, 200, result.job)
         }
@@ -1734,6 +1769,7 @@ export function compose(config: AppConfig, overrides: ComposeOverrides = {}): Ap
       })
     : undefined
   const itemSourceService = writer ? createItemSourceService(writer, blobs) : undefined
+  const pageSourceService = writer ? createPageSourceService({ writer, blobs, pdf: pdfProc }) : undefined
   const baseAssetsService = writer
     ? createAssetsService({
         writer,
@@ -1789,18 +1825,30 @@ export function compose(config: AppConfig, overrides: ComposeOverrides = {}): Ap
       result.status,result.body)
   }
   const askDeps = writer && searchService && itemDataService ? { writer, config, clock, idGen, gateway, hasher,
-    search: searchService, itemData: itemDataService, meter: usageMeter, saveReplay } : undefined
+    search: searchService, itemData: itemDataService, meter: usageMeter, saveReplay, blobs, pdf: pdfProc,
+    getSearchIndex: () => managedIndex.factory.getActiveIndex() } : undefined
   const dashboards = writer && itemDataService && itemCitationService ? createDashboardService({
     writer, clock, idGen, gateway, hasher, meter: usageMeter, config, saveReplay,
     citations: itemCitationService, itemData: itemDataService,
     search: createSearchService({ getActiveIndex: () => managedIndex.factory.getActiveIndex(),
       catalog: createSqliteSearchCatalogStore(writer), calibration: loadStrengthCalibrationFromFs(config.CS_CONFIG_DIR), cursorSigner, aliases }),
   }) : undefined
-  const askSettings = ruleTable.rules.some((r) => r.task === "answer.plan") ?
-    loadAnswerSettings(config.CS_CONFIG_DIR ?? path.join(process.cwd(),"config"),ruleTable.tableVersion,hasher) : undefined
+  const askConfigDir = config.CS_CONFIG_DIR ?? path.join(process.cwd(), "config")
+  const hasAnswerPrompts =
+    existsSync(path.join(askConfigDir, "prompts", "answer-plan.md")) &&
+    existsSync(path.join(askConfigDir, "prompts", "answer-write.md"))
+  const askSettings =
+    ruleTable.rules.some((r) => r.task === "answer.plan") && hasAnswerPrompts
+      ? loadAnswerSettings(askConfigDir, ruleTable.tableVersion, hasher)
+      : undefined
+  const chat = writer ? createChatService({ config, ruleTable, writer, clock, hasher }) : undefined
+  const conversations =
+    writer && chat
+      ? createConversationService({ config, writer, clock, idGen, hasher, gateway, chat, saveReplay })
+      : undefined
   const asks = askDeps ? createAskService(askDeps, () => {
     if (!askSettings) throw new Error("Answer policy unavailable")
-    return {...askDeps,settings:askSettings}
+    return {...askDeps, settings: askSettings, ...(chat ? { chat } : {})}
   }) : undefined
   if (asks) shutdownHooks.push(() => { asks.close() })
   const collectionStorage = writer ? { writer, clock, idGen, saveReplay, cursorSigner } : undefined
@@ -1935,6 +1983,7 @@ export function compose(config: AppConfig, overrides: ComposeOverrides = {}): Ap
       itemPlotly: itemPlotlyService,
       itemCitation: itemCitationService,
       itemSource: itemSourceService,
+      pageSource: pageSourceService,
       assets: assetsService,
       directExport: directExportService,
       exports: exportsService,
@@ -1946,6 +1995,8 @@ export function compose(config: AppConfig, overrides: ComposeOverrides = {}): Ap
       search: searchService,
       usage: usageService,
       asks,
+      chat,
+      conversations,
       dashboards,
     },
     async close() { for (const hook of shutdownHooks) await hook(); ownedStore?.close() },
