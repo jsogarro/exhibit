@@ -15,6 +15,7 @@ import {
   type ControlRuntime,
 } from "../../../ui/server/control"
 import {
+  awaitAllStarts,
   closeHttpServer,
   createNextHttpServer,
   listenLoopback,
@@ -135,6 +136,23 @@ async function openOccupiedLoopback(): Promise<{ readonly server: http.Server; r
 function readServerPort(server: http.Server): number {
   const addr = server.address()
   return typeof addr === "object" && addr ? addr.port : 0
+}
+
+function uninitializedDeferred(): never {
+  throw new Error("Deferred executor did not run")
+}
+
+function createDeferred<T>(): { readonly promise: Promise<T>; readonly resolve: (value: T) => void } {
+  let resolveFn: (value: T) => void = uninitializedDeferred
+  const promise = new Promise<T>((resolve) => {
+    resolveFn = resolve
+  })
+  return { promise, resolve: resolveFn }
+}
+
+function flushMicrotasks(turns: number): Promise<void> {
+  if (turns <= 0) return Promise.resolve()
+  return Promise.resolve().then(() => flushMicrotasks(turns - 1))
 }
 
 describe("UI test server ephemeral port binding", () => {
@@ -285,7 +303,7 @@ describe("UI test server ephemeral port binding", () => {
     }
 
     try {
-      const started = await Promise.all([startTracked(), startTracked(), startTracked()])
+      const started = await awaitAllStarts([startTracked(), startTracked(), startTracked()])
       expect(probeSpy).not.toHaveBeenCalled()
 
       const allPorts = started.flatMap((h) => [h.port, Number(new URL(h.controlUrl).port)])
@@ -377,5 +395,68 @@ describe("UI test server ephemeral port binding", () => {
     } finally {
       fixture.cleanup()
     }
+  })
+
+  it("awaitAllStarts waits for late successes after an early rejection so teardown stops every handle once and preserves error identity and success order", async () => {
+    interface StopHandle {
+      readonly id: string
+      readonly stop: () => Promise<void>
+    }
+    const stopCounts = new Map<string, number>()
+    const makeHandle = (id: string): StopHandle => ({
+      id,
+      stop: () => {
+        stopCounts.set(id, (stopCounts.get(id) ?? 0) + 1)
+        return Promise.resolve()
+      },
+    })
+
+    const late = createDeferred<StopHandle>()
+    const earlyErr = new Error("early sibling startup failed")
+    const registered: StopHandle[] = []
+
+    const registerStart = async (start: Promise<StopHandle>): Promise<StopHandle> => {
+      const handle = await start
+      registered.push(handle)
+      return handle
+    }
+
+    let teardownDone = false
+    const stopAllRegistered = async (): Promise<void> => {
+      await Promise.all(registered.map((h) => h.stop()))
+      teardownDone = true
+    }
+    const runLifecycle = async (): Promise<void> => {
+      try {
+        await awaitAllStarts([
+          registerStart(Promise.resolve(makeHandle("early"))),
+          registerStart(Promise.reject(earlyErr)),
+          registerStart(late.promise),
+        ])
+      } finally {
+        await stopAllRegistered()
+      }
+    }
+    const lifecycle = runLifecycle().then(
+      () => new Error("expected awaitAllStarts to reject"),
+      (err: unknown) => err,
+    )
+
+    await flushMicrotasks(6)
+    expect(teardownDone).toBe(false)
+
+    late.resolve(makeHandle("late"))
+    const caught = await lifecycle
+
+    expect(teardownDone).toBe(true)
+    expect(caught).toBe(earlyErr)
+    expect(registered.map((h) => h.id)).toEqual(["early", "late"])
+    expect(stopCounts.get("early")).toBe(1)
+    expect(stopCounts.get("late")).toBe(1)
+
+    const first = createDeferred<string>()
+    const orderedPromise = awaitAllStarts([first.promise, Promise.resolve("second"), Promise.resolve("third")])
+    first.resolve("first")
+    expect(await orderedPromise).toEqual(["first", "second", "third"])
   })
 })

@@ -127,6 +127,34 @@ export function createNextHttpServer(
   })
 }
 
+export async function awaitAllStarts<T>(
+  starts: readonly Promise<T>[],
+): Promise<readonly T[]> {
+  let hasFailure = false
+  let firstFailure: unknown
+  const settled = await Promise.allSettled(
+    starts.map((start) =>
+      start.catch((err: unknown) => {
+        if (!hasFailure) {
+          hasFailure = true
+          firstFailure = err
+        }
+        throw err
+      }),
+    ),
+  )
+  if (hasFailure) {
+    throw firstFailure
+  }
+  const values: T[] = []
+  for (const outcome of settled) {
+    if (outcome.status === "fulfilled") {
+      values.push(outcome.value)
+    }
+  }
+  return values
+}
+
 export function createClockControl(): {
   readonly clock: Clock
   readonly advanceClockMs: (ms: number) => string

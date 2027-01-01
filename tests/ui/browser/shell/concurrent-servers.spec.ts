@@ -1,12 +1,13 @@
 import { login } from "../../harness/clean-state"
 import { expect, test } from "../../harness/fixtures"
+import { awaitAllStarts } from "../../server/listen"
 
 test.describe("UI test server concurrent ephemeral port binding", () => {
   test("harness: concurrent servers bind unique loopback ports on port 0 with matching auth, origin boundary and control endpoints", async ({
     freshRoot,
     page,
   }) => {
-    const servers = await Promise.all([
+    const servers = await awaitAllStarts([
       freshRoot({ empty: true }),
       freshRoot({ empty: true }),
       freshRoot({ empty: true }),
