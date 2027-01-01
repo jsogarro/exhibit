@@ -13,6 +13,7 @@ import {
 import { quarantineDispatchReservationInDb, type QuarantineDispatchOutcome } from "../usage/quarantine-sql"
 import type { ChatService } from "./capability"
 import { loadAuthorizedTurnContext } from "./context"
+import { attributeHeldReservationToDispatchInDb } from "./hold-check"
 import {
   failTurnInTxHelper,
   inspectJobFenceInDb,
@@ -128,22 +129,17 @@ async function recordBeforeDispatch(
     const now = deps.clock.now()
     const nowIso = now.toISOString()
     const valid = loadValidTurnAndScopeInDb(db, { ctx, hasher: deps.hasher, allowedStates: ["running"], nowIso })
-    if (!valid) {
-      throw new GatewayError("canceled", "Conversation lease, access, or pinned scope invalidated before dispatch.")
-    }
+    if (!valid) throw new GatewayError("canceled", "Conversation lease, access, or pinned scope invalidated before dispatch.")
     const gate = deps.chat.verifyDispatchGate(ctx.principal, {
-      task,
-      decision,
-      actualModel: model ?? decision.model,
-      schemaSha,
+      task, decision, actualModel: model ?? decision.model, schemaSha,
       expectedDestinationFingerprint: valid.turn.destination_fingerprint,
-      heldReservation: { id: reservation.id, jobId: ctx.jobId, task },
-      db,
-      now,
+      heldReservation: { id: reservation.id, jobId: ctx.jobId, task }, db, now,
     })
-    if (!gate.ok) {
-      throw new GatewayError("policy", gate.reason, { fallbackReason: "policy" })
-    }
+    if (!gate.ok) throw new GatewayError("policy", gate.reason, { fallbackReason: "policy" })
+    const reservedMicros = attributeHeldReservationToDispatchInDb(db, {
+      workspaceId: ctx.workspaceId, reservationId: reservation.id, now, nowIso,
+    })
+    if (reservedMicros === null) throw new GatewayError("policy", "Held reservation could not be attributed to the dispatch window.", { fallbackReason: "policy" })
     db.prepare(
       `insert into conversation_dispatch (
          workspace_id, id, conversation_id, turn_id, ask_id, job_id, reservation_id,
@@ -151,7 +147,7 @@ async function recordBeforeDispatch(
        ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'dispatched', ?)`,
     ).run(
       ctx.workspaceId, deps.idGen.next("dsp"), ctx.conversationId, ctx.turnId, ctx.askId, ctx.jobId,
-      reservation.id, task, attemptNo, reservation.micros, nowIso,
+      reservation.id, task, attemptNo, reservedMicros, nowIso,
     )
   })
 }

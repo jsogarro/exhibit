@@ -2,6 +2,7 @@ import type { RouteDecision } from "../../domain/ai/route"
 import type { Id } from "../../domain/ids"
 import type { SqlDbLike, SqlWriterLike } from "../deletion/types"
 import { toWorkspaceScope, type Principal } from "../local/principal"
+import { DEFAULT_RESERVATION_TTL_MS } from "../usage/meter"
 import type { DispatchGateCheck } from "./dispatch-gate"
 import { readRemainingCapsInDb, usdCostToMicrosCeil, type RemainingCaps } from "./limits"
 
@@ -46,7 +47,7 @@ function matchesHeldRow(params: {
   return row.user_id === ids.userId && row.api_key_id === ids.apiKeyId && row.micros >= requiredMicros
 }
 
-function isHeldReservationValidInDb(
+function validatedHeldMicrosInDb(
   db: SqlDbLike,
   params: {
     readonly workspaceId: Id<"ws">
@@ -56,26 +57,26 @@ function isHeldReservationValidInDb(
     readonly requiredMicros: number
     readonly nowIso: string
   },
-): boolean {
+): number | null {
   const { workspaceId, ids, held, expectedTask, requiredMicros, nowIso } = params
-  if (held.task !== expectedTask || held.jobId === null) return false
+  if (held.task !== expectedTask || held.jobId === null) return null
   const row = db
     .prepare(
       `select job_id, user_id, api_key_id, task, micros, state, expires_at
        from usage_reservation where workspace_id = ? and id = ?`,
     )
     .get(workspaceId, held.id) as RawHeldRow | undefined
-  if (!matchesHeldRow({ row, ids, held, expectedTask, requiredMicros, nowIso })) return false
+  if (!matchesHeldRow({ row, ids, held, expectedTask, requiredMicros, nowIso }) || !row) return null
 
   const dispatched = db
     .prepare("select 1 from conversation_dispatch where workspace_id = ? and reservation_id = ?")
     .get(workspaceId, held.id)
-  if (dispatched) return false
+  if (dispatched) return null
 
   const quarantined = db
     .prepare("select 1 from usage_quarantine where workspace_id = ? and reservation_id = ?")
     .get(workspaceId, held.id)
-  return quarantined === undefined
+  return quarantined === undefined ? row.micros : null
 }
 
 export function validateDispatchHoldAndReadCapsInDb(
@@ -87,12 +88,12 @@ export function validateDispatchHoldAndReadCapsInDb(
     readonly expectedTask: "answer.plan" | "answer.write"
     readonly requiredMicros: number
   },
-): { readonly valid: boolean; readonly remaining: RemainingCaps } {
+): { readonly valid: boolean; readonly reservedMicros: number; readonly remaining: RemainingCaps } {
   const { principal, now, held, expectedTask, requiredMicros } = params
   const { workspaceId } = toWorkspaceScope(principal, "chat-dispatch-cap")
   const nowIso = now.toISOString()
   const ids = principalTargetIds(principal)
-  const valid = isHeldReservationValidInDb(db, {
+  const reservedMicros = validatedHeldMicrosInDb(db, {
     workspaceId,
     ids,
     held,
@@ -100,6 +101,7 @@ export function validateDispatchHoldAndReadCapsInDb(
     requiredMicros,
     nowIso,
   })
+  const valid = reservedMicros !== null
   const remaining = readRemainingCapsInDb(db, {
     workspaceId,
     ids,
@@ -107,7 +109,7 @@ export function validateDispatchHoldAndReadCapsInDb(
     nowIso,
     excludeReservationId: valid ? held.id : undefined,
   })
-  return { valid, remaining }
+  return { valid, reservedMicros: reservedMicros ?? 0, remaining }
 }
 
 export function resolveDispatchCapsOverride(
@@ -137,5 +139,31 @@ export function resolveDispatchCapsOverride(
       check: { ok: false, code: "budget_exhausted", reason: "Held reservation is missing, expired, mismatched, already used, or insufficient." },
     }
   }
-  return { ok: true, override: { remaining: checked.remaining, requiredAttemptMicros: attemptMicros } }
+  return {
+    ok: true,
+    override: {
+      remaining: checked.remaining,
+      requiredAttemptMicros: Math.max(attemptMicros, checked.reservedMicros),
+    },
+  }
+}
+
+export function attributeHeldReservationToDispatchInDb(
+  db: SqlDbLike,
+  params: { readonly workspaceId: Id<"ws">; readonly reservationId: Id<"rsv">; readonly now: Date; readonly nowIso: string },
+): number | null {
+  const { workspaceId, reservationId, now, nowIso } = params
+  const refreshedExpiry = new Date(now.getTime() + DEFAULT_RESERVATION_TTL_MS).toISOString()
+  const changed = db
+    .prepare(
+      `update usage_reservation
+       set created_at = ?, expires_at = ?
+       where workspace_id = ? and id = ? and state = 'held' and expires_at > ?`,
+    )
+    .run(nowIso, refreshedExpiry, workspaceId, reservationId, nowIso).changes
+  if (changed !== 1) return null
+  const row = db
+    .prepare("select micros from usage_reservation where workspace_id = ? and id = ?")
+    .get(workspaceId, reservationId) as { readonly micros: number } | undefined
+  return row ? row.micros : null
 }
