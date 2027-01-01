@@ -227,8 +227,30 @@ describe("C6 A1-A4 integrated offline journeys (real worker, Poppler, DB, retrie
       }),
     )
     expect(putRes.status).toBe(200)
-    expect((await h.callApi("POST", `/v1/uploads/${created.id}/complete`, { body: {} })).status).toBe(202)
+    const completeRes = await h.callApi("POST", `/v1/uploads/${created.id}/complete`, { body: { autoStart: false } })
+    expect(completeRes.status).toBe(202)
+    const completed = (await completeRes.json()) as { readonly jobId: string }
     await runRealWorkerUntilIdle(h.container, "c6-a1-preflight")
+
+    const preflightJobRes = await h.callApi("GET", `/v1/jobs/${completed.jobId}`)
+    expect(preflightJobRes.status).toBe(200)
+    expect(await preflightJobRes.json()).toMatchObject({ type: "ingest.preflight", state: "succeeded" })
+
+    const uploadAfterRes = await h.callApi("GET", `/v1/uploads/${created.id}`)
+    expect(uploadAfterRes.status).toBe(200)
+    const uploadAfter = (await uploadAfterRes.json()) as {
+      readonly state: string
+      readonly documentId: string | null
+      readonly documentVersionId: string | null
+    }
+    expect(uploadAfter.state).toBe("needs_approval")
+    expect(uploadAfter.documentId).toBeTruthy()
+    expect(uploadAfter.documentVersionId).toBeTruthy()
+
+    const jobsRes = await h.callApi("GET", "/v1/jobs")
+    expect(jobsRes.status).toBe(200)
+    const jobsBody = (await jobsRes.json()) as { readonly data: readonly { readonly type: string }[] }
+    expect(jobsBody.data.map((j) => j.type)).toEqual(["ingest.preflight"])
 
     const searchRes = await h.callApi("GET", "/v1/search?q=inflation&mode=keyword")
     expect(searchRes.status).toBe(200)

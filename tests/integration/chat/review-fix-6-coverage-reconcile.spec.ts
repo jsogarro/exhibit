@@ -241,7 +241,7 @@ describe("Review fix 6: coverage reconciliation with verified, authorized, entit
     // 4. Negative — wrong period: 2024 quote does NOT reconcile Core inflation 2025
     refs.mode = "wrong_period"
     await h.callApi("POST", `/v1/conversations/${cnv.id}/turns`, {
-      body: { question: "What happened to Core inflation?" },
+      body: { question: "What happened to Core inflation in 2025?" },
     })
     await drainWorkerJobs(h.container)
     const detail4 = (await (await h.callApi("GET", `/v1/conversations/${cnv.id}`)).json()) as {

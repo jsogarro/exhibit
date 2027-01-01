@@ -16,7 +16,7 @@ import { loadConfig } from "../../../core/config/load"
 import { computeRowVersion, computeTableVersion } from "../../../core/domain/ai/jcs"
 import { validateRuleTable, type RuleRow, type RunSummary } from "../../../core/domain/ai/rule-table"
 import { TASKS } from "../../../core/domain/ai/tasks"
-import { AnswerDraftSchema } from "../../../core/domain/answer/draft.schema"
+import { ChatAnswerDraftSchema } from "../../../core/domain/answer/draft.schema"
 import { PlanSchema } from "../../../core/domain/answer/plan.schema"
 import type { Id } from "../../../core/domain/ids"
 import { drainWorkerJobs } from "../../integration/ingest/helpers"
@@ -156,7 +156,7 @@ describe("C2 chat bounds (no round-up, no overflow) and standalone ask isolation
     const planPromptSha = nodeHasher.sha256(readFileSync(path.join(process.cwd(), "config/prompts/answer-plan.md"), "utf8"))
     const writePromptSha = nodeHasher.sha256(readFileSync(path.join(process.cwd(), "config/prompts/answer-write.md"), "utf8"))
     const planSchemaSha = nodeHasher.sha256(JSON.stringify(z.toJSONSchema(PlanSchema)))
-    const writeSchemaSha = nodeHasher.sha256(JSON.stringify(z.toJSONSchema(AnswerDraftSchema)))
+    const writeSchemaSha = nodeHasher.sha256(JSON.stringify(z.toJSONSchema(ChatAnswerDraftSchema)))
     const runSummaries: Record<string, RunSummary> = {
       "eval-plan-small-2027-01-01": {
         schemaVersion: "cs.eval.run/1",

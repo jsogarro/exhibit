@@ -384,26 +384,29 @@ describe("C6 dispatch gate proof, schema mode, transport privacy, and budget che
         task: "answer.write",
         gate: { id: "g_write", run: "eval-write-1", result: "pass" },
       })
+      const writeChatRow = makeRuleRow({
+        id: "r_write_chat",
+        task: "answer.write",
+        gate: { id: "g_write_chat", run: "eval-write-chat-1", result: "pass" },
+      })
+      const planSummary: RunSummary = {
+        schemaVersion: "cs.eval.run/1",
+        runId: "eval-plan-1",
+        gateId: "g_plan",
+        task: "answer.plan",
+        model: "primary/model",
+        provider: "LocalProv",
+        tableVersion: nodeHasher.sha256("placeholder"),
+        promptSha256: planPromptSha,
+        schemaSha256: planSchemaSha,
+        result: "pass",
+        metrics: { acc: 1 },
+        createdAt: "2026-12-31T00:00:00.000Z",
+      }
       const table = buildValidatedTable({
         rows: [planRow, writeLegacyRow],
         summariesByRuleId: new Map([
-          [
-            "r_plan",
-            {
-              schemaVersion: "cs.eval.run/1",
-              runId: "eval-plan-1",
-              gateId: "g_plan",
-              task: "answer.plan",
-              model: "primary/model",
-              provider: "LocalProv",
-              tableVersion: nodeHasher.sha256("placeholder"),
-              promptSha256: planPromptSha,
-              schemaSha256: planSchemaSha,
-              result: "pass",
-              metrics: { acc: 1 },
-              createdAt: "2026-12-31T00:00:00.000Z",
-            },
-          ],
+          ["r_plan", planSummary],
           [
             "r_write_legacy",
             {
@@ -423,9 +426,34 @@ describe("C6 dispatch gate proof, schema mode, transport privacy, and budget che
           ],
         ]),
       })
+      const chatTable = buildValidatedTable({
+        rows: [planRow, writeChatRow],
+        summariesByRuleId: new Map([
+          ["r_plan", planSummary],
+          [
+            "r_write_chat",
+            {
+              schemaVersion: "cs.eval.run/1",
+              runId: "eval-write-chat-1",
+              gateId: "g_write_chat",
+              task: "answer.write",
+              model: "primary/model",
+              provider: "LocalProv",
+              tableVersion: nodeHasher.sha256("placeholder"),
+              promptSha256: writePromptSha,
+              schemaSha256: chatWriteSchemaSha,
+              result: "pass",
+              metrics: { acc: 1 },
+              createdAt: "2026-12-31T00:00:00.000Z",
+            },
+          ],
+        ]),
+      })
 
       const planDec = makeDecisionFromRow(table.rules[0], table.tableVersion)
       const writeDec = makeDecisionFromRow(table.rules[1], table.tableVersion)
+      const chatPlanDec = makeDecisionFromRow(chatTable.rules[0], chatTable.tableVersion)
+      const chatWriteDec = makeDecisionFromRow(chatTable.rules[1], chatTable.tableVersion)
       expect(
         resolveApprovedWriteSchemaForDecision({
           ruleTable: table,
@@ -446,15 +474,27 @@ describe("C6 dispatch gate proof, schema mode, transport privacy, and budget che
         resolveApprovedWriteSchemaForDecision({ ruleTable: table, hasher: nodeHasher, bindings, decision: writeDec }),
       ).toBe("legacy")
       expect(
+        resolveApprovedWriteSchemaForDecision({ ruleTable: chatTable, hasher: nodeHasher, bindings, decision: chatWriteDec }),
+      ).toBe("chat")
+      expect(
         verifyPairProofs({
           ruleTable: table,
           hasher: nodeHasher,
           decisions: { plan: planDec, write: writeDec },
           bindings,
         }),
-      ).toEqual({ planVerified: true, writeVerified: true, tableVersion: table.tableVersion })
+      ).toEqual({ planVerified: true, writeVerified: false, tableVersion: table.tableVersion })
+      expect(
+        verifyPairProofs({
+          ruleTable: chatTable,
+          hasher: nodeHasher,
+          decisions: { plan: chatPlanDec, write: chatWriteDec },
+          bindings,
+        }),
+      ).toEqual({ planVerified: true, writeVerified: true, tableVersion: chatTable.tableVersion })
 
       const readyCap = makeReadyCapability(table.tableVersion, "fp_1")
+      const chatReadyCap = makeReadyCapability(chatTable.tableVersion, "fp_1")
       const validCfg = loadConfig({
         CS_MODEL_BASE_URL: "https://openrouter.ai/api/v1",
         OPENROUTER_API_KEY: "dummy-local-credential",
@@ -533,6 +573,18 @@ describe("C6 dispatch gate proof, schema mode, transport privacy, and budget che
           capability: readyCap,
           task: "answer.write",
           decision: writeDec,
+        }),
+      ).toMatchObject({ ok: false, code: "missing_proof" })
+
+      expect(
+        evaluateDispatchGate({
+          config: validCfg,
+          ruleTable: chatTable,
+          hasher: nodeHasher,
+          bindings,
+          capability: chatReadyCap,
+          task: "answer.write",
+          decision: chatWriteDec,
           schemaSha: nodeHasher.sha256("unapproved-write-schema"),
         }),
       ).toMatchObject({ ok: false, code: "missing_proof" })
@@ -540,12 +592,12 @@ describe("C6 dispatch gate proof, schema mode, transport privacy, and budget che
       expect(
         evaluateDispatchGate({
           config: validCfg,
-          ruleTable: table,
+          ruleTable: chatTable,
           hasher: nodeHasher,
           bindings,
-          capability: readyCap,
+          capability: chatReadyCap,
           task: "answer.write",
-          decision: writeDec,
+          decision: chatWriteDec,
         }),
       ).toMatchObject({ ok: true, attemptMicros: 50_000 })
 

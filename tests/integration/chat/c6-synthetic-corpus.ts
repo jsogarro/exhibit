@@ -68,7 +68,7 @@ async function putCorpusBlobs(target: CorpusSeedTarget): Promise<StoredBlobs> {
   const pdfABytes = buildSyntheticMultiPagePdf([
     { lines: [{ y: 720, text: C6_PAGE1_LINE1 }, { y: 220, text: C6_PAGE1_LINE2 }] },
     { lines: [{ y: 700, text: "Figure 1 Headline Inflation Trend Chart and Table 1 CPI Annual Summary" }] },
-    { lines: [{ y: 680, text: C6_MISSING_GEOM_TEXT }] },
+    { lines: [] },
   ])
   const pdfBBytes = buildSyntheticMultiPagePdf([
     { lines: [{ y: 680, text: C6_DOC_B_TEXT }] },

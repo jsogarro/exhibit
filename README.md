@@ -4,11 +4,11 @@ Suppose you keep a folder of quarterly economic and policy PDFs on your computer
 
 **Exhibit** builds a local, searchable catalog of charts and tables from your PDFs under the Apache-2.0 license. When you add a PDF, Exhibit counts pages locally and estimates extraction cost upfront. Once approved (or auto-approved under your spend cap), it renders non-blank pages on your machine and sends page images and page text to your configured model endpoint to detect figures and build text embeddings, unless pointed at a local loopback model server.
 
-After a document version is published and indexed on local disk, everyday catalog work runs locally in SQLite without an API key or model gateway requests. Today you can upload or watch local PDF folders with upfront cost checks, organize editions in Library with 30-day Trash recovery, search indexed figures offline by keyword or number, verify any crop highlighted on its source PDF page, and copy a PNG carrying an embedded citation.
+After a document version is published and indexed on local disk, everyday catalog work runs locally in SQLite without an API key or model gateway requests. Today you can upload or watch local PDF folders with upfront cost checks, organize reports in Library with 30-day Trash recovery, search indexed figures offline by keyword or number, verify any crop highlighted on its source PDF page, and copy a PNG carrying an embedded citation. Exhibit also includes a pre-MVP **Chat** workspace (`/chat`) for multi-turn questions over explicitly selected PDFs, which ships disabled by default until verified answer routes and spending limits are configured.
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Architecture](#architecture) · [Scope and limits](#pre-mvp-scope-and-limitations) · [Configuration](#configuration) · [Security](#local-server-boundary) · [MCP](#mcp) · [CLI](#cli) · [Scripts](#scripts)
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Chat preview](#scoped-pdf-chat-preview) · [Architecture](#architecture) · [Scope and limits](#pre-mvp-scope-and-limitations) · [Configuration](#configuration) · [Security](#local-server-boundary) · [MCP](#mcp) · [CLI](#cli) · [Scripts](#scripts)
 
-> **Pre-MVP source preview** — Exhibit is unreleased pre-MVP software. Interactive conversational Chat over selected PDFs is not yet implemented, `answer.plan` and `answer.write` routes are omitted from the default route table (so `POST /v1/asks` returns `503` and the MCP `ask` tool fails before any model call), and `--final` release checks remain blocked on placeholder evaluation datasets while `npm run release:check -- --public-ci --smoke` passes.
+> **Pre-MVP source preview** — Exhibit is unreleased pre-MVP software. The `/chat` workspace and `/v1/conversations` endpoints ship disabled by default because `answer.plan` and `answer.write` are omitted from the default route table (`POST /v1/asks` and `POST /v1/conversations/{id}/turns` return `503` and the MCP `ask` tool fails before any model call, and setting finite chat USD budgets alone does not activate Chat without verified route proofs). In addition, `--final` release checks remain blocked on placeholder evaluation datasets while `npm run release:check -- --public-ci --smoke` passes.
 
 ![Lightbox showing an inflation chart crop and citation details](docs/screenshots/04-chart-lightbox.png)
 
@@ -38,13 +38,13 @@ By default, `CS_INGEST_AUTO_APPROVE_USD` is `2` (`$2`), so small PDFs start auto
 
 ### 2. Manage indexed reports in Library
 
-Published editions appear under **Library** (`/library`) with figure counts and **Ready** badges (`Quarterly Economic Review` with 3 charts and tables, plus `Financial Stability Report` and `Energy and Grid Outlook` with 2 each). From each row you can jump to that report's figures via **View results**, update publisher, series, or edition metadata via **Edit details**, open **Details** to trigger an in-place **Re-read** while keeping published items searchable, or click **Move to trash** to hide a report immediately with 30-day zero-reingestion **Restore** (`CS_TRASH_DAYS`) from the **Trash** tab.
+Published reports appear under **Library** (`/library`) with figure counts and **Ready** badges (`Quarterly Economic Review` with 3 charts and tables, plus `Financial Stability Report` and `Energy and Grid Outlook` with 2 each). From each row you can jump to that report's figures via **View results**, select published reports to open in **Chat**, update publisher, series, or edition metadata via **Edit details**, open **Details** to trigger an in-place **Re-read** while keeping published items searchable, or click **Move to trash** to hide a report immediately with 30-day zero-reingestion **Restore** (`CS_TRASH_DAYS`) from the **Trash** tab.
 
 ![Library listing three indexed reports and seven figures](docs/screenshots/02-library.png)
 
 ### 3. Search figures offline
 
-Type `inflation` in **Search** (`/?q=inflation`). Keyword search, **Type**, **Publisher**, **Series**, and **Report** filters, **Group by report**, and **Grid** or **List** views query local SQLite FTS5 directly without model gateway calls, narrowing the seven-figure catalog to `3 charts and tables in 3 editions`.
+Type `inflation` in **Search** (`/?q=inflation`). Keyword search, **Type**, **Publisher**, **Series**, and **Report** filters, **Group by report**, and **Grid** or **List** views query local SQLite FTS5 directly without model gateway calls, narrowing the seven-figure catalog to three matching charts and tables across the three indexed reports.
 
 ![Search results for inflation with report filters](docs/screenshots/03-search-results.png)
 
@@ -64,6 +64,14 @@ Switching to **On page** outlines the extracted region directly on rendered page
 <img src="docs/screenshots/06-mobile-search.png" alt="Mobile search view with a two-column chart grid" width="320" />
 
 </details>
+
+## Scoped PDF Chat preview
+
+**Chat** (`/chat` and `/v1/conversations`) adds multi-turn question answering scoped strictly to one or more published PDFs that you select from Chat or Library.
+
+- **Disabled by default** — shipped routing (`config/routes/routes-2026-12-26.1.json`) omits `answer.plan` and `answer.write`. On a default checkout, `/chat` keeps **Send** disabled (`GET /v1/chat/capabilities` reports `ready` `false`) and directs you to offline Search (`/`). Setting `CS_CHAT_MAX_USD_PER_TURN` and `CS_CHAT_MAX_USD_PER_THREAD` alone does not activate Chat. Enabling Chat also requires supplying a `CS_MODEL_RULES_FILE` rule table with both `answer.plan` and `answer.write` backed by verified local evaluation gate proofs matching the Chat write schema (plus `OPENROUTER_API_KEY` when using a remote gateway).
+- **Pinned sources and cited evidence** — each conversation pins the exact published document versions selected at thread creation so citations remain reproducible. Retrieval filters both indexed figures and local page-text spans to those pinned versions before ranking, using at most three prior completed exchanges (capped at 2,048 UTF-8 bytes) for follow-up context. Released answers emit only verified structured numbers (when available), **verbatim source-page quotes** with deterministic framing (free paraphrase is disabled), controlled clarification choices when series or periods are ambiguous, and **inline original cropped charts or tables** (**Inspect**, **On page**, **Copy image + citation**, and **Open PDF at p. N**). Prose citations open a versioned page viewer (`/v1/documents/{id}/versions/{vid}/pages/{pageNo}`) that highlights matched Poppler word boxes or falls back to the full page image and exact quote when word geometry is unavailable.
+- **Privacy disclosure, spend caps, and local storage** — before the first remote send (or whenever the model destination changes), `/chat` requires acknowledging what leaves the workstation. Only your question, bounded prior released context, and permitted evidence text and metadata from the selected PDFs are sent to `CS_MODEL_BASE_URL`, while source PDFs, full page images, and figure crops remain on local disk. Billable turns require finite `CS_CHAT_MAX_USD_PER_TURN` and `CS_CHAT_MAX_USD_PER_THREAD` limits, reserve micro-dollars atomically alongside any workspace or principal caps (`PUT /v1/usage/limits`) and `CS_ASK_*` call/round/retry/timeout limits, and hold quarantined spend if an interrupted dispatch awaits reconciliation. Conversations stay in local SQLite (`catalog.db`) until you click **Delete**. Moving a cited PDF to Trash immediately redacts affected claims and denies uncached page and crop requests (`Cache-Control` `private, no-store`).
 
 ## Architecture
 
@@ -86,38 +94,38 @@ flowchart TD
 
 Exhibit separates pure rules from storage, PDF tools, and network clients so every surface shares the same verified behavior (`npm run check:boundaries` enforces these import rules during `npm run ci`).
 
-- `core/domain` keeps citation formatting, publication state rules, model routing checks, and answer verification pure and testable offline.
-- `core/application` coordinates workflows across ingestion, publication, indexing, search, exports, deletion, usage limits, and asks.
-- `core/adapters` connects those workflows to SQLite, local files, OS-sandboxed Poppler PDF rendering, search indexes, and the configured model gateway.
+- `core/domain` keeps citation formatting, publication state rules, model routing and proof checks, and answer, quote, and exhibit verification pure and testable offline.
+- `core/application` coordinates workflows across ingestion, publication, indexing, search, exports, deletion, usage limits, asks, and scoped conversations (`core/application/chat`).
+- `core/adapters` connects those workflows to SQLite, local files, OS-sandboxed Poppler PDF rendering, FTS5, `sqlite-vec`, and page-span search indexes, and the configured model gateway.
 - `core/compose.ts` wires the application once for the Next.js pages (`app/`), isolated React UI (`ui/`), `/v1` HTTP and SSE routes (`http/`), MCP server (`mcp/`), background worker (`worker/`), and command-line tool (`cli/`).
 
 ### Local disk storage (`CS_DATA_ROOT`)
 
-Keeping everything under one local folder (`./data` by default) makes a catalog easy to inspect, back up, or discard without external infrastructure. `CS_DATA_ROOT` holds the SQLite catalog database (`catalog.db` in WAL mode), content-addressed PDFs and rendered crops (`blobs/`, deduplicated by SHA-256), derived search files (`index/`), staged uploads (`inbox/`), and the local sign-in token (`secrets/local-token`).
+Keeping everything under one local folder (`./data` by default) makes a catalog easy to inspect, back up, or discard without external infrastructure. `CS_DATA_ROOT` holds the SQLite catalog and conversation database (`catalog.db` in WAL mode), content-addressed PDFs, page text, and rendered crops (`blobs/`, deduplicated by SHA-256), derived keyword, vector, and page-span search files (`index/`), staged uploads (`inbox/`), and the local sign-in token (`secrets/local-token`).
 
 ### Background jobs and indexing
 
-Running `./bin/chart-search start --role all` starts the loopback web server alongside a background worker (`worker/`) so long PDF uploads, watched-folder scans, search indexing, and scheduled retention cleanup never block the browser UI. Jobs run from SQLite under bounded concurrency and leases (`CS_WORKER_CONCURRENCY`, `CS_JOB_MAX_RUNNING_PER_WORKSPACE`, and `CS_JOB_LEASE_MS`).
+Running `./bin/chart-search start --role all` starts the loopback web server alongside a background worker (`worker/`) so PDF uploads, watched-folder scans, search indexing, conversation turns, and scheduled retention cleanup never block the browser UI. Jobs run from SQLite under bounded concurrency and leases (`CS_WORKER_CONCURRENCY`, `CS_JOB_MAX_RUNNING_PER_WORKSPACE`, and `CS_JOB_LEASE_MS`).
 
-When extraction finishes, Exhibit publishes the new document version to the SQLite catalog first and then updates local SQLite FTS5 keyword indexes and optional `sqlite-vec` embeddings (`CS_VECTOR_STORE`, batched by `CS_INDEX_BATCH_SIZE`). Because search tables are derived from canonical catalog records, `./bin/chart-search rebuild --projection` can rebuild them offline without paid model calls.
+When extraction finishes, Exhibit publishes the new document version to the SQLite catalog first and then updates local SQLite FTS5 keyword tables, page-text span indexes, and optional `sqlite-vec` embeddings (`CS_VECTOR_STORE`, batched by `CS_INDEX_BATCH_SIZE`). Separately, `./bin/chart-search rebuild --projection` reconstructs derived SQLite catalog rows in `catalog.db` (pages, items, charts, tables, continuations, active user corrections, and corpus counts) from stored canonical JSON blobs offline without paid model calls. It does not rebuild the search index files under `index/`.
 
 ### HTTP API, SSE, and MCP permissions
 
-`http/` serves the `/v1` JSON and Server-Sent Events API (bounded by `CS_SSE_MAX_PER_PRINCIPAL`) using shared OpenAPI types (`ui/api/schema.d.ts`). Routes declare permissions, scopes, and rate limits, with optional audit records and `Idempotency-Key` replay on write requests so retries do not duplicate work.
+`http/` serves the `/v1` JSON and Server-Sent Events API (bounded by `CS_SSE_MAX_PER_PRINCIPAL`) validated against the tracked OpenAPI snapshot (`tests/contract/openapi.snapshot.json`), from which `npm run gen:api` generates gitignored client TypeScript types (`ui/api/schema.d.ts`) automatically before `lint`, `typecheck`, and `build`. Routes declare permissions, scopes, and rate limits, with optional audit records and `Idempotency-Key` replay on write requests so retries do not duplicate work.
 
-`mcp/` exposes a narrow subset of those routes to local MCP clients — read-only catalog and search tools (`read` scope) plus the separately permissioned `ask` tool (`ask` scope and `ask` permission). Document-derived fields carry `x-untrusted` metadata, and MCP tools accept no file path or URL arguments.
+`mcp/` exposes a narrow subset of those routes to local MCP clients — read-only catalog and search tools (`read` scope) plus the separately permissioned standalone `ask` tool (`ask` scope and `ask` permission). Document-derived fields carry `x-untrusted` metadata, and MCP tools accept no file path or URL arguments.
 
 ### Privacy and network boundary
 
-- **Local catalog work (no API key)** covers starting the server and worker, signing in, Poppler preflight and page rendering, browsing, FTS5 keyword search (`/?q=...`), filtering, Lightbox **Original crop** and **On page** views, **Copy image + citation** PNG export, PDF downloads, metadata edits, 30-day Trash and Restore, `./bin/chart-search rebuild --projection`, and `npm run ci`.
-- **Opt-in model gateway calls** go to `CS_MODEL_BASE_URL` when you approve PDF extraction or call enabled model-backed `/v1` endpoints. Routing enforces `CS_PRIVACY_LEVEL` (`no_train` by default, `zdr` for zero-data-retention providers, or `local_only` for local models with no remote fallback) and checks budget reservations before dispatching calls.
+- **Local catalog work (no API key)** covers starting the server and worker, signing in, Poppler preflight and page rendering, browsing, FTS5 keyword search (`/?q=...`), filtering, Lightbox **Original crop** and **On page** views, **Copy image + citation** PNG export, PDF downloads, reading existing local conversation history, metadata edits, 30-day Trash and Restore, `./bin/chart-search rebuild --projection`, and `npm run ci`.
+- **Opt-in model gateway calls** go to `CS_MODEL_BASE_URL` when you approve PDF extraction or send requests through enabled model-backed `/v1` routes. Routing enforces `CS_PRIVACY_LEVEL` (`no_train` by default, `zdr` for zero-data-retention providers, or `local_only` for local models with no remote fallback) and reserves micro-dollar budgets before dispatching calls.
 
 ## Pre-MVP scope and limitations
 
-- **No conversational Chat yet, and `answer.*` routes disabled** — Exhibit does not yet include a multi-turn conversational PDF chat UI. Although single-question `/v1/asks` and the MCP `ask` tool exist in code, `config/routes/routes-2026-12-26.1.json` ships no `answer.plan` or `answer.write` rules until public answer-evaluation gates close, so `POST /v1/asks` returns `503` (`capability_unavailable`) and the MCP `ask` tool fails before any model call.
-- **Figure-first default extraction (`figures_only`)** — shipped routing enables Stage-1 page detection (`extract.page.detect`), second-read checks (`extract.check.second`), and text embeddings (`embed.text`) while leaving Stage-2 chart-series (`extract.chart.series`) and table-cell (`extract.table.cells`) routes disabled by default. Newly ingested PDFs produce cropped figures, page highlights, and citations without numerical series/cell tables, and CSV/TSV export controls stay hidden in the web UI.
-- **Unreleased preview evaluation placeholders** — `eval/calibration/strength.placeholder.json` and `eval/densities/placeholder.json` carry placeholder markers, `sample-corpus/manifest.json` is empty pending public corpus runs, and open milestone attestations in `criteria.milestones.json` keep `--final` release promotion blocked while `npm run release:check -- --public-ci --smoke` passes.
-- **Loopback single-user boundary** — browser navigation covers **Search** (`/`), **Library** (`/library` and `/library/trash`), **Add PDFs** (`/sources`), **Settings** (`/settings/appearance`), keyboard shortcuts (`?`), and the item Lightbox over loopback (`127.0.0.1`, `localhost`, or `::1`), where the local OS user account is the trust boundary. Do not expose the server directly to untrusted networks.
+- **Chat and Ask disabled in default routing** — `/chat`, `/v1/conversations`, `/v1/asks`, and the MCP `ask` tool ship in code, while `config/routes/routes-2026-12-26.1.json` omits `answer.plan` and `answer.write` until public answer-evaluation gates close. By default `/chat` disables **Send**, `POST /v1/asks` and `POST /v1/conversations/{id}/turns` return `503` (`capability_unavailable`), and the MCP `ask` tool fails before any model call. Finite `CS_CHAT_MAX_USD_PER_TURN` and `CS_CHAT_MAX_USD_PER_THREAD` budgets are required for billable Chat turns, yet cannot activate Chat without verified `answer.plan` and `answer.write` route proofs.
+- **Verbatim prose, pinned editions, and no OCR** — when Chat is enabled via `CS_MODEL_RULES_FILE`, prose claims use verbatim source-page spans plus deterministic framing (free paraphrase stays disabled), scanned image-only pages without a PDF text layer receive no OCR, changing selected PDFs starts a new conversation, and in-place re-reads or trashed editions pause follow-ups on existing threads until you start a new chat with current editions.
+- **Figure-first default extraction (`figures_only`)** — shipped routing enables Stage-1 page detection (`extract.page.detect`), second-read checks (`extract.check.second`), and text embeddings (`embed.text`) while leaving Stage-2 chart-series (`extract.chart.series`) and table-cell (`extract.table.cells`) routes disabled by default. Newly ingested PDFs produce cropped figures, page highlights, and citations without numerical series/cell tables, CSV/TSV export controls stay hidden in the web UI, and Chat numerical claims rely on verbatim page text unless structured series or cells exist.
+- **Unreleased preview evaluation placeholders and loopback boundary** — `eval/calibration/strength.placeholder.json` and `eval/densities/placeholder.json` carry placeholder markers, `sample-corpus/manifest.json` is empty pending public corpus runs, and open milestone attestations in `criteria.milestones.json` keep `--final` release promotion blocked while `npm run release:check -- --public-ci --smoke` passes. Top-bar navigation covers **Search** (`/`), **Library** (`/library` and `/library/trash`), **Chat** (`/chat`), **Add PDFs** (`/sources`), **Settings** (`/settings/appearance`), keyboard shortcuts (`?`), and the Lightbox over loopback (`127.0.0.1`, `localhost`, or `::1`), where the local OS user account is the trust boundary.
 
 ## Requirements
 
@@ -152,7 +160,7 @@ Open that URL in your browser to set the local `HttpOnly` session cookie and loa
 
 ### What works without an API key
 
-You do not need `OPENROUTER_API_KEY` to start Exhibit, sign in, open the web UI, browse or keyword-search an existing `CS_DATA_ROOT` catalog, inspect **Original crop** and **On page** views in the Lightbox, use **Copy image + citation** or download original PDFs, edit document details, move documents to Trash, restore from Trash, or run the offline test suite (`npm test` and `npm run ci`).
+You do not need `OPENROUTER_API_KEY` to start Exhibit, sign in, open the web UI, browse or keyword-search an existing `CS_DATA_ROOT` catalog, inspect **Original crop** and **On page** views in the Lightbox, use **Copy image + citation** or download original PDFs, browse existing local conversations on `/chat`, edit document details, move documents to Trash, restore from Trash, or run the offline test suite (`npm test` and `npm run ci`).
 
 ### Ingesting new PDFs (external data and cost controls)
 
@@ -208,8 +216,8 @@ All configuration is read from environment variables (or `<VAR>_FILE` paths poin
 | `CS_ASK_MAX_RETRIEVAL_ROUNDS` | `3` | Maximum evidence retrieval rounds per ask. |
 | `CS_ASK_MAX_RETRIES` | `2` | Maximum retries per answer model call. |
 | `CS_ASK_TIMEOUT_MS` | `90000` | Wall-clock limit for an ask in milliseconds, including retry waits. |
-| `CS_CHAT_MAX_USD_PER_TURN` | unset | Finite positive USD cap across all model attempts for a single chat turn. Both limits are required for billable Chat requests (in development). |
-| `CS_CHAT_MAX_USD_PER_THREAD` | unset | Finite positive cumulative USD cap across all turns in one chat thread. |
+| `CS_CHAT_MAX_USD_PER_TURN` | unset | Finite positive USD cap across all model attempts for one chat turn (required with `CS_CHAT_MAX_USD_PER_THREAD` for billable Chat turns alongside verified `answer.*` route proofs). |
+| `CS_CHAT_MAX_USD_PER_THREAD` | unset | Finite positive cumulative USD cap across all turns in one chat thread (required with `CS_CHAT_MAX_USD_PER_TURN` for billable Chat turns alongside verified `answer.*` route proofs). |
 | `CS_TRASH_DAYS` | `30` | Retention period in days before trashed documents are purged automatically. |
 | `CS_PURGE_COMPACT_WAIT_S` | `300` | Maximum seconds `purge.compact` waits for leased jobs before deferring. |
 | `CS_PURGE_COMPACT_MAX_S` | `3600` | Maximum seconds the catalog maintenance flag stays held before expiring. |
@@ -240,10 +248,11 @@ As a residual risk, an external MCP client can be steered by untrusted document 
 | `chart-search config print` | Print resolved configuration with secrets redacted and value sources. |
 | `chart-search start` | Start web and/or worker processes (`--role web\|worker\|all`). |
 | `chart-search mcp` | Run the MCP server over stdio (`--stdio`) for read-only catalog tools and the separately permissioned `ask` tool. |
-| `chart-search rebuild --projection` | Rebuild the catalog's derived rows from canonical JSON and re-apply corrections (`--workspace <ws_id>` limits it to one workspace). |
+| `chart-search rebuild --projection` | Rebuild derived SQLite catalog rows (`catalog.db`) from canonical JSON blobs and re-apply corrections without rebuilding `index/` search indexes (`--workspace <ws_id>` limits it to one workspace). |
 
 ## Scripts
 
+- `npm run gen:api` — generate gitignored `ui/api/schema.d.ts` client types from `tests/contract/openapi.snapshot.json`.
 - `npm run dev` — start the development server.
 - `npm run build` — build the application.
 - `npm run lint` — run ESLint.
@@ -264,6 +273,6 @@ As a residual risk, an external MCP client can be steered by untrusted document 
 - `npm run test:integration` — run integration tests.
 - `npm run eval:t1` — replay the offline T1 retrieval evaluation gate.
 - `npm run test:api-e2e` — run built-server API end-to-end tests.
-- `npm run test:browser` — run browser tests in Chromium headless shell.
+- `npm run test:browser` — run browser tests in sandboxed Chromium headless shell locally and packaged Chrome on GitHub Actions.
 - `npm run test:ui` — run multi-viewport Playwright UI and accessibility tests.
 - `npm run ci` — run the full CI gate chain locally.
