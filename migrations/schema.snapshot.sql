@@ -1073,6 +1073,22 @@ CREATE TABLE usage_limit (
   primary key (workspace_id, scope, scope_id, period)
 );
 
+CREATE TABLE usage_quarantine (
+  workspace_id    text not null references workspace (id),
+  reservation_id  text not null,
+  conversation_id text,
+  job_id          text,
+  user_id         text references app_user (id),
+  api_key_id      text,
+  micros          integer not null check (micros >= 0),
+  state           text not null check (state in ('quarantined', 'reconciled')),
+  created_at      text not null,
+  reconciled_at   text,
+  primary key (workspace_id, reservation_id),
+  foreign key (workspace_id, reservation_id) references usage_reservation (workspace_id, id),
+  foreign key (workspace_id, job_id) references job (workspace_id, id)
+);
+
 CREATE TABLE usage_reservation (
   workspace_id text not null references workspace (id),
   id           text not null,
@@ -1199,6 +1215,12 @@ CREATE INDEX series_change_by_lineage on series_change (workspace_id, lineage_id
 CREATE INDEX usage_ledger_user_time on usage_ledger (workspace_id, user_id, created_at);
 
 CREATE INDEX usage_ledger_ws_time on usage_ledger (workspace_id, created_at);
+
+CREATE INDEX usage_quarantine_by_conv on usage_quarantine (workspace_id, conversation_id, state);
+
+CREATE INDEX usage_quarantine_by_job on usage_quarantine (workspace_id, job_id, state);
+
+CREATE INDEX usage_quarantine_open on usage_quarantine (workspace_id, state, created_at);
 
 CREATE INDEX usage_reservation_open on usage_reservation (workspace_id, state, expires_at);
 

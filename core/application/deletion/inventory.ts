@@ -24,6 +24,7 @@ export const TABLE_INVENTORY: Readonly<Record<string, PurgeRule>> = {
   audit_prune_mark: "none",
   schedule: "none",
   usage_limit: "none",
+  usage_quarantine: "none",
   usage_reservation: "none",
   blob: "delete",
   tombstone: "none",

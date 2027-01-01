@@ -66,8 +66,9 @@ describe("C2 additive conversation migration (0003)", () => {
       const dbPath = path.join(tmp, "catalog.db")
       const clock = { now: () => new Date("2027-01-01T00:00:00.000Z") }
       const result = runMigrations({ dbPath, migrationsDir: MIGRATIONS_DIR, clock, buildMode: "test" })
-      expect(result.schemaVersion).toBe(3)
+      expect(result.schemaVersion).toBe(4)
       expect(result.applied).toContain("0003")
+      expect(result.applied).toContain("0004")
 
       const db = new BetterSqlite3(dbPath, { readonly: true })
       try {
@@ -78,7 +79,7 @@ describe("C2 additive conversation migration (0003)", () => {
         const tables = (
           db.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name").all() as { name: string }[]
         ).map((r) => r.name)
-        for (const required of ["conversation", "conversation_source", "conversation_turn", "conversation_dispatch"]) {
+        for (const required of ["conversation", "conversation_source", "conversation_turn", "conversation_dispatch", "usage_quarantine"]) {
           expect(tables).toContain(required)
           expect(required in TABLE_INVENTORY).toBe(true)
         }
@@ -86,7 +87,7 @@ describe("C2 additive conversation migration (0003)", () => {
           expect(TABLE_PREFIX_MAP[tbl]).toBeDefined()
         }
 
-        const combinedSql = ["0001_init.sql", "0002_collection_slots.sql", "0003_conversations.sql"]
+        const combinedSql = ["0001_init.sql", "0002_collection_slots.sql", "0003_conversations.sql", "0004_usage_quarantine.sql"]
           .map((f) => readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"))
           .join("\n")
         const inv = validatePurgeInventorySchema({
@@ -108,15 +109,20 @@ describe("C2 additive conversation migration (0003)", () => {
   it("migrates a populated 0002 database, preserves standalone asks, enforces active-turn uniqueness, survives restart/rebuild, and supports backup rollback", async () => {
     const tmp = mkdtempSync(path.join(os.tmpdir(), "exhibit-c2-mig-pop-"))
     const migV2Dir = path.join(tmp, "mig-v2")
+    const migV3Dir = path.join(tmp, "mig-v3")
     const dataRoot = path.join(tmp, "data")
     const backupDir = path.join(tmp, "backups")
     mkdirSync(migV2Dir, { recursive: true })
+    mkdirSync(migV3Dir, { recursive: true })
     mkdirSync(dataRoot, { recursive: true })
     mkdirSync(backupDir, { recursive: true })
 
     try {
       copyFileSync(path.join(MIGRATIONS_DIR, "0001_init.sql"), path.join(migV2Dir, "0001_init.sql"))
       copyFileSync(path.join(MIGRATIONS_DIR, "0002_collection_slots.sql"), path.join(migV2Dir, "0002_collection_slots.sql"))
+      copyFileSync(path.join(MIGRATIONS_DIR, "0001_init.sql"), path.join(migV3Dir, "0001_init.sql"))
+      copyFileSync(path.join(MIGRATIONS_DIR, "0002_collection_slots.sql"), path.join(migV3Dir, "0002_collection_slots.sql"))
+      copyFileSync(path.join(MIGRATIONS_DIR, "0003_conversations.sql"), path.join(migV3Dir, "0003_conversations.sql"))
       const dbPath = path.join(dataRoot, "catalog.db")
       const clock = { now: () => new Date("2027-01-01T00:00:00.000Z") }
       const now = clock.now().toISOString()
@@ -126,8 +132,8 @@ describe("C2 additive conversation migration (0003)", () => {
       expect(v2Res.schemaVersion).toBe(2)
       const seeded = seedPopulatedV2Db(dbPath, now)
 
-      // 2. Upgrade to v0003 with pre-migrate backup
-      const v3Res = runMigrations({ dbPath, migrationsDir: MIGRATIONS_DIR, backupDir, clock, buildMode: "test" })
+      // 2. Upgrade to v0003 with pre-migrate backup (explicit v0003 fixture dir preserves 0002->0003 oracle)
+      const v3Res = runMigrations({ dbPath, migrationsDir: migV3Dir, backupDir, clock, buildMode: "test" })
       expect(v3Res.schemaVersion).toBe(3)
       expect(v3Res.applied).toEqual(["0003"])
       expect(v3Res.backupPath).toBeTruthy()
@@ -184,12 +190,61 @@ describe("C2 additive conversation migration (0003)", () => {
         db.close()
       }
 
-      // 4. Restart & rebuild verification (idempotent prepareDataRoot + catalog verify)
-      const prep = await prepareDataRoot(dataRoot, { migrationsDir: MIGRATIONS_DIR, backupDir, clock, buildMode: "test" })
+      // 4. Restart & rebuild verification at v0003 (idempotent prepareDataRoot + catalog verify)
+      const prep = await prepareDataRoot(dataRoot, { migrationsDir: migV3Dir, backupDir, clock, buildMode: "test" })
       expect(prep.corpus.schemaVersion).toBe(3)
       const files = createSqliteCatalogFiles()
       const verifyV3 = await files.verify(dbPath)
       expect(verifyV3.ok).toBe(true)
+
+      // 4b. Upgrade 0003->0004 with backfill from existing quarantined non-settled dispatch (and skip settled)
+      const dbPreV4 = new BetterSqlite3(dbPath)
+      try {
+        dbPreV4.pragma("foreign_keys = ON")
+        dbPreV4.prepare(
+          `insert into usage_reservation (workspace_id, id, job_id, user_id, api_key_id, task, micros, state, created_at, expires_at)
+           values (?, 'rsv_01ARZ3NDEKTSV4RRFFQ69G5Q01', 'job_01ARZ3NDEKTSV4RRFFQ69G5FA2', ?, 'key_01ARZ3NDEKTSV4RRFFQ69G5K01', 'answer.plan', 50000, 'held', ?, ?),
+                  (?, 'rsv_01ARZ3NDEKTSV4RRFFQ69G5S02', 'job_01ARZ3NDEKTSV4RRFFQ69G5FA3', ?, null, 'answer.plan', 40000, 'settled', ?, ?)`,
+        ).run(seeded.ws, seeded.usr, now, now, seeded.ws, seeded.usr, now, now)
+        dbPreV4.prepare(
+          `insert into conversation_dispatch (workspace_id, id, conversation_id, turn_id, ask_id, job_id, reservation_id, task, attempt_no, reserved_micros, state, started_at, finished_at)
+           values (?, 'dsp_01ARZ3NDEKTSV4RRFFQ69G5Q01', 'cnv_01ARZ3NDEKTSV4RRFFQ69G5FA1', 'trn_01ARZ3NDEKTSV4RRFFQ69G5FA1', 'ask_01ARZ3NDEKTSV4RRFFQ69G5FA2', 'job_01ARZ3NDEKTSV4RRFFQ69G5FA2', 'rsv_01ARZ3NDEKTSV4RRFFQ69G5Q01', 'answer.plan', 1, 50000, 'quarantined', ?, ?),
+                  (?, 'dsp_01ARZ3NDEKTSV4RRFFQ69G5S02', 'cnv_01ARZ3NDEKTSV4RRFFQ69G5FA1', 'trn_01ARZ3NDEKTSV4RRFFQ69G5FA2', 'ask_01ARZ3NDEKTSV4RRFFQ69G5FA3', 'job_01ARZ3NDEKTSV4RRFFQ69G5FA3', 'rsv_01ARZ3NDEKTSV4RRFFQ69G5S02', 'answer.plan', 1, 40000, 'quarantined', ?, ?)`,
+        ).run(seeded.ws, now, now, seeded.ws, now, now)
+      } finally {
+        dbPreV4.close()
+      }
+      const v4Res = runMigrations({ dbPath, migrationsDir: MIGRATIONS_DIR, backupDir, clock, buildMode: "test" })
+      expect(v4Res.schemaVersion).toBe(4)
+      expect(v4Res.applied).toEqual(["0004"])
+      expect(v4Res.backupPath).toBeTruthy()
+      const dbV4 = new BetterSqlite3(dbPath, { readonly: true })
+      try {
+        expect(dbV4.pragma("foreign_key_check")).toEqual([])
+        const backfilled = dbV4
+          .prepare("select reservation_id, conversation_id, job_id, user_id, api_key_id, micros, state, created_at from usage_quarantine where workspace_id = ?")
+          .all(seeded.ws)
+        expect(backfilled).toEqual([
+          {
+            reservation_id: "rsv_01ARZ3NDEKTSV4RRFFQ69G5Q01",
+            conversation_id: "cnv_01ARZ3NDEKTSV4RRFFQ69G5FA1",
+            job_id: "job_01ARZ3NDEKTSV4RRFFQ69G5FA2",
+            user_id: seeded.usr,
+            api_key_id: "key_01ARZ3NDEKTSV4RRFFQ69G5K01",
+            micros: 50_000,
+            state: "quarantined",
+            created_at: now,
+          },
+        ])
+        expect(
+          dbV4.prepare("select state from usage_reservation where workspace_id = ? and id = 'rsv_01ARZ3NDEKTSV4RRFFQ69G5Q01'").get(seeded.ws),
+        ).toEqual({ state: "released" })
+      } finally {
+        dbV4.close()
+      }
+      const prepV4 = await prepareDataRoot(dataRoot, { migrationsDir: MIGRATIONS_DIR, backupDir, clock, buildMode: "test" })
+      expect(prepV4.corpus.schemaVersion).toBe(4)
+      expect((await files.verify(dbPath)).ok).toBe(true)
 
       // 5. Rollback using the pre-migrate backup copy
       const rollbackPath = path.join(tmp, "rolled-back.db")

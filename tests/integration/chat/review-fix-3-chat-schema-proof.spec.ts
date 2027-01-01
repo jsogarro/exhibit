@@ -298,18 +298,13 @@ describe("Review fix 3: ChatAnswerDraftSchema proof required at readiness, admis
     expect(turnState.state).toBe("failed")
   })
 
-  it("verifies ChatAnswerDraftSchema proof across primary and fallback hops when Chat proof is valid", async (ctx) => {
+  it("rejects unproven fallback hop pre-send for Chat answer.write, keeps exact approved primary payload, and releases hop reservations", async (ctx) => {
     const writeAttempts: { readonly model: string; readonly schemaSha?: string }[] = []
-    let writeCalls = 0
     const transport = createFakeGatewayTransport((req) => {
       if (req.task === "answer.plan") return modelOutcome({ requested: [], nextQuery: null })
-      writeCalls += 1
       const payload = req.payload as { readonly schemaSha?: string }
       writeAttempts.push({ model: req.model, schemaSha: payload.schemaSha })
-      if (writeCalls === 1) {
-        return modelOutcome({ invalid: true }, { model: req.model })
-      }
-      return modelOutcome({ sentences: [] }, { model: req.model })
+      return modelOutcome({ invalid: true }, { model: req.model })
     })
     const h = await createChatHarness(ctx, {
       fixture: { rules: makeRemoteAnswerRules(), writeSchemaMode: "chat" },
@@ -329,10 +324,22 @@ describe("Review fix 3: ChatAnswerDraftSchema proof required at readiness, admis
       body: { question: "Summarize inflation with fallback" },
     })
     expect(turnRes.status).toBe(202)
+    const turn = (await turnRes.json()) as { readonly id: string }
     await drainWorkerJobs(h.container)
 
-    expect(writeAttempts.length).toBeGreaterThanOrEqual(2)
-    expect(writeAttempts.every((a) => a.schemaSha === CHAT_SHA)).toBe(true)
-    expect(new Set(writeAttempts.map((a) => a.model)).size).toBe(2)
+    expect(writeAttempts).toEqual([{ model: "google/gemini-2.5-flash-lite", schemaSha: CHAT_SHA }])
+    const turnRow = h.writer.readOnly(
+      (db) =>
+        db
+          .prepare("select state from conversation_turn where workspace_id = ? and id = ?")
+          .get(h.principal.workspaceId, turn.id) as { readonly state: string },
+    )
+    expect(turnRow.state).toBe("failed")
+    const held = h.writer.readOnly((db) =>
+      db
+        .prepare("select id from usage_reservation where workspace_id = ? and state = 'held'")
+        .all(h.principal.workspaceId),
+    )
+    expect(held).toEqual([])
   })
 })

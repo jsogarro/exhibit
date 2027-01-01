@@ -176,6 +176,7 @@ export interface GatewayCallOptions {
   readonly onBeforeDispatch?: (info: {
     readonly reservation: UsageReservation
     readonly decision: RouteDecision
+    readonly model?: string
     readonly attemptNo: number
   }) => Promise<void>
   readonly onDispatchOutcome?: (info: {

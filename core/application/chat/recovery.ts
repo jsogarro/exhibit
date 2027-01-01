@@ -1,5 +1,6 @@
 import type { Clock } from "../../domain/clock"
 import type { SqlDbLike, SqlWriterLike } from "../deletion/types"
+import { quarantineDispatchReservationInDb } from "../usage/quarantine-sql"
 
 const UNKNOWN_OUTCOME_CODE = "unknown_dispatch_outcome"
 const UNKNOWN_OUTCOME_MSG = "Dispatch outcome unknown after interruption; quarantined for reconciliation."
@@ -20,33 +21,42 @@ export interface StrandedRepairReport {
   readonly releasedReservations: number
 }
 
+function quarantineOneDispatchRowInDb(
+  db: SqlDbLike,
+  row: { readonly workspaceId: string; readonly id: string; readonly conversationId: string; readonly jobId: string; readonly reservationId: string; readonly reservedMicros: number; readonly nowIso: string },
+): number {
+  const q = quarantineDispatchReservationInDb(db, {
+    workspaceId: row.workspaceId, conversationId: row.conversationId, jobId: row.jobId,
+    reservationId: row.reservationId, fallbackMicros: row.reservedMicros, nowIso: row.nowIso,
+  })
+  const nextState = q.status === "already_settled" ? "settled" : "quarantined"
+  const changed = db
+    .prepare("update conversation_dispatch set state = ?, finished_at = ? where workspace_id = ? and id = ? and state = 'dispatched'")
+    .run(nextState, row.nowIso, row.workspaceId, row.id).changes
+  return changed > 0 && q.status === "quarantined" && q.inserted ? q.micros : 0
+}
+
 function quarantineInFlightDispatchesInDb(
   db: SqlDbLike,
   params: { readonly workspaceId: string; readonly jobId: string; readonly nowIso: string },
 ): { readonly count: number; readonly micros: number } {
   const { workspaceId, jobId, nowIso } = params
   const inflight = db
-    .prepare(
-      `select id, reservation_id, reserved_micros from conversation_dispatch
-       where workspace_id = ? and job_id = ? and state = 'dispatched'`,
-    )
-    .all(workspaceId, jobId) as { readonly id: string; readonly reservation_id: string; readonly reserved_micros: number }[]
-  if (inflight.length === 0) return { count: 0, micros: 0 }
-
+    .prepare("select id, conversation_id, reservation_id, reserved_micros from conversation_dispatch where workspace_id = ? and job_id = ? and state = 'dispatched'")
+    .all(workspaceId, jobId) as { readonly id: string; readonly conversation_id: string; readonly reservation_id: string; readonly reserved_micros: number }[]
+  let count = 0
   let micros = 0
-  const markQuarantined = db.prepare(
-    "update conversation_dispatch set state = 'quarantined', finished_at = ? where workspace_id = ? and id = ? and state = 'dispatched'",
-  )
-  const releaseHold = db.prepare(
-    "update usage_reservation set state = 'released' where workspace_id = ? and id = ? and state = 'held'",
-  )
   for (const row of inflight) {
-    if (markQuarantined.run(nowIso, workspaceId, row.id).changes > 0) {
-      micros += row.reserved_micros
-      releaseHold.run(workspaceId, row.reservation_id)
+    const added = quarantineOneDispatchRowInDb(db, {
+      workspaceId, id: row.id, conversationId: row.conversation_id, jobId,
+      reservationId: row.reservation_id, reservedMicros: row.reserved_micros, nowIso,
+    })
+    if (added > 0) {
+      count += 1
+      micros += added
     }
   }
-  return { count: inflight.length, micros }
+  return { count, micros }
 }
 
 function readSettledAskCost(db: SqlDbLike, workspaceId: string, askId: string): number {
@@ -176,7 +186,7 @@ function repairDanglingDispatchesAndHoldsInDb(db: SqlDbLike, nowIso: string): {
 } {
   const dangling = db
     .prepare(
-      `select cd.workspace_id, cd.id, cd.turn_id, cd.reservation_id, cd.reserved_micros
+      `select cd.workspace_id, cd.id, cd.conversation_id, cd.turn_id, cd.job_id, cd.reservation_id, cd.reserved_micros
        from conversation_dispatch cd
        join job j on j.workspace_id = cd.workspace_id and j.id = cd.job_id
        where cd.state = 'dispatched' and j.state in ('succeeded', 'failed', 'dead', 'canceled')`,
@@ -184,27 +194,27 @@ function repairDanglingDispatchesAndHoldsInDb(db: SqlDbLike, nowIso: string): {
     .all() as {
     readonly workspace_id: string
     readonly id: string
+    readonly conversation_id: string
     readonly turn_id: string
+    readonly job_id: string
     readonly reservation_id: string
     readonly reserved_micros: number
   }[]
 
   let quarantinedDispatches = 0
   for (const row of dangling) {
-    const updated = db
-      .prepare("update conversation_dispatch set state = 'quarantined', finished_at = ? where workspace_id = ? and id = ? and state = 'dispatched'")
-      .run(nowIso, row.workspace_id, row.id).changes
-    if (updated === 0) continue
+    const added = quarantineOneDispatchRowInDb(db, {
+      workspaceId: row.workspace_id, id: row.id, conversationId: row.conversation_id, jobId: row.job_id,
+      reservationId: row.reservation_id, reservedMicros: row.reserved_micros, nowIso,
+    })
+    if (added === 0) continue
     quarantinedDispatches += 1
-    db.prepare("update usage_reservation set state = 'released' where workspace_id = ? and id = ? and state = 'held'").run(
-      row.workspace_id, row.reservation_id,
-    )
     db.prepare(
       `update conversation_turn
        set quarantined_micros = quarantined_micros + ?, reconciliation_state = 'quarantined',
            error_code = coalesce(error_code, ?), error_message = coalesce(error_message, ?)
        where workspace_id = ? and id = ?`,
-    ).run(row.reserved_micros, UNKNOWN_OUTCOME_CODE, UNKNOWN_OUTCOME_MSG, row.workspace_id, row.turn_id)
+    ).run(added, UNKNOWN_OUTCOME_CODE, UNKNOWN_OUTCOME_MSG, row.workspace_id, row.turn_id)
   }
 
   const releasedReservations = db

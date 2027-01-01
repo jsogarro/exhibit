@@ -2,6 +2,7 @@ import type Database from "better-sqlite3"
 
 import type { CallRecord, UsageReservation } from "../../application/ports/gateway"
 import type { UsageStore } from "../../application/usage/meter"
+import { reconcileQuarantinedReservationInDb } from "../../application/usage/quarantine-sql"
 import { reserveInSqlDb } from "../../application/usage/reserve-sql"
 import type { CatalogWriter } from "../catalog-sqlite/writer"
 
@@ -37,6 +38,11 @@ export function createSqliteUsageStore(writer: CatalogWriter): UsageStore {
         db.prepare(
           "update usage_reservation set state = 'settled' where workspace_id = ? and id = ? and state = 'held'",
         ).run(reservation.workspaceId, reservation.id)
+        reconcileQuarantinedReservationInDb(db, {
+          workspaceId: reservation.workspaceId,
+          reservationId: reservation.id,
+          nowIso: call.createdAt,
+        })
       }),
     releaseInTx: (reservation: UsageReservation) =>
       writer.write((db) => {

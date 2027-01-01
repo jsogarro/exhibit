@@ -379,16 +379,30 @@ describe("C2 recovery, fencing, quarantine, concurrency, replay owner scope, and
     await planStarted
     const stopRes = await h.callApi("POST", `/v1/conversations/${cnv1.id}/stop`)
     expect(stopRes.status).toBe(200)
+    const beforeReturn = (await (await h.callApi("GET", `/v1/conversations/${cnv1.id}`)).json()) as {
+      turns: { id: string; state: string; answer: unknown; cost: { quarantinedMicros: number; settledMicros: number; reconciliationState: string } }[]
+    }
+    expect(beforeReturn.turns[0]).toMatchObject({
+      id: turn1.id,
+      state: "canceled",
+      answer: null,
+      cost: { quarantinedMicros: 50_000, settledMicros: 0, reconciliationState: "quarantined" },
+    })
+
     allowPlanReturn()
     await drainPromise
 
-    // Only answer.plan ran; answer.write blocked; turn stays canceled (no late publication!)
+    // Only answer.plan ran; answer.write blocked; turn stays canceled (no late publication!) and late settlement reconciles quarantine without double-counting
     expect(transport.requests.map((r) => r.task)).toEqual(["answer.plan"])
     const afterStop = (await (await h.callApi("GET", `/v1/conversations/${cnv1.id}`)).json()) as {
-      turns: { id: string; state: string; answer: unknown; cost: { quarantinedMicros: number } }[]
+      turns: { id: string; state: string; answer: unknown; cost: { quarantinedMicros: number; settledMicros: number; reconciliationState: string } }[]
     }
-    expect(afterStop.turns[0]).toMatchObject({ id: turn1.id, state: "canceled", answer: null })
-    expect(afterStop.turns[0]?.cost.quarantinedMicros).toBe(50_000)
+    expect(afterStop.turns[0]).toMatchObject({
+      id: turn1.id,
+      state: "canceled",
+      answer: null,
+      cost: { quarantinedMicros: 0, settledMicros: 10_000, reconciliationState: "reconciled" },
+    })
 
     // 2. Worker crash mid-turn + lease expiry -> reapExpired terminalizes turn+ask, quarantines dispatch, frees slot
     const turn2 = (await (await h.callApi("POST", `/v1/conversations/${cnv1.id}/turns`, {

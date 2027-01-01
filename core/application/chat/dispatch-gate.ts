@@ -34,14 +34,16 @@ function verifyWriteProofForSchema(params: {
   readonly bindings: DispatchGateBindings
   readonly row: ValidatedRuleTable["rules"][number]
   readonly expectedSchemaSha: string
+  readonly expectedModel?: string
 }) {
-  const { ruleTable, hasher, bindings, row, expectedSchemaSha } = params
+  const { ruleTable, hasher, bindings, row, expectedSchemaSha, expectedModel } = params
   return verifyAuthenticGateProof({
     row,
     summary: ruleTable.gateSummariesByRuleId?.get(row.id),
     tableVersion: ruleTable.tableVersion,
     expectedPromptSha256: readPromptSha(bindings.configDir, "answer-write.md", hasher),
     expectedSchemaSha256: expectedSchemaSha,
+    expectedModel,
   })
 }
 
@@ -70,8 +72,9 @@ function checkWriteDecisionProof(params: {
   readonly bindings: DispatchGateBindings
   readonly row: ValidatedRuleTable["rules"][number]
   readonly schemaSha?: string
+  readonly expectedModel: string
 }): DispatchGateCheck | null {
-  const { ruleTable, hasher, bindings, row, schemaSha } = params
+  const { ruleTable, hasher, bindings, row, schemaSha, expectedModel } = params
   if (schemaSha !== undefined && schemaSha !== bindings.chatWriteSchemaSha) {
     return {
       ok: false,
@@ -85,6 +88,7 @@ function checkWriteDecisionProof(params: {
     bindings,
     row,
     expectedSchemaSha: bindings.chatWriteSchemaSha,
+    expectedModel,
   })
   return chatProof.ok ? null : { ok: false, code: "missing_proof", reason: chatProof.reason }
 }
@@ -95,9 +99,10 @@ function checkDecisionProof(params: {
   readonly bindings: DispatchGateBindings
   readonly task: "answer.plan" | "answer.write"
   readonly decision: RouteDecision
+  readonly actualModel?: string
   readonly schemaSha?: string
 }): DispatchGateCheck | null {
-  const { ruleTable, hasher, bindings, task, decision, schemaSha } = params
+  const { ruleTable, hasher, bindings, task, decision, actualModel, schemaSha } = params
   if (decision.tableVersion !== ruleTable.tableVersion) {
     return { ok: false, code: "missing_proof", reason: "Selected route table version does not match active table." }
   }
@@ -105,8 +110,16 @@ function checkDecisionProof(params: {
   if (!row) {
     return { ok: false, code: "unavailable", reason: `Selected rule "${decision.ruleId}" is unavailable.` }
   }
+  const effectiveModel = actualModel ?? decision.model
+  if (decision.model !== row.model || effectiveModel !== row.model) {
+    return {
+      ok: false,
+      code: "missing_proof",
+      reason: `Actual model "${effectiveModel}" lacks exact gate proof for rule "${row.id}" (proved model "${row.model}").`,
+    }
+  }
   if (task === "answer.write") {
-    return checkWriteDecisionProof({ ruleTable, hasher, bindings, row, schemaSha })
+    return checkWriteDecisionProof({ ruleTable, hasher, bindings, row, schemaSha, expectedModel: effectiveModel })
   }
   if (schemaSha !== undefined && schemaSha !== bindings.planSchemaSha) {
     return { ok: false, code: "missing_proof", reason: "Dispatched answer.plan schema does not match approved PlanSchema." }
@@ -117,6 +130,7 @@ function checkDecisionProof(params: {
     tableVersion: ruleTable.tableVersion,
     expectedPromptSha256: readPromptSha(bindings.configDir, "answer-plan.md", hasher),
     expectedSchemaSha256: bindings.planSchemaSha,
+    expectedModel: effectiveModel,
   })
   return proof.ok ? null : { ok: false, code: "missing_proof", reason: proof.reason }
 }
@@ -185,6 +199,7 @@ export function evaluateDispatchGate(params: {
   readonly capability: ChatCapabilitiesView
   readonly task: "answer.plan" | "answer.write"
   readonly decision: RouteDecision
+  readonly actualModel?: string
   readonly schemaSha?: string
   readonly expectedDestinationFingerprint?: string
 }): DispatchGateCheck {

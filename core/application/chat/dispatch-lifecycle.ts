@@ -10,6 +10,7 @@ import {
   type UsageMeter,
   type UsageReservation,
 } from "../ports/gateway"
+import { quarantineDispatchReservationInDb, type QuarantineDispatchOutcome } from "../usage/quarantine-sql"
 import type { ChatService } from "./capability"
 import { loadAuthorizedTurnContext } from "./context"
 import {
@@ -47,7 +48,7 @@ export interface ConversationDispatchRuntime {
   readonly inspectFenceInTx: (db: SqlDbLike, nowIso: string) => JobFenceState
   readonly startTurnInTx: (db: SqlDbLike, nowIso: string) => StartTurnOutcome
   readonly reserveFirstOrNext: (task: "answer.plan" | "answer.write", estimateMicros: number) => Promise<ReserveResult>
-  readonly onBeforeDispatch: (info: { readonly reservation: UsageReservation; readonly decision: RouteDecision; readonly attemptNo: number; readonly schemaSha?: string }) => Promise<void>
+  readonly onBeforeDispatch: (info: { readonly reservation: UsageReservation; readonly decision: RouteDecision; readonly model?: string; readonly attemptNo: number; readonly schemaSha?: string }) => Promise<void>
   readonly onDispatchOutcome: (info: { readonly reservation: UsageReservation; readonly outcome: DispatchOutcomeKind }) => Promise<void>
   readonly finalizeTurnInTx: (db: SqlDbLike, state: string, nowIso: string) => boolean
   readonly finalizeTurnWithExhibitsInTx: (db: SqlDbLike, params: { readonly state: string; readonly nowIso: string; readonly exhibitsJson: string }) => boolean
@@ -108,37 +109,41 @@ async function reserveFirstOrNextAttempt(
   )
 }
 
+function resolveOutcomeDispatchState(
+  outcome: DispatchOutcomeKind,
+  quarantine: QuarantineDispatchOutcome | null,
+): string {
+  if (!quarantine) return outcome
+  return quarantine.status === "already_settled" ? "settled" : "quarantined"
+}
+
 async function recordBeforeDispatch(
   deps: ConversationDispatchDeps,
   ctx: ConversationDispatchContext,
-  info: { readonly reservation: UsageReservation; readonly decision: RouteDecision; readonly attemptNo: number; readonly schemaSha?: string },
+  info: { readonly reservation: UsageReservation; readonly decision: RouteDecision; readonly model?: string; readonly attemptNo: number; readonly schemaSha?: string },
 ): Promise<void> {
-  const { reservation, decision, attemptNo, schemaSha } = info
+  const { reservation, decision, model, attemptNo, schemaSha } = info
   const task = decision.task as "answer.plan" | "answer.write"
-  const precheck = deps.writer.readOnly((db) =>
-    loadValidTurnAndScopeInDb(db, {
-      ctx,
-      hasher: deps.hasher,
-      allowedStates: ["running"],
-      nowIso: deps.clock.now().toISOString(),
-    }),
-  )
-  if (!precheck) {
-    throw new GatewayError("canceled", "Conversation lease, access, or pinned scope invalidated before dispatch.")
-  }
-  const gate = deps.chat.verifyDispatchGate(ctx.principal, {
-    task,
-    decision,
-    schemaSha,
-    expectedDestinationFingerprint: precheck.turn.destination_fingerprint,
-  })
-  if (!gate.ok) {
-    throw new GatewayError("policy", gate.reason, { fallbackReason: "policy" })
-  }
   await deps.writer.write((db) => {
-    const nowIso = deps.clock.now().toISOString()
+    const now = deps.clock.now()
+    const nowIso = now.toISOString()
     const valid = loadValidTurnAndScopeInDb(db, { ctx, hasher: deps.hasher, allowedStates: ["running"], nowIso })
-    if (!valid) throw new GatewayError("canceled", "Conversation lease, access, or pinned scope invalidated before dispatch.")
+    if (!valid) {
+      throw new GatewayError("canceled", "Conversation lease, access, or pinned scope invalidated before dispatch.")
+    }
+    const gate = deps.chat.verifyDispatchGate(ctx.principal, {
+      task,
+      decision,
+      actualModel: model ?? decision.model,
+      schemaSha,
+      expectedDestinationFingerprint: valid.turn.destination_fingerprint,
+      heldReservation: { id: reservation.id, jobId: ctx.jobId, task },
+      db,
+      now,
+    })
+    if (!gate.ok) {
+      throw new GatewayError("policy", gate.reason, { fallbackReason: "policy" })
+    }
     db.prepare(
       `insert into conversation_dispatch (
          workspace_id, id, conversation_id, turn_id, ask_id, job_id, reservation_id,
@@ -159,24 +164,24 @@ async function recordDispatchOutcome(
   const { reservation, outcome } = info
   const nowIso = deps.clock.now().toISOString()
   await deps.writer.write((db) => {
-    const targetState = outcome === "unknown" ? "quarantined" : outcome
+    const q = outcome === "unknown"
+      ? quarantineDispatchReservationInDb(db, {
+          workspaceId: ctx.workspaceId, conversationId: ctx.conversationId, jobId: ctx.jobId,
+          reservationId: reservation.id, fallbackMicros: reservation.micros, nowIso,
+        })
+      : null
+    const nextState = resolveOutcomeDispatchState(outcome, q)
     const updated = db
-      .prepare(
-        "update conversation_dispatch set state = ?, finished_at = ? where workspace_id = ? and reservation_id = ? and state = 'dispatched'",
-      )
-      .run(targetState, nowIso, ctx.workspaceId, reservation.id).changes
-    if (outcome === "unknown" && updated > 0) {
-      db.prepare("update usage_reservation set state = 'released' where workspace_id = ? and id = ? and state = 'held'").run(
-        ctx.workspaceId, reservation.id,
-      )
+      .prepare("update conversation_dispatch set state = ?, finished_at = ? where workspace_id = ? and reservation_id = ? and state = 'dispatched'")
+      .run(nextState, nowIso, ctx.workspaceId, reservation.id).changes
+    if (q?.status === "quarantined" && q.inserted && updated > 0) {
       db.prepare(
         `update conversation_turn
-         set quarantined_micros = quarantined_micros + ?,
-             reconciliation_state = 'quarantined',
+         set quarantined_micros = quarantined_micros + ?, reconciliation_state = 'quarantined',
              error_code = coalesce(error_code, 'unknown_dispatch_outcome'),
              error_message = coalesce(error_message, 'Dispatch outcome unknown; quarantined for reconciliation.')
          where workspace_id = ? and id = ?`,
-      ).run(reservation.micros, ctx.workspaceId, ctx.turnId)
+      ).run(q.micros, ctx.workspaceId, ctx.turnId)
     }
     const settled = sumSettledAskCostInDb(db, ctx.workspaceId, ctx.askId)
     db.prepare("update conversation_turn set settled_cost_micros = ? where workspace_id = ? and id = ?").run(

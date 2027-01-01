@@ -1,5 +1,6 @@
 import type { Hasher, Id } from "../../domain/ids"
 import type { SqlDbLike } from "../deletion/types"
+import { quarantineDispatchReservationInDb } from "../usage/quarantine-sql"
 import { evaluatePinnedScope } from "./editions"
 import { ConversationServiceError } from "./errors"
 import { reconcileTerminalAskJobInDb } from "./recovery"
@@ -138,6 +139,23 @@ export function deleteConversationInDb(
     .all(workspaceId, conversationId) as { readonly id: string; readonly ask_id: string; readonly job_id: string }[]
   const deletedJson = JSON.stringify({ code: "deleted" })
   const deletedPayloadJson = JSON.stringify({ code: "deleted", conversationId })
+
+  const inflight = db
+    .prepare(
+      `select job_id, reservation_id, reserved_micros from conversation_dispatch
+       where workspace_id = ? and conversation_id = ? and state = 'dispatched'`,
+    )
+    .all(workspaceId, conversationId) as { readonly job_id: string; readonly reservation_id: string; readonly reserved_micros: number }[]
+  for (const row of inflight) {
+    quarantineDispatchReservationInDb(db, {
+      workspaceId,
+      conversationId,
+      jobId: row.job_id,
+      reservationId: row.reservation_id,
+      fallbackMicros: row.reserved_micros,
+      nowIso,
+    })
+  }
 
   for (const turn of turns) {
     db.prepare(

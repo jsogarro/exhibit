@@ -11,7 +11,7 @@ import { AnswerDraftSchema, ChatAnswerDraftSchema } from "../../domain/answer/dr
 import { PlanSchema } from "../../domain/answer/plan.schema"
 import type { Clock } from "../../domain/clock"
 import type { Hasher, Id } from "../../domain/ids"
-import type { SqlWriterLike } from "../deletion/types"
+import type { SqlDbLike, SqlWriterLike } from "../deletion/types"
 import { toWorkspaceScope, type Principal } from "../local/principal"
 import {
   evaluateDispatchGate,
@@ -21,6 +21,7 @@ import {
   type DispatchGateBindings,
   type DispatchGateCheck,
 } from "./dispatch-gate"
+import { resolveDispatchCapsOverride, type DispatchHeldReservationInput } from "./hold-check"
 import { evaluateChatLimits, readRemainingCaps, type ChatLimitsView, type RemainingCaps } from "./limits"
 
 export type { DispatchGateCheck }
@@ -70,8 +71,12 @@ export interface ChatService {
     input: {
       readonly task: "answer.plan" | "answer.write"
       readonly decision: RouteDecision
+      readonly actualModel?: string
       readonly schemaSha?: string
       readonly expectedDestinationFingerprint?: string
+      readonly heldReservation?: DispatchHeldReservationInput
+      readonly db?: SqlDbLike
+      readonly now?: Date
     },
   ) => DispatchGateCheck
 }
@@ -209,8 +214,9 @@ function selectActiveState(params: {
 function computeCapabilities(
   deps: ChatServiceDeps,
   bindings: DispatchGateBindings,
-  principal: Principal,
+  params: { readonly principal: Principal; readonly override?: { readonly remaining: RemainingCaps; readonly requiredAttemptMicros?: number } },
 ): ChatCapabilitiesView {
+  const { principal, override } = params
   const { workspaceId } = toWorkspaceScope(principal, "chat-capabilities")
   const caps = {
     maxModelCalls: deps.config.CS_ASK_MAX_MODEL_CALLS,
@@ -221,7 +227,7 @@ function computeCapabilities(
   const routeState = resolveRouteState(deps, workspaceId)
   const origin = routeState.locality === "none" ? null : safeOrigin(deps.config.CS_MODEL_BASE_URL)
   const disclosure = buildDisclosure({ kind: routeState.locality, origin, privacyLevel: deps.config.CS_PRIVACY_LEVEL, plan: routeState.plan, write: routeState.write, hasher: deps.hasher })
-  const remaining = readRemainingCaps(deps.writer, principal, deps.clock.now())
+  const remaining = override?.remaining ?? readRemainingCaps(deps.writer, principal, deps.clock.now())
 
   if (routeState.blocked || !routeState.plan || !routeState.write) {
     const blocked = routeState.blocked ?? { state: "unavailable" as const, reason: "Chat is unavailable." }
@@ -231,7 +237,7 @@ function computeCapabilities(
       disclosure, limits: emptyLimits(remaining), caps,
     }
   }
-  const decisions = { plan: routeState.plan, write: routeState.write }
+  const decisions = { plan: routeState.plan, write: routeState.write, requiredAttemptMicros: override?.requiredAttemptMicros }
   const proof = verifyPairProofs({ ruleTable: deps.ruleTable, hasher: deps.hasher, decisions, bindings })
   const budget = evaluateChatLimits(deps.config, decisions, remaining)
   const verdict = selectActiveState({ deps, locality: routeState.locality, proof, blockedBudget: budget.blocked })
@@ -245,15 +251,17 @@ export function createChatService(deps: ChatServiceDeps): ChatService {
     writeSchemaSha: deps.hasher.sha256(JSON.stringify(z.toJSONSchema(AnswerDraftSchema))),
     chatWriteSchemaSha: deps.hasher.sha256(JSON.stringify(z.toJSONSchema(ChatAnswerDraftSchema))),
   }
-  const getCapabilities = (principal: Principal) => computeCapabilities(deps, bindings, principal)
+  const getCapabilities = (principal: Principal) => computeCapabilities(deps, bindings, { principal })
   return {
     resolveApprovedWriteSchema: (decision: RouteDecision) =>
       resolveApprovedWriteSchemaForDecision({ ruleTable: deps.ruleTable, hasher: deps.hasher, bindings, decision }),
     getCapabilities,
-    verifyDispatchGate: (principal: Principal, input: Parameters<ChatService["verifyDispatchGate"]>[1]) =>
-      evaluateDispatchGate({
-        config: deps.config, ruleTable: deps.ruleTable, hasher: deps.hasher, bindings,
-        capability: getCapabilities(principal), ...input,
-      }),
+    verifyDispatchGate: (principal: Principal, input: Parameters<ChatService["verifyDispatchGate"]>[1]) => {
+      const now = input.now ?? deps.clock.now()
+      const capOverride = resolveDispatchCapsOverride(deps.writer, { principal, now, ...input })
+      if (!capOverride.ok) return capOverride.check
+      const capability = computeCapabilities(deps, bindings, { principal, override: capOverride.override })
+      return evaluateDispatchGate({ config: deps.config, ruleTable: deps.ruleTable, hasher: deps.hasher, bindings, capability, ...input })
+    },
   }
 }

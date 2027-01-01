@@ -293,6 +293,10 @@ export function buildCatalogRetention(writer: CatalogWriter): RetentionCatalogPo
                  and not exists (
                    select 1 from conversation_dispatch cd
                    where cd.workspace_id = usage_reservation.workspace_id and cd.reservation_id = usage_reservation.id
+                 )
+                 and not exists (
+                   select 1 from usage_quarantine uq
+                   where uq.workspace_id = usage_reservation.workspace_id and uq.reservation_id = usage_reservation.id
                  )`,
             )
             .run(cutoffIso).changes,

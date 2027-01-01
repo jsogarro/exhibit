@@ -167,7 +167,7 @@ async function runSingleHop<T>(
   if (ctx.options.onBeforeDispatch) {
     await ctx.options.onBeforeDispatch({
       reservation: ctx.options.reservation,
-      decision: ctx.decision,
+      decision: ctx.decision, model: hop.model,
       attemptNo: hop.attemptNo,
     })
   }

@@ -4,6 +4,7 @@ import type { Id } from "../../domain/ids"
 import type { SqlDbLike, SqlWriterLike } from "../deletion/types"
 import { toWorkspaceScope, type Principal } from "../local/principal"
 import { utcPeriodBounds, type UsageLimitMode, type UsageLimitPeriod, type UsageLimitScope } from "../usage/caps"
+import { sumQuarantinedWindowSpendInDb } from "../usage/quarantine-sql"
 
 export interface ChatLimitsView {
   readonly billable: boolean
@@ -71,18 +72,34 @@ function principalTargetIds(principal: Principal): { readonly userId: string | n
 
 function sumWindowSpend(
   db: SqlDbLike,
-  query: { readonly workspaceId: Id<"ws">; readonly row: LimitRow; readonly startIso: string; readonly endIso: string; readonly nowIso: string },
+  query: {
+    readonly workspaceId: Id<"ws">
+    readonly row: LimitRow
+    readonly startIso: string
+    readonly endIso: string
+    readonly nowIso: string
+    readonly excludeReservationId?: string
+  },
 ): number {
-  const { workspaceId, row, startIso, endIso, nowIso } = query
+  const { workspaceId, row, startIso, endIso, nowIso, excludeReservationId } = query
+  const q = sumQuarantinedWindowSpendInDb(db, {
+    workspaceId,
+    scope: row.scope,
+    scopeId: row.scope_id,
+    startIso,
+    endIso,
+  })
+  const exclClause = excludeReservationId ? " and id <> ?" : ""
+  const exclArgs = excludeReservationId ? [excludeReservationId] : []
   if (row.scope === "workspace") {
     const s = (db.prepare("select coalesce(sum(cost_micros),0) as s from usage_ledger where workspace_id=? and created_at>=? and created_at<?").get(workspaceId, startIso, endIso) as { s: number }).s
-    const h = (db.prepare("select coalesce(sum(micros),0) as h from usage_reservation where workspace_id=? and state='held' and expires_at>? and created_at>=? and created_at<?").get(workspaceId, nowIso, startIso, endIso) as { h: number }).h
-    return s + h
+    const h = (db.prepare(`select coalesce(sum(micros),0) as h from usage_reservation where workspace_id=? and state='held' and expires_at>? and created_at>=? and created_at<?${exclClause}`).get(workspaceId, nowIso, startIso, endIso, ...exclArgs) as { h: number }).h
+    return s + h + q
   }
   const col = row.scope === "api_key" ? "api_key_id" : "user_id"
   const s = (db.prepare(`select coalesce(sum(cost_micros),0) as s from usage_ledger where workspace_id=? and ${col}=? and created_at>=? and created_at<?`).get(workspaceId, row.scope_id, startIso, endIso) as { s: number }).s
-  const h = (db.prepare(`select coalesce(sum(micros),0) as h from usage_reservation where workspace_id=? and ${col}=? and state='held' and expires_at>? and created_at>=? and created_at<?`).get(workspaceId, row.scope_id, nowIso, startIso, endIso) as { h: number }).h
-  return s + h
+  const h = (db.prepare(`select coalesce(sum(micros),0) as h from usage_reservation where workspace_id=? and ${col}=? and state='held' and expires_at>? and created_at>=? and created_at<?${exclClause}`).get(workspaceId, row.scope_id, nowIso, startIso, endIso, ...exclArgs) as { h: number }).h
+  return s + h + q
 }
 
 function minNullable(current: number | null, next: number): number {
@@ -99,27 +116,40 @@ function matchLimitScope(
   return null
 }
 
+export function readRemainingCapsInDb(
+  db: SqlDbLike,
+  params: {
+    readonly workspaceId: Id<"ws">
+    readonly ids: { readonly userId: string | null; readonly apiKeyId: string | null }
+    readonly now: Date
+    readonly nowIso: string
+    readonly excludeReservationId?: string
+  },
+): RemainingCaps {
+  const { workspaceId, ids, now, nowIso, excludeReservationId } = params
+  const scopeIds = { workspaceId, ...ids }
+  const rows = db
+    .prepare("select scope, scope_id, period, limit_micros, mode from usage_limit where workspace_id = ? and mode = 'block'")
+    .all(workspaceId) as LimitRow[]
+  let workspace: number | null = null
+  let principalCap: number | null = null
+  for (const row of rows) {
+    const bucket = matchLimitScope(row, scopeIds)
+    if (!bucket) continue
+    const { startIso, endIso } = utcPeriodBounds(now, row.period)
+    const used = sumWindowSpend(db, { workspaceId, row, startIso, endIso, nowIso, excludeReservationId })
+    const rem = Math.max(0, row.limit_micros - used)
+    if (bucket === "workspace") workspace = minNullable(workspace, rem)
+    else principalCap = minNullable(principalCap, rem)
+  }
+  return { workspace, principal: principalCap }
+}
+
 export function readRemainingCaps(writer: SqlWriterLike, principal: Principal, now: Date): RemainingCaps {
   const { workspaceId } = toWorkspaceScope(principal, "chat-cap")
   const nowIso = now.toISOString()
-  const ids = { workspaceId, ...principalTargetIds(principal) }
-
-  return writer.readOnly((db) => {
-    const rows = db
-      .prepare("select scope, scope_id, period, limit_micros, mode from usage_limit where workspace_id = ? and mode = 'block'")
-      .all(workspaceId) as LimitRow[]
-    let workspace: number | null = null
-    let principalCap: number | null = null
-    for (const row of rows) {
-      const bucket = matchLimitScope(row, ids)
-      if (!bucket) continue
-      const { startIso, endIso } = utcPeriodBounds(now, row.period)
-      const rem = Math.max(0, row.limit_micros - sumWindowSpend(db, { workspaceId, row, startIso, endIso, nowIso }))
-      if (bucket === "workspace") workspace = minNullable(workspace, rem)
-      else principalCap = minNullable(principalCap, rem)
-    }
-    return { workspace, principal: principalCap }
-  })
+  const ids = principalTargetIds(principal)
+  return writer.readOnly((db) => readRemainingCapsInDb(db, { workspaceId, ids, now, nowIso }))
 }
 
 export function resolveEffectiveTurnLimitMicros(
@@ -140,15 +170,15 @@ function safeMultiplyMicros(value: number, factor: number): number | null {
 }
 
 function checkBillableBlock(params: {
-  readonly planMicros: number | null
+  readonly requiredMicros: number | null
   readonly writeMicros: number | null
   readonly estimatedMaxTurnMicros: number | null
   readonly turnLimitMicros: number | null
   readonly threadLimitMicros: number | null
   readonly remaining: RemainingCaps
 }): { readonly state: "budget_unconfigured" | "budget_exhausted"; readonly reason: string } | undefined {
-  const { planMicros, writeMicros, estimatedMaxTurnMicros, turnLimitMicros, threadLimitMicros, remaining } = params
-  if (planMicros === null || writeMicros === null || estimatedMaxTurnMicros === null) {
+  const { requiredMicros, writeMicros, estimatedMaxTurnMicros, turnLimitMicros, threadLimitMicros, remaining } = params
+  if (requiredMicros === null || writeMicros === null || estimatedMaxTurnMicros === null) {
     return { state: "budget_exhausted", reason: "Configured route cost ceiling exceeds safe integer spend bounds." }
   }
   if (turnLimitMicros === null || threadLimitMicros === null) {
@@ -160,10 +190,10 @@ function checkBillableBlock(params: {
   const exhausted =
     turnLimitMicros <= 0 ||
     threadLimitMicros <= 0 ||
-    turnLimitMicros < planMicros ||
-    threadLimitMicros < planMicros ||
-    (remaining.workspace !== null && remaining.workspace < planMicros) ||
-    (remaining.principal !== null && remaining.principal < planMicros)
+    turnLimitMicros < requiredMicros ||
+    threadLimitMicros < requiredMicros ||
+    (remaining.workspace !== null && remaining.workspace < requiredMicros) ||
+    (remaining.principal !== null && remaining.principal < requiredMicros)
   return exhausted
     ? { state: "budget_exhausted", reason: "Remaining Chat or workspace spend budget is below the minimum attempt cost." }
     : undefined
@@ -171,7 +201,7 @@ function checkBillableBlock(params: {
 
 export function evaluateChatLimits(
   config: AppConfig,
-  decisions: { readonly plan: RouteDecision; readonly write: RouteDecision },
+  decisions: { readonly plan: RouteDecision; readonly write: RouteDecision; readonly requiredAttemptMicros?: number },
   remaining: RemainingCaps,
 ): { readonly limits: ChatLimitsView; readonly blocked?: { readonly state: "budget_unconfigured" | "budget_exhausted"; readonly reason: string } } {
   const planMicros = usdCostToMicrosCeil(decisions.plan.costCeilingUsd)
@@ -197,7 +227,7 @@ export function evaluateChatLimits(
   }
   if (!billable) return { limits }
   const blocked = checkBillableBlock({
-    planMicros,
+    requiredMicros: decisions.requiredAttemptMicros ?? planMicros,
     writeMicros,
     estimatedMaxTurnMicros,
     turnLimitMicros,

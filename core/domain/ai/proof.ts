@@ -13,11 +13,13 @@ export interface VerifyGateProofInput {
   readonly tableVersion?: string
   readonly expectedPromptSha256?: string
   readonly expectedSchemaSha256?: string
+  readonly expectedModel?: string
 }
 
 function checkSummaryIdentity(
   row: Pick<RuleRow, "id" | "task" | "model" | "provider" | "gate">,
   summary: RunSummary,
+  expectedModel?: string,
 ): string | null {
   if (summary.result !== "pass") return `Gate run "${summary.runId}" did not pass`
   if (FIXTURE_RUN_RE.test(summary.runId)) return `Gate run "${summary.runId}" is a test fixture approval`
@@ -27,6 +29,9 @@ function checkSummaryIdentity(
   const sameTarget =
     summary.task === row.task && summary.model === row.model && summary.provider === row.provider.order[0]
   if (!sameTarget) return `Gate run "${summary.runId}" does not match rule "${row.id}"`
+  if (expectedModel !== undefined && summary.model !== expectedModel) {
+    return `Gate run "${summary.runId}" does not approve actual model "${expectedModel}"`
+  }
   if (Object.keys(summary.metrics).length === 0) {
     return `Gate run "${summary.runId}" has no recorded evaluation metrics`
   }
@@ -71,6 +76,6 @@ export function verifyAuthenticGateProof(input: VerifyGateProofInput): GateProof
   if (!summary) {
     return { ok: false, reason: `Rule "${row.id}" is missing run summary "${row.gate.run}"` }
   }
-  const err = checkSummaryIdentity(row, summary) ?? checkSummaryHashes(row, summary, input)
+  const err = checkSummaryIdentity(row, summary, input.expectedModel) ?? checkSummaryHashes(row, summary, input)
   return err ? { ok: false, reason: err } : { ok: true }
 }

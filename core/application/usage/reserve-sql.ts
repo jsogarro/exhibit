@@ -8,6 +8,7 @@ import {
   utcPeriodBounds,
 } from "./caps"
 import type { UsageReserveTxInput } from "./meter"
+import { sumQuarantinedWindowSpendInDb } from "./quarantine-sql"
 
 interface LimitRow {
   readonly scope: UsageLimitScope
@@ -38,6 +39,7 @@ export type SqlReserveOutcome =
 
 function sumScopedSpend(params: SpendWindowParams): number {
   const { db, workspaceId, scope, scopeId, startIso, endIso, nowIso } = params
+  const q = sumQuarantinedWindowSpendInDb(db, { workspaceId, scope, scopeId, startIso, endIso })
   if (scope === "workspace") {
     const s = (
       db
@@ -49,7 +51,7 @@ function sumScopedSpend(params: SpendWindowParams): number {
         .prepare("select coalesce(sum(micros), 0) as h from usage_reservation where workspace_id = ? and state = 'held' and expires_at > ? and created_at >= ? and created_at < ?")
         .get(workspaceId, nowIso, startIso, endIso) as { readonly h: number }
     ).h
-    return s + h
+    return s + h + q
   }
   const col = scope === "api_key" ? "api_key_id" : "user_id"
   const s = (
@@ -62,7 +64,7 @@ function sumScopedSpend(params: SpendWindowParams): number {
       .prepare(`select coalesce(sum(micros), 0) as h from usage_reservation where workspace_id = ? and ${col} = ? and state = 'held' and expires_at > ? and created_at >= ? and created_at < ?`)
       .get(workspaceId, scopeId, nowIso, startIso, endIso) as { readonly h: number }
   ).h
-  return s + h
+  return s + h + q
 }
 
 function listApplicableLimits(db: SqlDbLike, reservation: UsageReservation): readonly LimitRow[] {
@@ -91,11 +93,15 @@ function checkJobBudget(db: SqlDbLike, reservation: UsageReservation, nowIso: st
   const heldRow = db
     .prepare("select coalesce(sum(micros), 0) as held from usage_reservation where workspace_id = ? and job_id = ? and state = 'held' and expires_at > ?")
     .get(reservation.workspaceId, reservation.jobId, nowIso) as { readonly held: number }
-  if (jobRow.spent_micros + heldRow.held + reservation.micros > jobRow.budget_micros) {
+  const qRow = db
+    .prepare("select coalesce(sum(micros), 0) as q from usage_quarantine where workspace_id = ? and job_id = ? and state = 'quarantined'")
+    .get(reservation.workspaceId, reservation.jobId) as { readonly q: number } | undefined
+  const used = jobRow.spent_micros + heldRow.held + (qRow?.q ?? 0)
+  if (used + reservation.micros > jobRow.budget_micros) {
     return {
       ok: false,
       reason: "job_budget",
-      remainingMicros: Math.max(0, jobRow.budget_micros - jobRow.spent_micros - heldRow.held),
+      remainingMicros: Math.max(0, jobRow.budget_micros - used),
     }
   }
   return null
@@ -115,9 +121,9 @@ function collectAuthoritativeThreadJobIds(db: SqlDbLike, input: UsageReserveTxIn
       .all(reservation.workspaceId, threadBudget.conversationId) as { readonly job_id: string }[]
     for (const row of turnJobs) set.add(row.job_id)
     const qRow = db
-      .prepare("select coalesce(sum(reserved_micros), 0) as q from conversation_dispatch where workspace_id = ? and conversation_id = ? and state = 'quarantined'")
-      .get(reservation.workspaceId, threadBudget.conversationId) as { readonly q: number }
-    quarantinedMicros = qRow.q
+      .prepare("select coalesce(sum(micros), 0) as q from usage_quarantine where workspace_id = ? and conversation_id = ? and state = 'quarantined'")
+      .get(reservation.workspaceId, threadBudget.conversationId) as { readonly q: number } | undefined
+    quarantinedMicros = qRow?.q ?? 0
   }
   return { jobIds: Array.from(set), quarantinedMicros }
 }
