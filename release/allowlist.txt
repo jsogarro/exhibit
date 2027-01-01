@@ -8,6 +8,12 @@ CONTRIBUTING.md
 LICENSE
 NOTICE
 README.md
+docs/screenshots/01-sources-upload-approval.png
+docs/screenshots/02-library.png
+docs/screenshots/03-search-results.png
+docs/screenshots/04-chart-lightbox.png
+docs/screenshots/05-source-page-highlight.png
+docs/screenshots/06-mobile-search.png
 SECURITY.md
 THIRD_PARTY_LICENSES
 app/layout.tsx

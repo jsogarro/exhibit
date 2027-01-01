@@ -17,7 +17,7 @@ env:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -31,8 +31,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Install poppler-utils
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Install system tools (Poppler, FFmpeg, unzip)
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils ffmpeg unzip
 
       - name: Install pinned gitleaks
         run: |
@@ -88,7 +88,45 @@ jobs:
         run: npm run check:openapi
 
       - name: Run integration tests
+        id: integration
         run: npm run test:integration
+
+      - name: Report failed integration test files
+        if: failure() && steps.integration.outcome == 'failure'
+        run: |
+          node <<'EOF'
+          const fs = require("node:fs");
+          const reportPath = "reports/vitest-integration.json";
+          const safePathRe = /(?:^|\/)(tests\/integration\/[A-Za-z0-9._/-]+\.spec\.tsx?)$/;
+          let data;
+          try {
+            data = JSON.parse(fs.readFileSync(reportPath, "utf8"));
+          } catch {
+            console.log("integration report unavailable or malformed");
+            process.exit(0);
+          }
+          if (!data || typeof data !== "object" || !Array.isArray(data.testResults)) {
+            console.log("integration report unavailable or malformed");
+            process.exit(0);
+          }
+          let reported = 0;
+          for (const suite of data.testResults) {
+            if (!suite || typeof suite !== "object") continue;
+            const assertions = Array.isArray(suite.assertionResults) ? suite.assertionResults : [];
+            const failedCount = assertions.filter((a) => a && typeof a === "object" && a.status === "failed").length;
+            if (suite.status !== "failed" && failedCount === 0) continue;
+            const rawName = typeof suite.name === "string" ? suite.name.replaceAll("\\", "/") : "";
+            const match = safePathRe.exec(rawName);
+            const hasUnsafeSeg = match ? match[1].split("/").some((seg) => seg === "" || seg === "." || seg === "..") : true;
+            const safeDisplay = match && !hasUnsafeSeg ? match[1] : "unknown integration test file";
+            const count = failedCount > 0 ? failedCount : 1;
+            console.log(`${safeDisplay}: ${count} failed`);
+            reported += 1;
+          }
+          if (reported === 0) {
+            console.log("integration failed (no failed suite entries in report)");
+          }
+          EOF
 
       - name: Replay T1 evaluation
         run: npm run eval:t1
