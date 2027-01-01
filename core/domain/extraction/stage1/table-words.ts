@@ -5,6 +5,12 @@ export interface PageWordBox extends BoundingBox {
   readonly text: string
 }
 
+export interface PageWordLayout {
+  readonly widthPt: number
+  readonly heightPt: number
+  readonly words: readonly PageWordBox[]
+}
+
 export const BOX_WORD_PAD = 0.01
 const FULL_PAGE_BOX_EDGE = 0.95
 const MIN_LINE_Y_TOL = 0.003
@@ -41,7 +47,7 @@ function decodeXmlEntities(raw: string): string {
     .replaceAll("&#39;", "'")
 }
 
-export function extractBboxWords(bboxHtml: string): readonly PageWordBox[] | null {
+export function extractBboxPageLayout(bboxHtml: string): PageWordLayout | null {
   const pageMatch = PAGE_TAG_RE.exec(bboxHtml)
   if (!pageMatch) return null
   const pageW = Number(pageMatch[1])
@@ -59,7 +65,11 @@ export function extractBboxWords(bboxHtml: string): readonly PageWordBox[] | nul
       text: decodeXmlEntities(match[5]),
     })
   }
-  return words
+  return { widthPt: pageW, heightPt: pageH, words }
+}
+
+export function extractBboxWords(bboxHtml: string): readonly PageWordBox[] | null {
+  return extractBboxPageLayout(bboxHtml)?.words ?? null
 }
 
 export function isFullPageBox(box: BoundingBox): boolean {

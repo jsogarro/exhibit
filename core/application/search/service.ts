@@ -218,7 +218,7 @@ async function executeSearch(
 
   const [facets, coverage, armRes] = await Promise.all([
     deps.catalog.facetCounts(workspaceId, input.filters),
-    deps.catalog.getCoverage(workspaceId),
+    deps.catalog.getCoverage(workspaceId, input.filters),
     runSearchArms({ deps, index, principal, mode: input.mode ?? "keyword", queryText: normalized.normalized, expandedText: normalized.expanded, isBrowse, filter: buildIndexFilter(workspaceId, input.filters), fetchLimit, requestId }),
   ])
 
@@ -231,6 +231,7 @@ async function executeSearch(
 
   const hydratedRes = await hydrateWithReplenishment({
     catalog: deps.catalog, workspaceId, collectionId: input.filters?.collectionId,
+    documentVersionIds: input.filters?.documentVersionIds,
     candidates: ranked.slice(0, SEARCH_DEPTH_CAP), offset,
     limit: Math.min(limit, Math.max(0, SEARCH_DEPTH_CAP - offset)), maxRounds: MAX_REPLENISH_ROUNDS,
   })

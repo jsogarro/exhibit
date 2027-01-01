@@ -131,32 +131,73 @@ function isDeadlinePassed(ctx: HopContext): boolean {
   return ctx.deadlineAt !== undefined && ctx.deps.clock.now().getTime() >= ctx.deadlineAt
 }
 
+class RecordedSchemaInvalidError extends GatewayError {
+  readonly settledHold: boolean
+
+  constructor(cause: unknown, settledHold: boolean) {
+    super("schema_invalid", "Model output failed schema validation", { fallbackReason: "schema_invalid", cause })
+    this.settledHold = settledHold
+  }
+}
+
+function hasHttpStatus(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false
+  if ("status" in err && typeof (err as { readonly status?: unknown }).status === "number") return true
+  if ("cause" in err && (err as { readonly cause?: unknown }).cause !== undefined) {
+    return hasHttpStatus((err as { readonly cause?: unknown }).cause)
+  }
+  return false
+}
+
+function isUnknownDispatchOutcome(err: unknown): boolean {
+  if (err instanceof GatewayError) {
+    if (err.code === "policy" || err.code === "capability_unavailable" || err.code === "stale_recording") return false
+    if (err.code === "gateway_timeout" || err.code === "canceled" || err.fallbackReason === "timeout") return true
+    if (hasHttpStatus(err)) return false
+    return true
+  }
+  return !hasHttpStatus(err)
+}
+
 async function runSingleHop<T>(
   ctx: HopContext,
-  hop: { readonly model: string; readonly hopIndex: number; readonly priorFallbackReason: FallbackReason | null; readonly retryIndex?: number },
+  hop: { readonly model: string; readonly hopIndex: number; readonly priorFallbackReason: FallbackReason | null; readonly retryIndex?: number; readonly attemptNo: number },
   parse: (raw: unknown) => T,
 ): Promise<{ readonly value: T; readonly record: CallRecord }> {
+  if (ctx.options.onBeforeDispatch) {
+    await ctx.options.onBeforeDispatch({
+      reservation: ctx.options.reservation,
+      decision: ctx.decision, model: hop.model,
+      attemptNo: hop.attemptNo,
+    })
+  }
   const hopStartMs = ctx.deps.clock.now().getTime()
   const transportContext: AskTransportContext = {
     signal: ctx.options.signal, clock: ctx.deps.clock, deadlineAt: ctx.deadlineAt, retryIndex: hop.retryIndex,
   }
-  const response = await ctx.deps.transport.send(
-    {
-      task: ctx.req.task, model: hop.model, ruleId: ctx.decision.ruleId, rowVersion: ctx.decision.rowVersion,
-      tableVersion: ctx.decision.tableVersion, privacy: ctx.req.constraints.privacy,
-      provider: ctx.decision.provider, params: ctx.decision.params, payload: ctx.payload,
-      inputSha256: ctx.inputSha256, cacheKey: ctx.cacheKey, hopIndex: hop.hopIndex,
-    },
-    transportContext,
-  )
-
-  let value: T
+  let response: Awaited<ReturnType<GatewayTransport["send"]>>
   try {
-    value = parse(response.payload)
-  } catch (parseErr) {
-    throw new GatewayError("schema_invalid", "Model output failed schema validation", {
-      fallbackReason: "schema_invalid", cause: parseErr,
-    })
+    response = await ctx.deps.transport.send(
+      {
+        task: ctx.req.task, model: hop.model, ruleId: ctx.decision.ruleId, rowVersion: ctx.decision.rowVersion,
+        tableVersion: ctx.decision.tableVersion, privacy: ctx.req.constraints.privacy,
+        provider: ctx.decision.provider, params: ctx.decision.params, payload: ctx.payload,
+        inputSha256: ctx.inputSha256, cacheKey: ctx.cacheKey, hopIndex: hop.hopIndex,
+      },
+      transportContext,
+    )
+  } catch (sendErr) {
+    if (ctx.options.onDispatchOutcome) {
+      if (isUnknownDispatchOutcome(sendErr)) {
+        await ctx.options.onDispatchOutcome({ reservation: ctx.options.reservation, outcome: "unknown" })
+        throw new GatewayError("policy", "Unknown dispatch outcome quarantined for reconciliation", {
+          fallbackReason: "policy",
+          cause: sendErr,
+        })
+      }
+      await ctx.options.onDispatchOutcome({ reservation: ctx.options.reservation, outcome: "failed" })
+    }
+    throw sendErr
   }
 
   const latencyMs = Math.max(0, response.latencyMs || ctx.deps.clock.now().getTime() - hopStartMs)
@@ -165,14 +206,38 @@ async function runSingleHop<T>(
     outputTokens: response.outputTokens, audioMs: response.audioMs ?? null,
     price: ctx.deps.table.pricesById.get(hop.model), costCeilingUsd: ctx.decision.costCeilingUsd,
   })
-  const record = buildLedgerRecord(ctx, {
+  const baseFields = {
     actualModel: response.actualModel, actualProvider: response.actualProvider,
-    fallbackReason: hop.priorFallbackReason, inputTokens: response.inputTokens,
-    outputTokens: response.outputTokens, audioMs: response.audioMs ?? null, latencyMs,
-    cacheHit: response.cacheHit === true, costMicros, costSource, status: "ok",
-  })
+    inputTokens: response.inputTokens, outputTokens: response.outputTokens,
+    audioMs: response.audioMs ?? null, latencyMs, cacheHit: response.cacheHit === true,
+    costMicros, costSource,
+  }
+
+  let value: T
+  try {
+    value = parse(response.payload)
+  } catch (parseErr) {
+    const errorRec = buildLedgerRecord(ctx, { ...baseFields, fallbackReason: "schema_invalid", status: "error" })
+    if (ctx.options.reserveAttempt) {
+      await ctx.deps.meter.settle(ctx.options.reservation, errorRec)
+      await ctx.options.onDispatchOutcome?.({ reservation: ctx.options.reservation, outcome: "settled" })
+      throw new RecordedSchemaInvalidError(parseErr, true)
+    }
+    await ctx.deps.meter.recordHop(ctx.options.reservation, errorRec)
+    throw new RecordedSchemaInvalidError(parseErr, false)
+  }
+
+  const record = buildLedgerRecord(ctx, { ...baseFields, fallbackReason: hop.priorFallbackReason, status: "ok" })
   await ctx.deps.meter.settle(ctx.options.reservation, record)
+  await ctx.options.onDispatchOutcome?.({ reservation: ctx.options.reservation, outcome: "settled" })
   return { value, record }
+}
+
+async function acquireNextAttemptHold(ctx: HopContext): Promise<HopContext> {
+  if (!ctx.options.reserveAttempt) return ctx
+  const held = await ctx.options.reserveAttempt()
+  if (!held.ok) throw new AskCap("budget")
+  return { ...ctx, options: { ...ctx.options, reservation: held.reservation } }
 }
 
 async function handleHopFailure(
@@ -180,6 +245,17 @@ async function handleHopFailure(
   info: { readonly err: unknown; readonly model: string; readonly hopStartMs: number; readonly isLastHop: boolean },
 ): Promise<FallbackReason> {
   const { err, model, hopStartMs, isLastHop } = info
+  if (err instanceof RecordedSchemaInvalidError) {
+    if (isDeadlinePassed(ctx)) {
+      if (!err.settledHold) await ctx.deps.meter.release(ctx.options.reservation)
+      throw new GatewayError("gateway_timeout", "Web gateway deadline exceeded", { fallbackReason: "timeout", cause: err })
+    }
+    if (isLastHop) {
+      if (!err.settledHold) await ctx.deps.meter.release(ctx.options.reservation)
+      throw err
+    }
+    return "schema_invalid"
+  }
   if (err instanceof GatewayError && (err.code === "policy" || err.code === "stale_recording")) {
     await ctx.deps.meter.release(ctx.options.reservation)
     throw err
@@ -201,6 +277,9 @@ async function handleHopFailure(
     await ctx.deps.meter.release(ctx.options.reservation)
     throw err
   }
+  if (ctx.options.reserveAttempt) {
+    await ctx.deps.meter.release(ctx.options.reservation)
+  }
   return classified.fallbackReason
 }
 
@@ -212,10 +291,11 @@ async function waitForRetry(ctx: HopContext, delayMs: number) {
 }
 
 async function executeCall<T>(
-  ctx: HopContext,
+  initialCtx: HopContext,
   parse: (raw: unknown) => T,
 ): Promise<{ readonly value: T; readonly record: CallRecord }> {
-  const candidates = [ctx.decision.model, ...ctx.decision.fallbacks]
+  const candidates = [initialCtx.decision.model, ...initialCtx.decision.fallbacks]
+  let ctx = initialCtx
   let priorFallbackReason: FallbackReason | null = null
   const limits = ctx.options.attemptLimits
   let attempts = 0
@@ -224,7 +304,10 @@ async function executeCall<T>(
   for (let hopIndex = 0; hopIndex < candidates.length;) {
     const model = candidates[hopIndex]
     if (ctx.options.signal.aborted) {
-      if (limits) throw new GatewayError("canceled", "Ask canceled before dispatch")
+      if (limits) {
+        await ctx.deps.meter.release(ctx.options.reservation)
+        throw new GatewayError("canceled", "Ask canceled before dispatch")
+      }
       const canceledRec = buildLedgerRecord(ctx, {
         actualModel: model, actualProvider: ctx.decision.provider.order[0] ?? null,
         fallbackReason: priorFallbackReason, inputTokens: null, outputTokens: null, audioMs: null,
@@ -241,18 +324,20 @@ async function executeCall<T>(
     const hopStartMs = ctx.deps.clock.now().getTime()
     attempts++
     try {
-      return await runSingleHop(ctx, { model, hopIndex, priorFallbackReason, retryIndex: limits ? retries : undefined }, parse)
+      return await runSingleHop(ctx, { model, hopIndex, priorFallbackReason, retryIndex: limits ? retries : undefined, attemptNo: attempts }, parse)
     } catch (err) {
       const retry = limits && err instanceof RetryableAttemptError
       priorFallbackReason = await handleHopFailure(ctx, { err, model, hopStartMs, isLastHop: !retry && hopIndex === candidates.length - 1 })
       if (limits && attempts >= limits.remainingCalls) throw new AskCap("model_calls")
       if (!retry) {
         hopIndex++
+        ctx = await acquireNextAttemptHold(ctx)
         continue
       }
       if (retries >= limits.maxRetries) throw new AskCap("retries")
       retries++
       await waitForRetry(ctx, err.delayMs)
+      ctx = await acquireNextAttemptHold(ctx)
     }
   }
   await ctx.deps.meter.release(ctx.options.reservation)

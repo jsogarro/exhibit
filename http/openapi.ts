@@ -66,13 +66,14 @@ function buildParameters(def: AnyRouteDef): unknown[] {
 
 function buildOperation(def: AnyRouteDef): Record<string, unknown> {
   const parameters = buildParameters(def)
+  const successStatus = String(def.successStatus ?? 200)
   const operation: Record<string, unknown> = {
     operationId: def.operationId,
     "x-permission": def.permission,
     "x-scope": def.scope,
     "x-rate-class": def.rateClass,
     responses: {
-      "200": {
+      [successStatus]: {
         description: "Success",
         content: { "application/json": { schema: schemaToJson(def.response) } },
       },

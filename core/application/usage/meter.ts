@@ -5,6 +5,7 @@ import type {
   CallRecord,
   ReservationWarning,
   ReserveResult,
+  ThreadBudgetConstraint,
   UsageMeter,
   UsageReservation,
 } from "../ports/gateway"
@@ -14,6 +15,7 @@ export const DEFAULT_RESERVATION_TTL_MS = 5 * 60_000
 export interface UsageReserveTxInput {
   readonly reservation: UsageReservation
   readonly nowIso: string
+  readonly threadBudget?: ThreadBudgetConstraint
 }
 
 export interface UsageStore {
@@ -23,7 +25,7 @@ export interface UsageStore {
     | { readonly ok: true; readonly warnings?: readonly ReservationWarning[] }
     | {
         readonly ok: false
-        readonly reason: "job_budget" | "cap"
+        readonly reason: "job_budget" | "thread_budget" | "cap"
         readonly remainingMicros: number
         readonly retryAfterSeconds?: number
       }
@@ -71,7 +73,7 @@ export function createUsageMeter(deps: {
 
   return {
     async reserve(...args: Parameters<UsageMeter["reserve"]>): Promise<ReserveResult> {
-      const [principal, jobId, task, estimateMicros] = args
+      const [principal, jobId, task, estimateMicros, options] = args
       const safeMicros = Math.max(0, Math.ceil(estimateMicros))
       const ids = principalIds(principal)
       const now = deps.clock.now()
@@ -87,7 +89,11 @@ export function createUsageMeter(deps: {
         createdAt: nowIso,
         expiresAt: new Date(now.getTime() + ttlMs).toISOString(),
       }
-      const outcome = await deps.store.reserveInTx({ reservation, nowIso })
+      const outcome = await deps.store.reserveInTx({
+        reservation,
+        nowIso,
+        ...(options?.threadBudget ? { threadBudget: options.threadBudget } : {}),
+      })
       return outcome.ok
         ? { ok: true, reservation, ...(outcome.warnings ? { warnings: outcome.warnings } : {}) }
         : outcome
@@ -133,11 +139,31 @@ function addJobSpend(
   }
 }
 
+function checkMemoryThreadBudget(
+  jobs: ReadonlyMap<string, { budgetMicros: number | null; spentMicros: number }>,
+  reservations: ReadonlyMap<string, StoredReservation>,
+  input: UsageReserveTxInput,
+): { readonly ok: false; readonly reason: "thread_budget"; readonly remainingMicros: number } | null {
+  const { reservation, nowIso, threadBudget } = input
+  if (!threadBudget) return null
+  const jobIds = new Set<string>(threadBudget.siblingJobIds)
+  if (reservation.jobId !== null) jobIds.add(reservation.jobId)
+  let used = 0
+  for (const jid of jobIds) {
+    used += jobs.get(jobKey(reservation.workspaceId, jid))?.spentMicros ?? 0
+    used += sumHeldForJob({ reservations, ws: reservation.workspaceId, jobId: jid, nowIso })
+  }
+  if (used + reservation.micros > threadBudget.limitMicros) {
+    return { ok: false, reason: "thread_budget", remainingMicros: Math.max(0, threadBudget.limitMicros - used) }
+  }
+  return null
+}
+
 function reserveMemoryInTx(
   jobs: ReadonlyMap<string, { budgetMicros: number | null; spentMicros: number }>,
   reservations: Map<string, StoredReservation>,
   input: UsageReserveTxInput,
-): { readonly ok: true } | { readonly ok: false; readonly reason: "job_budget"; readonly remainingMicros: number } {
+): { readonly ok: true } | { readonly ok: false; readonly reason: "job_budget" | "thread_budget"; readonly remainingMicros: number } {
   const { reservation, nowIso } = input
   if (reservation.jobId !== null) {
     const entry = jobs.get(jobKey(reservation.workspaceId, reservation.jobId))
@@ -148,6 +174,8 @@ function reserveMemoryInTx(
       }
     }
   }
+  const threadDenied = checkMemoryThreadBudget(jobs, reservations, input)
+  if (threadDenied) return threadDenied
   reservations.set(rsvKey(reservation.workspaceId, reservation.id), { ...reservation, state: "held" })
   return { ok: true }
 }

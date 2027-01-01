@@ -16,6 +16,7 @@ import { createV1Dispatcher } from "../../../http/dispatch"
 import { classifyRoute, route } from "../../../http/route"
 import { V1_ROUTES } from "../../../http/routes"
 import { createFixtureConfigDir } from "../../helpers/fixture-config"
+import { addSyntheticChatProofsToTempConfig } from "../chat/helpers"
 import type { MutationSample } from "./mutations/jobs"
 
 const TEST_TOKEN = "a".repeat(64)
@@ -105,9 +106,16 @@ describe("http/audit-real", () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "exhibit-audit-real-"))
     const clock = { now: () => new Date("2026-12-24T12:00:00.000Z") }
     const fixture = createFixtureConfigDir({ fixtureDirs: ["tests/fixtures/routes-answer"] })
+    addSyntheticChatProofsToTempConfig(fixture.configDir, fixture.runsDir)
     try {
       const prepared = await prepareDataRoot(dir, { clock })
-      const config = loadConfig({ CS_DATA_ROOT: dir, CS_CONFIG_DIR: fixture.configDir }).config
+      const config = loadConfig({
+        CS_DATA_ROOT: dir,
+        CS_CONFIG_DIR: fixture.configDir,
+        OPENROUTER_API_KEY: "test-placeholder-token-1234",
+        CS_CHAT_MAX_USD_PER_TURN: "0.25",
+        CS_CHAT_MAX_USD_PER_THREAD: "0.50",
+      }).config
       const idGen = createNodeIdGen(clock)
       const store = createSqliteCatalogStore({
         dbPath: path.join(dir, "catalog.db"),

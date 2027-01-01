@@ -92,12 +92,12 @@ export function createItemCitationService(deps: {
         (options?.versionId
           ? db
               .prepare(
-                `${CITATION_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.id = ? and d.deleted_at is null`,
+                `${CITATION_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.id = ? and iv.acl_scope = 'workspace' and d.deleted_at is null`,
               )
               .get(scope.workspaceId, itemId, options.versionId)
           : db
               .prepare(
-                `${CITATION_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.status = 'live' and d.deleted_at is null limit 1`,
+                `${CITATION_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.status = 'live' and iv.acl_scope = 'workspace' and d.deleted_at is null limit 1`,
               )
               .get(scope.workspaceId, itemId)) as RawCitationRow | undefined,
       )

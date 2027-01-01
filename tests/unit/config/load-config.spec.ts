@@ -107,4 +107,29 @@ describe("core/config", () => {
       expect(value, `${key} value must be a placeholder`).toMatch(PLACEHOLDER_RE)
     }
   })
+
+  it("parses optional finite CS_CHAT_MAX_USD_PER_TURN and CS_CHAT_MAX_USD_PER_THREAD caps, treats blank values as unset, and rejects invalid values", () => {
+    const defaults = loadConfig({})
+    expect(defaults.config.CS_CHAT_MAX_USD_PER_TURN).toBeUndefined()
+    expect(defaults.config.CS_CHAT_MAX_USD_PER_THREAD).toBeUndefined()
+
+    const blankExample = loadConfig({
+      CS_CHAT_MAX_USD_PER_TURN: "",
+      CS_CHAT_MAX_USD_PER_THREAD: "   ",
+    })
+    expect(blankExample.config.CS_CHAT_MAX_USD_PER_TURN).toBeUndefined()
+    expect(blankExample.config.CS_CHAT_MAX_USD_PER_THREAD).toBeUndefined()
+
+    const configured = loadConfig({
+      CS_CHAT_MAX_USD_PER_TURN: "0.25",
+      CS_CHAT_MAX_USD_PER_THREAD: "2.50",
+    })
+    expect(configured.config.CS_CHAT_MAX_USD_PER_TURN).toBe(0.25)
+    expect(configured.config.CS_CHAT_MAX_USD_PER_THREAD).toBe(2.5)
+
+    expect(() => loadConfig({ CS_CHAT_MAX_USD_PER_TURN: "0" })).toThrow(/CS_CHAT_MAX_USD_PER_TURN/)
+    expect(() => loadConfig({ CS_CHAT_MAX_USD_PER_TURN: "-1" })).toThrow(/CS_CHAT_MAX_USD_PER_TURN/)
+    expect(() => loadConfig({ CS_CHAT_MAX_USD_PER_THREAD: "Infinity" })).toThrow(/CS_CHAT_MAX_USD_PER_THREAD/)
+    expect(() => loadConfig({ CS_CHAT_MAX_USD_PER_THREAD: "abc" })).toThrow(/CS_CHAT_MAX_USD_PER_THREAD/)
+  })
 })

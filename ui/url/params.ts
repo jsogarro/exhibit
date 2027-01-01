@@ -25,6 +25,7 @@ export interface UrlParams {
   readonly v?: (typeof LIGHTBOX_VIEW_VALUES)[number]
   readonly tab?: (typeof TAB_VALUES)[number]
   readonly ed?: string
+  readonly version?: string
 }
 
 // Which URL key goes where. `search` maps a URL key to its GET /v1/search parameter (the POST body uses the same
@@ -44,7 +45,7 @@ export const PARAM_PARTITION = {
     mode: "mode",
   },
   postOnly: ["similarTo"],
-  local: ["view", "item", "v", "tab", "ed", "ask"],
+  local: ["view", "item", "v", "tab", "ed", "ask", "version"],
   enums: { kind: KIND_VALUES, mode: ["keyword", "hybrid", "semantic"], groupBy: "document" },
 } as const
 
@@ -95,11 +96,12 @@ export function parseUrlParams(search: URLSearchParams): UrlParams {
     v: oneOf(LIGHTBOX_VIEW_VALUES, search.get("v")),
     tab: oneOf(TAB_VALUES, search.get("tab")),
     ed: id(search.get("ed")),
+    version: id(search.get("version")),
   })
 }
 
 const WRITE_ORDER: readonly (keyof UrlParams)[] = [
-  "q", "kind", "publisher", "series", "doc", "from", "to", "includeUndated", "collection", "group", "mode", "view", "ask", "item", "v", "tab", "ed",
+  "q", "kind", "publisher", "series", "doc", "from", "to", "includeUndated", "collection", "group", "mode", "view", "ask", "item", "v", "tab", "ed", "version",
 ]
 
 export function buildSearchString(params: UrlParams): string {

@@ -106,9 +106,15 @@ export function decodeJobCursor(cursor: string): { readonly createdAt: string; r
 
 export function createJobReaderService(params: {
   readonly catalog: CatalogStore
-  readonly readEvents: (scope: WorkspaceScope, id: Id<"job">, afterSeq: number) => Promise<readonly JobEventView[] | null>
+  readonly canAccessJob?: (principal: Principal, job: JobRow) => boolean
+  readonly readEvents: (input: {
+    readonly principal: Principal
+    readonly scope: WorkspaceScope
+    readonly id: Id<"job">
+    readonly afterSeq: number
+  }) => Promise<readonly JobEventView[] | null>
 }): Omit<JobService, "cancel"> {
-  const { catalog, readEvents } = params
+  const { catalog, canAccessJob, readEvents } = params
 
   return {
     async list(principal: Principal, opts: { readonly cursor?: string; readonly limit: number }): Promise<JobListResult> {
@@ -118,9 +124,10 @@ export function createJobReaderService(params: {
         throw Object.assign(new Error("Invalid cursor"), { code: "invalid_cursor" })
       }
       const all = await catalog.read.jobs.list(scope)
+      const visible = canAccessJob ? all.filter((j) => canAccessJob(principal, j)) : all
       const filtered = decoded
-        ? all.filter((j) => j.createdAt < decoded.createdAt || (j.createdAt === decoded.createdAt && j.id < decoded.id))
-        : all
+        ? visible.filter((j) => j.createdAt < decoded.createdAt || (j.createdAt === decoded.createdAt && j.id < decoded.id))
+        : visible
       const hasMore = filtered.length > opts.limit
       const slice = hasMore ? filtered.slice(0, opts.limit) : filtered
       const last = slice.at(-1)
@@ -135,9 +142,10 @@ export function createJobReaderService(params: {
 
     async get(principal: Principal, id: Id<"job">): Promise<JobView | null> {
       const row = await catalog.read.jobs.get(toWorkspaceScope(principal, "jobs-get"), id)
-      return row ? toJobView(row) : null
+      if (!row || (canAccessJob && !canAccessJob(principal, row))) return null
+      return toJobView(row)
     },
 
-    events: (principal, id, afterSeq) => readEvents(toWorkspaceScope(principal, "jobs-events"), id, afterSeq),
+    events: (principal, id, afterSeq) => readEvents({ principal, scope: toWorkspaceScope(principal, "jobs-events"), id, afterSeq }),
   }
 }

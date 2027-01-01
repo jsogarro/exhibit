@@ -9,10 +9,12 @@ import {
 import { LEGACY_FIELD_RECIPE, SHIPPED_FIELD_RECIPE } from "../../domain/search/field-recipe"
 import { extractFts5TokenizerFromSql, LEGACY_FTS_TOKENIZER } from "../../domain/search/tokenizer"
 import { hasFtsDocMetadataColumn } from "./ops-io"
+import { ensurePageSpanBaseSchema } from "./page-spans"
 import {
   ensureGenerationMetaFieldRecipeColumn,
   ensureGenerationMetaTokenizerColumn,
   ensureSearchDocMetadataColumn,
+  ensureSearchDocVersionIndex,
   ensureVecTable,
   hasGenerationMetaFieldRecipeColumn,
   hasGenerationMetaTokenizerColumn,
@@ -251,6 +253,8 @@ export function ensureIndexGenerationTables(
   ensureGenerationMetaTokenizerColumn(db)
   ensureGenerationMetaFieldRecipeColumn(db)
   ensureSearchDocMetadataColumn(db)
+  ensureSearchDocVersionIndex(db)
+  ensurePageSpanBaseSchema(db)
   const hasOwner = Boolean(db.prepare("SELECT 1 FROM search_meta WHERE singleton = 1").get())
   const hasGen = Boolean(db.prepare("SELECT 1 FROM search_generation_meta WHERE generation = ?").get(meta.generation))
   const hasVec = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(meta.vecTable))

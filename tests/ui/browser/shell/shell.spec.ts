@@ -130,6 +130,7 @@ test.describe("AppShell, skip link, theme no-flash, landmarks, and shortcut shee
       await trigger.click()
       const menu = page.getByRole("menu", { name: SHELL_STRINGS.nav.menuLabel })
       await expect(menu.getByRole("menuitem", { name: SHELL_STRINGS.nav.search })).toBeVisible()
+      await expect(menu.getByRole("menuitem", { name: SHELL_STRINGS.nav.chat })).toBeVisible()
       await expect(menu.getByRole("menuitem", { name: SHELL_STRINGS.nav.library })).toBeVisible()
       await expect(menu.getByRole("menuitem", { name: SHELL_STRINGS.nav.addPdfs })).toBeVisible()
       await expect(menu.getByRole("menuitem", { name: SHELL_STRINGS.nav.settings })).toBeVisible()
@@ -141,6 +142,7 @@ test.describe("AppShell, skip link, theme no-flash, landmarks, and shortcut shee
     } else {
       const nav = page.getByRole("navigation", { name: SHELL_STRINGS.nav.label })
       await expect(nav.getByRole("link", { name: SHELL_STRINGS.nav.search })).toBeVisible()
+      await expect(nav.getByRole("link", { name: SHELL_STRINGS.nav.chat })).toBeVisible()
       await expect(nav.getByRole("link", { name: SHELL_STRINGS.nav.library })).toBeVisible()
       await expect(nav.getByRole("link", { name: "Collections" })).toHaveCount(0)
       await expect(nav.getByRole("link", { name: "Dashboards" })).toHaveCount(0)
@@ -152,7 +154,7 @@ test.describe("AppShell, skip link, theme no-flash, landmarks, and shortcut shee
       for (const href of headerHrefs) visibleHrefs.add(href)
     }
 
-    expect([...visibleHrefs].toSorted()).toEqual(["/", "/library", "/settings/appearance", "/sources"])
+    expect([...visibleHrefs].toSorted()).toEqual(["/", "/chat", "/library", "/settings/appearance", "/sources"])
     for (const href of visibleHrefs) {
       const status = await page.evaluate(async (target) => (await fetch(target)).status, href)
       expect(status, `visible link ${href} must resolve with 200`).toBe(200)

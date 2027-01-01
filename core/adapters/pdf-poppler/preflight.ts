@@ -11,6 +11,7 @@ import { SandboxError, type SandboxLevel, type SandboxRunner } from "../../appli
 import {
   extractPageGraphicBoxesSandboxed,
   extractPageWordBoxesSandboxed,
+  extractPageWordLayoutSandboxed,
   extractTextSandboxed,
   renderPageGrayPixelsSandboxed,
   renderPagesSandboxed,
@@ -149,5 +150,7 @@ export function createPopplerPdfProcessor(deps: { readonly sandbox: SandboxRunne
       extractPageGraphicBoxesSandboxed({ sandbox: deps.sandbox, pdfPath, page, options }),
     extractPageWordBoxes: (pdfPath, page, options) =>
       extractPageWordBoxesSandboxed({ sandbox: deps.sandbox, pdfPath, page, options }),
+    extractPageWordLayout: (pdfPath, page, options) =>
+      extractPageWordLayoutSandboxed({ sandbox: deps.sandbox, pdfPath, page, options }),
   }
 }

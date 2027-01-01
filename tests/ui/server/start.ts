@@ -1,6 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process"
 import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs"
-import net from "node:net"
 import os from "node:os"
 import * as path from "node:path"
 import { pathToFileURL } from "node:url"
@@ -16,6 +15,7 @@ import { createFixtureConfigDir, type FixtureConfigHandle } from "../../helpers/
 import type { SeedContext } from "../fixtures/base/seed"
 import { NAMED_SHELL_SEEDS } from "../fixtures/shell/seed"
 import { createControlClient, type ControlClient } from "./control"
+import { readReadyLine, type ReadyPayload } from "./listen"
 
 export interface UiServerHandle {
   readonly url: string
@@ -26,16 +26,6 @@ export interface UiServerHandle {
   readonly dataRoot: string
   readonly control: ControlClient
   readonly stop: () => Promise<void>
-}
-
-interface ReadyPayload {
-  readonly ready?: boolean
-  readonly url: string
-  readonly port: number
-  readonly controlUrl: string
-  readonly token: string
-  readonly tokenUrl: string
-  readonly dataRoot: string
 }
 
 const SOURCE_CHECK_DIRS = ["app", "ui", "http", "core"]
@@ -61,22 +51,6 @@ export function assertFreshBuild(repoRoot = process.cwd()): void {
       throw new Error(`Stale build (.next/BUILD_ID is older than ${rel}/) — run npm run build first`)
     }
   }
-}
-
-export function findFreePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer()
-    srv.unref()
-    srv.on("error", reject)
-    srv.listen(0, "127.0.0.1", () => {
-      const addr = srv.address()
-      const port = typeof addr === "object" && addr ? addr.port : 0
-      srv.close((err) => {
-        if (err) reject(err)
-        else resolve(port)
-      })
-    })
-  })
 }
 
 export function discoverFixtureRouteDirs(repoRoot = process.cwd()): string[] {
@@ -163,7 +137,7 @@ export async function buildSeededRoot(
 }
 
 async function stopChild(child: ChildProcess): Promise<void> {
-  if (child.exitCode !== null) return
+  if (child.exitCode !== null || child.signalCode !== null || child.pid === undefined) return
   const exited = new Promise<void>((resolve) => { child.once("exit", () => { resolve() }) })
   child.kill("SIGTERM")
   const finished = await Promise.race([
@@ -179,31 +153,43 @@ async function stopChild(child: ChildProcess): Promise<void> {
 function waitForReadyLine(child: ChildProcess, stderrChunks: readonly string[]): Promise<ReadyPayload> {
   return new Promise((resolve, reject) => {
     let buf = ""
+    const cleanup = (): void => {
+      clearTimeout(timer)
+      child.off("exit", onExit)
+      child.off("error", onError)
+      child.stdout?.off("data", onData)
+    }
     const timer = setTimeout(() => {
+      cleanup()
       reject(new Error(`Timed out waiting for UI test server:\n${stderrChunks.join("")}`))
     }, 30_000)
-    child.once("exit", (code) => {
-      clearTimeout(timer)
+    const onExit = (code: number | null): void => {
+      cleanup()
       reject(new Error(`UI test server exited early (${String(code)}):\n${stderrChunks.join("")}`))
-    })
-    child.stdout?.on("data", (chunk: Buffer) => {
+    }
+    const onError = (err: Error): void => {
+      cleanup()
+      reject(new Error(`UI test server spawn failed (${err.message}):\n${stderrChunks.join("")}`))
+    }
+    const onData = (chunk: Buffer): void => {
       buf += chunk.toString("utf8")
       const lines = buf.split(/\r?\n/)
       buf = lines.pop() ?? ""
       for (const line of lines) {
-        if (!line.trim().startsWith("{")) continue
-        try {
-          const parsed = JSON.parse(line) as ReadyPayload
-          if (parsed.ready) {
-            clearTimeout(timer)
-            resolve(parsed)
-            return
-          }
-        } catch {
-          // Ignore non-JSON stdout lines
+        const result = readReadyLine(line)
+        if (result.kind === "ignore") continue
+        cleanup()
+        if (result.kind === "invalid") {
+          reject(new Error("UI test server emitted invalid ready payload"))
+          return
         }
+        resolve(result.payload)
+        return
       }
-    })
+    }
+    child.once("exit", onExit)
+    child.once("error", onError)
+    child.stdout?.on("data", onData)
   })
 }
 
@@ -235,9 +221,6 @@ export async function startUiServer(options: {
   const dataRoot = await resolveDataRoot(repoRoot, options)
   const ownedConfig = options.configDir ? null : createUiFixtureConfig(repoRoot)
   const configDir = options.configDir ?? ownedConfig?.configDir ?? path.join(repoRoot, "config")
-  const port = await findFreePort()
-  const controlPort = await findFreePort()
-
   const stderrChunks: string[] = []
   const child = spawn(path.join(repoRoot, "node_modules/.bin/tsx"), [path.join(repoRoot, "tests/ui/server/runner.ts")], {
     cwd: repoRoot,
@@ -245,8 +228,8 @@ export async function startUiServer(options: {
       ...process.env,
       ...options.env,
       NODE_ENV: "production",
-      PORT: String(port),
-      CONTROL_PORT: String(controlPort),
+      PORT: "0",
+      CONTROL_PORT: "0",
       CS_BIND_HOST: "127.0.0.1",
       CS_DATA_ROOT: dataRoot,
       CS_CONFIG_DIR: configDir,
@@ -256,8 +239,8 @@ export async function startUiServer(options: {
   })
   child.stderr.on("data", (chunk: Buffer) => { stderrChunks.push(chunk.toString("utf8")) })
 
-  const readyPayload = await waitForReadyLine(child, stderrChunks).catch((err: unknown) => {
-    child.kill("SIGKILL")
+  const readyPayload = await waitForReadyLine(child, stderrChunks).catch(async (err: unknown) => {
+    await stopChild(child)
     rmSync(dataRoot, { recursive: true, force: true })
     ownedConfig?.cleanup()
     throw err

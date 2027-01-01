@@ -16,6 +16,7 @@ export interface TopBarProps {
 
 const PRIMARY_LINKS = [
   { href: "/", label: SHELL_STRINGS.nav.search },
+  { href: "/chat", label: SHELL_STRINGS.nav.chat },
   { href: "/library", label: SHELL_STRINGS.nav.library },
 ] as const
 

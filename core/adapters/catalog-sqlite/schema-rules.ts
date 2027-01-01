@@ -15,6 +15,8 @@ export const SOFT_REFERENCE_COLUMNS = new Set([
   "usage_ledger.api_key_id",
   "usage_ledger.user_id",
   "usage_reservation.api_key_id",
+  "usage_quarantine.api_key_id",
+  "usage_quarantine.conversation_id",
   "export.job_id",
   "observation.call_id",
   "table_cell.call_id",

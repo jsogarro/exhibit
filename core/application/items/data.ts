@@ -176,8 +176,8 @@ function queryItemDataRow(
 ): RawItemDataRow | undefined {
   return writer.readOnly((db) =>
     (opts.versionId
-      ? db.prepare(`${ITEM_DATA_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.id = ? and d.deleted_at is null`).get(opts.workspaceId, opts.itemId, opts.versionId)
-      : db.prepare(`${ITEM_DATA_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.status = 'live' and d.deleted_at is null limit 1`).get(opts.workspaceId, opts.itemId)) as RawItemDataRow | undefined,
+      ? db.prepare(`${ITEM_DATA_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.id = ? and iv.acl_scope = 'workspace' and d.deleted_at is null`).get(opts.workspaceId, opts.itemId, opts.versionId)
+      : db.prepare(`${ITEM_DATA_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.status = 'live' and iv.acl_scope = 'workspace' and d.deleted_at is null limit 1`).get(opts.workspaceId, opts.itemId)) as RawItemDataRow | undefined,
   )
 }
 

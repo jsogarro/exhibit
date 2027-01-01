@@ -45,9 +45,9 @@ describe("params contract", () => {
     expect(searchQuery.get("groupBy")?.schema?.enum).toEqual([PARAM_PARTITION.enums.groupBy])
   })
 
-  it("params: similarTo is POST body only; view, item, v, tab, ed and ask are local and never sent", () => {
+  it("params: similarTo is POST body only; view, item, v, tab, ed, ask and version are local and never sent", () => {
     expect(PARAM_PARTITION.postOnly).toEqual(["similarTo"])
-    expect(PARAM_PARTITION.local).toEqual(["view", "item", "v", "tab", "ed", "ask"])
+    expect(PARAM_PARTITION.local).toEqual(["view", "item", "v", "tab", "ed", "ask", "version"])
     const mapped = new Set([...Object.keys(PARAM_PARTITION.search), ...PARAM_PARTITION.postOnly, ...PARAM_PARTITION.local])
     expect(mapped.size).toBe(
       Object.keys(PARAM_PARTITION.search).length + PARAM_PARTITION.postOnly.length + PARAM_PARTITION.local.length,

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 
 import type { BoundingBox } from "../../domain/extraction/stage1/prompt"
-import type { PageWordBox } from "../../domain/extraction/stage1/tables"
+import type { PageWordBox, PageWordLayout } from "../../domain/extraction/stage1/tables"
 import { hasPdfMagic, type PageBox, type RejectCode } from "../../domain/ingest/caps"
 import type { SandboxLevel } from "./sandbox"
 
@@ -67,6 +67,11 @@ export interface PdfProcessor {
     page: number,
     options?: { readonly timeoutMs?: number },
   ): Promise<readonly PageWordBox[] | null>
+  extractPageWordLayout?(
+    pdfPath: string,
+    page: number,
+    options?: { readonly timeoutMs?: number },
+  ): Promise<PageWordLayout | null>
 }
 
 function parseFakePdfBox(text: string): PageBox {

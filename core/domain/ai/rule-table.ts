@@ -82,6 +82,7 @@ export interface ValidatedRuleTable {
   readonly schemaVersion: "cs.routes/1"; readonly date: string; readonly tableVersion: string
   readonly candidate: boolean; readonly measure: boolean; readonly rules: readonly ValidatedRuleRow[]
   readonly catalogById: ReadonlyMap<string, CatalogModel>; readonly pricesById: ReadonlyMap<string, ModelPrice>; readonly stageMap: StageMap
+  readonly gateSummariesByRuleId?: ReadonlyMap<string, RunSummary>
 }
 
 export class RuleTableValidationError extends Error {
@@ -122,7 +123,7 @@ function assertSummaryMatchesRow(row: RuleRow, summary: RunSummary): void {
   if (failed) throw new RuleTableValidationError(`Run summary "${summary.runId}" ${failed[1]} for row "${row.id}"`)
 }
 
-function validateGatedAdmission(row: RuleRow, runSummaries: Readonly<Record<string, unknown>>): Readonly<Record<string, ShapeErrorBound>> | undefined {
+function validateGatedAdmission(row: RuleRow, runSummaries: Readonly<Record<string, unknown>>): RunSummary {
   if (!row.gate) throw new RuleTableValidationError(`Gated task "${row.task}" row "${row.id}" is missing gate record`)
   if (row.gate.result !== "pass") throw new RuleTableValidationError(`Gated row "${row.id}" has non-pass gate result`)
   const rawSummary = runSummaries[row.gate.run]
@@ -130,7 +131,7 @@ function validateGatedAdmission(row: RuleRow, runSummaries: Readonly<Record<stri
   const parsed = RunSummarySchema.safeParse(rawSummary)
   if (!parsed.success) throw new RuleTableValidationError(`Run summary "${row.gate.run}" failed schema validation: ${parsed.error.message}`)
   assertSummaryMatchesRow(row, parsed.data)
-  return parsed.data.errorAbsByShape
+  return parsed.data
 }
 
 function validateModelRefs(row: RuleRow, catalogById: ReadonlyMap<string, CatalogModel>): void {
@@ -142,7 +143,7 @@ function validateModelRefs(row: RuleRow, catalogById: ReadonlyMap<string, Catalo
 
 function validateSingleRow(
   rawRow: Readonly<Record<string, unknown>>,
-  ctx: { readonly mode: RuleTableLoadMode; readonly candidate: boolean; readonly seenIds: Set<string>; readonly stageMap: StageMap; readonly catalogById: ReadonlyMap<string, CatalogModel>; readonly runSummaries: Readonly<Record<string, unknown>>; readonly hasher: Hasher },
+  ctx: { readonly mode: RuleTableLoadMode; readonly candidate: boolean; readonly seenIds: Set<string>; readonly stageMap: StageMap; readonly catalogById: ReadonlyMap<string, CatalogModel>; readonly runSummaries: Readonly<Record<string, unknown>>; readonly hasher: Hasher; readonly gateSummariesByRuleId: Map<string, RunSummary> },
 ): ValidatedRuleRow {
   assertCleanRawRow(rawRow, ctx.mode)
   const parsedRow = RuleRowSchema.safeParse(rawRow)
@@ -155,7 +156,11 @@ function validateSingleRow(
 
   let errorAbsByShape: Readonly<Record<string, ShapeErrorBound>> | undefined
   if (isGatedTask(row.task)) {
-    if (ctx.mode === "runtime" || !ctx.candidate) errorAbsByShape = validateGatedAdmission(row, ctx.runSummaries)
+    if (ctx.mode === "runtime" || !ctx.candidate) {
+      const summary = validateGatedAdmission(row, ctx.runSummaries)
+      ctx.gateSummariesByRuleId.set(row.id, summary)
+      errorAbsByShape = summary.errorAbsByShape
+    }
   } else if (row.validated !== false) {
     throw new RuleTableValidationError(`Ungated task "${row.task}" row "${row.id}" must carry validated: false`)
   }
@@ -192,14 +197,15 @@ export function validateRuleTable(input: ValidateRuleTableInput): ValidatedRuleT
 
   const { stageMap, catalogById, pricesById } = parseSupportInputs(input)
   const seenIds = new Set<string>()
+  const gateSummariesByRuleId = new Map<string, RunSummary>()
   const validatedRows = table.rules.map((rawRow) =>
-    validateSingleRow(rawRow, { mode, candidate: table.candidate === true, seenIds, stageMap, catalogById, runSummaries: input.runSummaries, hasher: input.hasher }),
+    validateSingleRow(rawRow, { mode, candidate: table.candidate === true, seenIds, stageMap, catalogById, runSummaries: input.runSummaries, hasher: input.hasher, gateSummariesByRuleId }),
   )
   return {
     schemaVersion: table.schemaVersion, date: table.date,
     tableVersion: computeTableVersion(validatedRows, input.hasher),
     candidate: table.candidate === true, measure: table.measure === true,
-    rules: validatedRows, catalogById, pricesById, stageMap,
+    rules: validatedRows, catalogById, pricesById, stageMap, gateSummariesByRuleId,
   }
 }
 

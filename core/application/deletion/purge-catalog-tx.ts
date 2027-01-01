@@ -120,12 +120,14 @@ function deleteDocumentSubgraph(params: {
   }
   if (versionIds.length > 0) {
     const vPh = inPlaceholders(versionIds)
+    db.prepare(`delete from conversation_source where workspace_id = ? and (document_id = ? or document_version_id in (${vPh}))`).run(workspaceId, documentId, ...versionIds)
     for (const tbl of ["page", "asset", "index_state"]) {
       db.prepare(`delete from ${tbl} where workspace_id = ? and document_version_id in (${vPh})`).run(workspaceId, ...versionIds)
     }
     db.prepare(`delete from inbox_item where workspace_id = ? and (document_id = ? or document_version_id in (${vPh}))`).run(workspaceId, documentId, ...versionIds)
     db.prepare(`delete from document_version where workspace_id = ? and id in (${vPh})`).run(workspaceId, ...versionIds)
   } else {
+    db.prepare("delete from conversation_source where workspace_id = ? and document_id = ?").run(workspaceId, documentId)
     db.prepare("delete from inbox_item where workspace_id = ? and document_id = ?").run(workspaceId, documentId)
   }
   // Delete extraction_artifact rows ONLY when no remaining page.artifact_id names them (V20)

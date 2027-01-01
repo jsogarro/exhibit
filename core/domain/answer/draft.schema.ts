@@ -58,6 +58,42 @@ export const FramingSentenceSchema = z.object({
 }).strict()
 export type FramingSentence = z.infer<typeof FramingSentenceSchema>
 
+export const PageSpanRefSchema = z
+  .object({
+    spanId: z.string().min(1).max(64),
+    documentVersionId: z.string().min(1),
+    pageNo: z.number().int().min(1),
+    textSha256: z.string().regex(/^[a-f0-9]{64}$/),
+    normStart: z.number().int().nonnegative(),
+    normEnd: z.number().int().positive(),
+  })
+  .strict()
+  .refine((r) => r.normEnd > r.normStart, "normEnd must exceed normStart")
+export type PageSpanRef = z.infer<typeof PageSpanRefSchema>
+
+export const QuoteClaimSchema = z
+  .object({
+    kind: z.literal("quote"),
+    sentenceId: SentenceId,
+    quote: z.string().min(1).max(600),
+    spanRef: PageSpanRefSchema,
+    period: Label.optional(),
+    unit: UnitSchema.optional(),
+    claimedValue: Num.optional(),
+  })
+  .strict()
+export type QuoteClaim = z.infer<typeof QuoteClaimSchema>
+
+export const ExhibitKindSchema = z.enum(["chart", "table"])
+export const RequestedExhibitSchema = z
+  .object({
+    itemVersionId: z.string().min(1),
+    documentVersionId: z.string().min(1),
+    kind: ExhibitKindSchema.optional(),
+  })
+  .strict()
+export type RequestedExhibit = z.infer<typeof RequestedExhibitSchema>
+
 export const DraftSentenceSchema = z.discriminatedUnion("kind", [
   NumericClaimSchema, DerivedClaimSchema, QualitativeClaimSchema, CoverageClaimSchema, FramingSentenceSchema,
 ])
@@ -65,6 +101,25 @@ export type DraftSentence = z.infer<typeof DraftSentenceSchema>
 
 export const AnswerDraftSchema = z.object({ sentences: z.array(DraftSentenceSchema).max(40) }).strict()
 export type AnswerDraft = z.infer<typeof AnswerDraftSchema>
+
+export const ChatDraftSentenceSchema = z.discriminatedUnion("kind", [
+  NumericClaimSchema,
+  DerivedClaimSchema,
+  QualitativeClaimSchema,
+  CoverageClaimSchema,
+  FramingSentenceSchema,
+  QuoteClaimSchema,
+])
+export type ChatDraftSentence = z.infer<typeof ChatDraftSentenceSchema>
+
+export const ChatAnswerDraftSchema = z
+  .object({
+    sentences: z.array(ChatDraftSentenceSchema).max(40),
+    exhibits: z.array(RequestedExhibitSchema).max(16).optional(),
+    requestedExhibitTypes: z.array(ExhibitKindSchema).max(4).optional(),
+  })
+  .strict()
+export type ChatAnswerDraft = z.infer<typeof ChatAnswerDraftSchema>
 
 export function answerDraftJsonSchema(): Record<string, unknown> {
   return z.toJSONSchema(AnswerDraftSchema)

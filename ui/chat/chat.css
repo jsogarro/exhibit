@@ -1,0 +1,72 @@
+.chat-highlight-box {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  border: 2px solid var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+  pointer-events: none;
+  border-radius: 2px;
+}
+
+.chat-crop-frame {
+  outline: 1px solid oklch(0 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+.dark .chat-crop-frame {
+  outline-color: oklch(1 0 0 / 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .chat-crop-frame {
+    outline-color: oklch(1 0 0 / 0.1);
+  }
+}
+
+.chat-pressable {
+  transition-property: transform, background-color, border-color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.chat-pressable:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.chat-page-dialog[open] {
+  width: min(960px, 95vw);
+  max-width: 100vw;
+  max-height: 92dvh;
+}
+
+.chat-page-dialog h2 {
+  text-wrap: balance;
+}
+
+.chat-page-dialog p {
+  text-wrap: pretty;
+}
+
+.chat-page-dialog button[aria-label="Close"] {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 700px) {
+  .chat-page-dialog[open] {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-pressable,
+  .chat-page-dialog {
+    transition-duration: 0s;
+    animation-duration: 0s;
+  }
+}

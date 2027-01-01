@@ -142,18 +142,22 @@ function buildDecision(params: {
   const { table, row, req, requiredCaps } = params
   const primaryModel = table.catalogById.get(row.model)
   const maxInputTokens = resolveMaxInputTokens(row, primaryModel)
+  const privacy = req.constraints.privacy
+  const isLocalRoute = privacy === "local_only" || row.provider.local === true
   const eligibleFallbacks = row.fallbacks.filter((fbId) => {
     const fbModel = table.catalogById.get(fbId)
     if (!modelMatchesCapabilities(fbModel, requiredCaps, req)) {
       return false
     }
-    if (!modelMatchesPrivacy(fbModel, req.constraints.privacy)) {
+    if (!modelMatchesPrivacy(fbModel, privacy)) {
+      return false
+    }
+    if (isLocalRoute && fbModel?.local !== true) {
       return false
     }
     return true
   })
 
-  const privacy = req.constraints.privacy
   return {
     tableVersion: table.tableVersion,
     rowVersion: row.rowVersion,
@@ -163,10 +167,10 @@ function buildDecision(params: {
     fallbacks: eligibleFallbacks,
     provider: {
       order: [...row.provider.order],
-      allowFallbacks: privacy === "local_only" ? false : row.provider.allowFallbacks,
+      allowFallbacks: isLocalRoute ? false : row.provider.allowFallbacks,
       dataCollection: privacy === "any" ? row.provider.dataCollection : "deny",
       zdr: privacy === "zdr" ? true : row.provider.zdr === true,
-      local: privacy === "local_only" ? true : row.provider.local === true,
+      local: isLocalRoute,
     },
     params: { ...row.params },
     costCeilingUsd: row.costCeilingUsd,

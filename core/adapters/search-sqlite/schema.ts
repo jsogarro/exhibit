@@ -113,6 +113,7 @@ export function ensureBaseIndexSchema(db: BetterSqlite3.Database): void {
         UNIQUE (generation, doc_id)
       );
       CREATE INDEX IF NOT EXISTS search_doc_ws_gen ON search_doc (generation, workspace_id, doc_id);
+      CREATE INDEX IF NOT EXISTS search_doc_ws_gen_ver ON search_doc (generation, workspace_id, document_version_id);
       CREATE TABLE IF NOT EXISTS search_fts_registry (
         generation INTEGER NOT NULL,
         workspace_id TEXT NOT NULL,
@@ -156,6 +157,10 @@ function hasSearchDocMetadataColumn(db: BetterSqlite3.Database): boolean {
 export function ensureSearchDocMetadataColumn(db: BetterSqlite3.Database): void {
   if (hasSearchDocMetadataColumn(db)) return
   db.exec(`ALTER TABLE search_doc ADD COLUMN doc_metadata TEXT NOT NULL DEFAULT ''`)
+}
+
+export function ensureSearchDocVersionIndex(db: BetterSqlite3.Database): void {
+  db.exec(`CREATE INDEX IF NOT EXISTS search_doc_ws_gen_ver ON search_doc (generation, workspace_id, document_version_id)`)
 }
 
 export function ensureWorkspaceFtsTables(

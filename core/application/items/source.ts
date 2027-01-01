@@ -153,8 +153,8 @@ function querySourceRow(
 ): RawItemSourceRow | undefined {
   return writer.readOnly((db) =>
     (opts.versionId
-      ? db.prepare(`${SOURCE_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.id = ? and d.deleted_at is null`).get(opts.workspaceId, opts.itemId, opts.versionId)
-      : db.prepare(`${SOURCE_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.status = 'live' and d.deleted_at is null limit 1`).get(opts.workspaceId, opts.itemId)) as RawItemSourceRow | undefined,
+      ? db.prepare(`${SOURCE_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.id = ? and iv.acl_scope = 'workspace' and d.deleted_at is null`).get(opts.workspaceId, opts.itemId, opts.versionId)
+      : db.prepare(`${SOURCE_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.status = 'live' and iv.acl_scope = 'workspace' and d.deleted_at is null limit 1`).get(opts.workspaceId, opts.itemId)) as RawItemSourceRow | undefined,
   )
 }
 

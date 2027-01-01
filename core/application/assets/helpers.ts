@@ -90,7 +90,7 @@ export function buildAssetHeaders(params: {
   const dispType = params.download ? "attachment" : "inline"
   const headers: Record<string, string> = {
     "Content-Type": params.mime,
-    "Cache-Control": "private, max-age=31536000, immutable",
+    "Cache-Control": "private, no-store",
     ETag: `"${params.sha256}"`,
     "X-Content-Type-Options": "nosniff",
     "Content-Disposition": `${dispType}; filename="${sanitizeDispositionFilename(params.filename)}"`,

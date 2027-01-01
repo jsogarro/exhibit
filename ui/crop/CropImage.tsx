@@ -8,6 +8,7 @@ export interface CropImageProps {
   readonly itemId: string
   readonly alt: string
   readonly sizes: string
+  readonly src?: string
   readonly className?: string
 }
 
@@ -16,15 +17,17 @@ function cropUrl(itemId: string, width: number): string {
 }
 
 // A fixed 4:3 frame letterboxed on --paper, so a late or failed crop never moves the layout.
-export function CropImage({ itemId, alt, sizes, className }: CropImageProps) {
+export function CropImage({ itemId, alt, sizes, src, className }: CropImageProps) {
   const [failed, setFailed] = useState(false)
+  const resolvedSrc = src ?? cropUrl(itemId, 480)
+  const resolvedSrcSet = src ? undefined : CROP_WIDTHS.map((w) => `${cropUrl(itemId, w)} ${String(w)}w`).join(", ")
   return (
     <div className={`relative aspect-[4/3] w-full overflow-hidden rounded-sm bg-paper ${className ?? ""}`}>
       {failed ? null : (
         <img
-          src={cropUrl(itemId, 480)}
-          srcSet={CROP_WIDTHS.map((w) => `${cropUrl(itemId, w)} ${String(w)}w`).join(", ")}
-          sizes={sizes}
+          src={resolvedSrc}
+          srcSet={resolvedSrcSet}
+          sizes={src ? undefined : sizes}
           alt={alt}
           loading="lazy"
           decoding="async"

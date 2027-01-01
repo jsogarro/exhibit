@@ -90,7 +90,18 @@ async function resolveAssetStream(params: {
          join blob b on b.workspace_id = a.workspace_id and b.sha256 = a.sha256
          left join document_version dv on dv.workspace_id = a.workspace_id and dv.id = a.document_version_id
          left join document d on d.workspace_id = dv.workspace_id and d.id = dv.document_id
-         where a.workspace_id = ? and a.id = ?`,
+         where a.workspace_id = ? and a.id = ?
+           and (
+             a.document_version_id is null
+             or not exists (
+               select 1 from item_version iv
+               where iv.workspace_id = a.workspace_id
+                 and iv.document_version_id = a.document_version_id
+                 and (a.page_no is null or iv.page_no = a.page_no)
+                 and iv.status in ('live', 'superseded')
+                 and iv.acl_scope <> 'workspace'
+             )
+           )`,
       )
       .get(scope.workspaceId, assetId) as RawAssetRow | undefined,
   )
@@ -135,10 +146,10 @@ async function resolveItemCropStream(params: {
   const row = deps.writer.readOnly((db) =>
     (options?.versionId
       ? db
-          .prepare(`${ITEM_CROP_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.id = ? and iv.status in ('live', 'superseded') and d.deleted_at is null limit 1`)
+          .prepare(`${ITEM_CROP_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.id = ? and iv.status in ('live', 'superseded') and iv.acl_scope = 'workspace' and d.deleted_at is null limit 1`)
           .get(scope.workspaceId, itemId, options.versionId)
       : db
-          .prepare(`${ITEM_CROP_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.status = 'live' and d.deleted_at is null limit 1`)
+          .prepare(`${ITEM_CROP_SELECT} where iv.workspace_id = ? and iv.item_id = ? and iv.status = 'live' and iv.acl_scope = 'workspace' and d.deleted_at is null limit 1`)
           .get(scope.workspaceId, itemId)) as RawCropRow | undefined,
   )
   if (!row) return null
@@ -186,7 +197,12 @@ async function resolveVersionPdfStream(params: {
          from document_version dv
          join document d on d.workspace_id = dv.workspace_id and d.id = dv.document_id
          join blob b on b.workspace_id = dv.workspace_id and b.sha256 = dv.pdf_sha256
-         where dv.workspace_id = ? and dv.document_id = ? and dv.id = ? and d.deleted_at is null`,
+         where dv.workspace_id = ? and dv.document_id = ? and dv.id = ? and d.deleted_at is null
+           and not exists (
+             select 1 from item_version iv
+             where iv.workspace_id = dv.workspace_id and iv.document_version_id = dv.id
+               and iv.status in ('live', 'superseded') and iv.acl_scope <> 'workspace'
+           )`,
       )
       .get(scope.workspaceId, documentId, versionId) as
       | { readonly pdf_sha256: string; readonly size_bytes: number; readonly title: string | null; readonly locator: string }

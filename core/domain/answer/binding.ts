@@ -1,4 +1,42 @@
+import type { PageSpanOffsetRun } from "../search/page-text-norm"
 import { SCALES, type NumericClaim, type Ref, type Unit } from "./draft.schema"
+
+export type ClarificationReason = "ambiguous_series" | "ambiguous_entity" | "ambiguous_period" | "ambiguous_source"
+
+export interface ClarificationNeed {
+  readonly reason: ClarificationReason
+  readonly prompt: string
+  readonly candidates: readonly string[]
+  readonly source: "planner" | "scope_ambiguity"
+}
+
+export interface EvidencePageSpan {
+  readonly spanId: string
+  readonly documentId: string
+  readonly documentVersionId: string
+  readonly documentTitle: string
+  readonly editionPeriod: string | null
+  readonly pageNo: number
+  readonly spanIndex: number
+  readonly textSha256: string
+  readonly normStart: number
+  readonly normEnd: number
+  readonly origStart: number
+  readonly origEnd: number
+  readonly offsetMap: readonly PageSpanOffsetRun[]
+  readonly text: string
+  readonly entitled: boolean
+  readonly suspect: boolean
+  readonly sourceDeleted: boolean
+}
+
+export interface PageTextCoverageSummary {
+  readonly indexedPages: number
+  readonly blankPages: number
+  readonly scanNoTextPages: number
+  readonly missingTextPages: number
+  readonly failedImportPages: number
+}
 
 /** One addressable value in an evidence pack: a table cell or a chart observation, with its resolved headers. */
 export interface EvidenceValue {
@@ -15,9 +53,12 @@ export interface EvidenceValue {
 }
 
 export interface EvidenceItem {
+  readonly itemId?: string
   readonly itemVersionId: string
   readonly documentVersionId: string
   readonly documentId: string
+  readonly kind?: "chart" | "table"
+  readonly pageNo?: number
   readonly entitled: boolean
   readonly suspect: boolean
   readonly sourceDeleted: boolean
@@ -37,14 +78,18 @@ export interface PackCoverage {
 
 export interface EvidencePack {
   readonly items: readonly EvidenceItem[]
+  readonly pageSpans?: readonly EvidencePageSpan[]
   readonly coverage: PackCoverage
+  readonly pageTextCoverage?: PageTextCoverageSummary
+  readonly clarification?: ClarificationNeed | null
 }
 
 export type FailReason =
-  | "ref_unknown" | "not_entitled" | "source_deleted" | "no_value"
+  | "ref_unknown" | "not_entitled" | "source_deleted" | "no_value" | "suspect_source"
   | "binding_entity" | "binding_metric" | "binding_period" | "binding_unit" | "ambiguous_binding"
   | "sign" | "value" | "exact_on_estimate" | "ineligible_estimate"
   | "input_unverified" | "derived_units" | "derived_value" | "relation" | "coverage_mismatch"
+  | "quote_mismatch" | "span_offsets" | "span_digest_mismatch" | "paraphrase_disabled"
 
 export type Verdict = { readonly ok: true; readonly estimated: boolean } | { readonly ok: false; readonly reason: FailReason }
 export const fail = (reason: FailReason): Verdict => ({ ok: false, reason })

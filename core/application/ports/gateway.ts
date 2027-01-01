@@ -91,9 +91,19 @@ export interface UsageReservation {
 
 export interface BudgetDenied {
   readonly ok: false
-  readonly reason: "job_budget" | "cap"
+  readonly reason: "job_budget" | "thread_budget" | "cap"
   readonly remainingMicros: number
   readonly retryAfterSeconds?: number
+}
+
+export interface ThreadBudgetConstraint {
+  readonly limitMicros: number
+  readonly siblingJobIds: readonly Id<"job">[]
+  readonly conversationId?: Id<"cnv">
+}
+
+export interface UsageReserveOptions {
+  readonly threadBudget?: ThreadBudgetConstraint
 }
 
 export interface ReservationWarning {
@@ -149,6 +159,7 @@ export interface UsageMeter {
     jobId: Id<"job"> | null,
     task: Task,
     estimateMicros: number,
+    options?: UsageReserveOptions,
   ): Promise<ReserveResult>
   recordHop(reservation: UsageReservation, call: CallRecord): Promise<void>
   settle(reservation: UsageReservation, call: CallRecord): Promise<void>
@@ -156,9 +167,22 @@ export interface UsageMeter {
   reapExpired(): Promise<number>
 }
 
+export type DispatchOutcomeKind = "settled" | "failed" | "canceled" | "unknown"
+
 export interface GatewayCallOptions {
   readonly signal: AbortSignal
   readonly reservation: UsageReservation
+  readonly reserveAttempt?: () => Promise<ReserveResult>
+  readonly onBeforeDispatch?: (info: {
+    readonly reservation: UsageReservation
+    readonly decision: RouteDecision
+    readonly model?: string
+    readonly attemptNo: number
+  }) => Promise<void>
+  readonly onDispatchOutcome?: (info: {
+    readonly reservation: UsageReservation
+    readonly outcome: DispatchOutcomeKind
+  }) => Promise<void>
   readonly source?: GatewaySource
   readonly requestId?: string
   readonly askId?: Id<"ask"> | null

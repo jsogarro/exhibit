@@ -3,7 +3,7 @@ import * as path from "node:path"
 
 import { extractSvgGraphicBoxes } from "../../domain/extraction/stage1/graphics"
 import type { BoundingBox } from "../../domain/extraction/stage1/prompt"
-import { extractBboxWords, type PageWordBox } from "../../domain/extraction/stage1/tables"
+import { extractBboxPageLayout, type PageWordBox, type PageWordLayout } from "../../domain/extraction/stage1/tables"
 import type { PdfRenderOptions, RenderedPageFile } from "../../application/ports/pdf"
 import { SandboxError, type SandboxRunner } from "../../application/ports/sandbox"
 
@@ -186,12 +186,12 @@ export async function extractPageGraphicBoxesSandboxed(params: {
   }
 }
 
-export async function extractPageWordBoxesSandboxed(params: {
+export async function extractPageWordLayoutSandboxed(params: {
   readonly sandbox: SandboxRunner
   readonly pdfPath: string
   readonly page: number
   readonly options?: { readonly timeoutMs?: number }
-}): Promise<readonly PageWordBox[] | null> {
+}): Promise<PageWordLayout | null> {
   const { sandbox, pdfPath, page, options = {} } = params
   const limits = options.timeoutMs === undefined ? undefined : { timeoutMs: options.timeoutMs }
   try {
@@ -200,9 +200,18 @@ export async function extractPageWordBoxesSandboxed(params: {
       ["-bbox", "-f", String(page), "-l", String(page), pdfPath, "-"],
       { limits },
     )
-    return extractBboxWords(res.stdout)
+    return extractBboxPageLayout(res.stdout)
   } catch (err) {
     if (err instanceof SandboxError) return null
     throw err
   }
+}
+
+export async function extractPageWordBoxesSandboxed(params: {
+  readonly sandbox: SandboxRunner
+  readonly pdfPath: string
+  readonly page: number
+  readonly options?: { readonly timeoutMs?: number }
+}): Promise<readonly PageWordBox[] | null> {
+  return (await extractPageWordLayoutSandboxed(params))?.words ?? null
 }

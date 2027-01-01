@@ -78,6 +78,10 @@ function isCanceledOutcome(result: unknown): boolean {
   return typeof result === "object" && result !== null && (result as { readonly status?: unknown }).status === "canceled"
 }
 
+function isLeaseLostOutcome(result: unknown): boolean {
+  return typeof result === "object" && result !== null && (result as { readonly status?: unknown }).status === "lease_lost"
+}
+
 async function emitBestEffort(params: {
   readonly queue: WorkerQueueLike
   readonly scope: WorkspaceScope
@@ -146,6 +150,7 @@ async function executeJob(params: {
       {
         job,
         attempt: job.attempts,
+        workerId: options.workerId,
         leaseOwner: jobAttemptOwner(job.id, job.attempts),
         signal: controller.signal,
         emit: async (event) => { if (options.queue.emitEvent) await options.queue.emitEvent(scope, job.id, event) },
@@ -153,7 +158,7 @@ async function executeJob(params: {
       },
       payload,
     )
-    if (!controller.signal.aborted) {
+    if (!controller.signal.aborted && !isLeaseLostOutcome(result)) {
       const completed = await options.queue.complete(job.id, options.workerId, job.attempts, result)
       if (completed) {
         const stage = isCanceledOutcome(result) ? "job.canceled" : "job.succeeded"
@@ -258,7 +263,10 @@ export function createWorkerJobLoop(options: WorkerJobLoopOptions): WorkerJobLoo
       if (state.started) return
       state.started = true
       state.stopping = false
-      void options.queue.reapExpired().then(() => fill(), () => fill())
+      void options.queue
+        .reapExpired()
+        .then(() => services.conversations?.repairStranded())
+        .then(() => fill(), () => fill())
       timers.poll = setInterval(() => { void fill() }, options.pollIntervalMs ?? 100)
       timers.hb = setInterval(() => { void heartbeatRunning(running, options.queue, options.workerId) }, options.heartbeatIntervalMs ?? 10_000)
       timers.reap = setInterval(() => { if (!state.stopping) void options.queue.reapExpired() }, options.reapIntervalMs ?? 15_000)

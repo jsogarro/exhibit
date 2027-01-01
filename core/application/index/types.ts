@@ -1,7 +1,43 @@
 import type { Id } from "../../domain/ids"
 import type { PageContextBox } from "../../domain/search/page-context"
+import type { PageTextState } from "../../domain/search/page-spans"
 import type { WorkspaceScope } from "../ports/catalog"
 import type { SearchIndex } from "../ports/search-index"
+
+export interface IndexablePageRow {
+  readonly workspaceId: Id<"ws">
+  readonly documentId: Id<"doc">
+  readonly documentVersionId: Id<"dv">
+  readonly pageNo: number
+  readonly status: string
+  readonly hasText: boolean
+  readonly textSha256: string | null
+  readonly failureReason: string | null
+}
+
+export interface PageTextPageOutcome {
+  readonly documentVersionId: Id<"dv">
+  readonly pageNo: number
+  readonly state: PageTextState
+  readonly spanCount: number
+  readonly textSha256: string | null
+  readonly failureReason: string | null
+}
+
+export interface PageTextIndexResult {
+  readonly indexedPages: number
+  readonly indexedSpans: number
+  readonly blankPages: number
+  readonly scanNoTextPages: number
+  readonly missingTextPages: number
+  readonly failedImportPages: number
+  readonly pages: readonly PageTextPageOutcome[]
+}
+
+export interface PageTextBackfillResult extends PageTextIndexResult {
+  readonly deletedVersions: number
+  readonly indexedVersions: number
+}
 
 export interface IndexableItemRow {
   readonly itemVersionId: Id<"itv">
@@ -71,6 +107,8 @@ export interface IndexCatalogStore {
   listSupersededVersionItemIds?(workspaceId: Id<"ws">, documentVersionId: Id<"dv">): Promise<readonly Id<"itv">[]>
   listLiveItemIds(workspaceId: Id<"ws">): Promise<readonly Id<"itv">[]>
   getItemsByIds(workspaceId: Id<"ws">, ids: readonly Id<"itv">[]): Promise<readonly IndexableItemRow[]>
+  listVersionPages?(workspaceId: Id<"ws">, documentVersionId: Id<"dv">): Promise<readonly IndexablePageRow[]>
+  listLivePages?(workspaceId: Id<"ws">): Promise<readonly IndexablePageRow[]>
   upsertIndexState(update: IndexStateUpdate): Promise<void>
   ensureActiveGeneration(params: {
     readonly workspaceId: Id<"ws">
@@ -154,4 +192,13 @@ export interface IndexService {
     scope: WorkspaceScope,
     options?: RebuildGenerationOptions,
   ): Promise<{ readonly newGeneration: number; readonly droppedGeneration: number; readonly indexed: number }>
+  indexPageTextForVersion?(
+    scope: WorkspaceScope,
+    documentVersionId: Id<"dv">,
+    options?: { readonly targetIndex?: SearchIndex },
+  ): Promise<PageTextIndexResult>
+  rebuildPageTextIndex?(
+    scope: WorkspaceScope,
+    options?: { readonly mode?: "backfill" | "rebuild"; readonly targetIndex?: SearchIndex },
+  ): Promise<PageTextBackfillResult>
 }

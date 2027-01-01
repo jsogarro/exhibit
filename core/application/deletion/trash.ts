@@ -143,7 +143,7 @@ function trashDocumentInTx(params: {
   readonly purgeNow: boolean
   readonly nowIso: string
   readonly purgeAt: string
-}): (TrashDocumentResult & { readonly itemVersionIds: readonly Id<"itv">[] }) | null {
+}): (TrashDocumentResult & { readonly versionIds: readonly Id<"dv">[]; readonly itemVersionIds: readonly Id<"itv">[] }) | null {
   const { db, deps, scope, documentId, purgeNow, nowIso, purgeAt } = params
   const doc = db
     .prepare("select id, locator, deleted_at from document where workspace_id = ? and id = ?")
@@ -168,7 +168,7 @@ function trashDocumentInTx(params: {
   const purgeJobId = purgeNow ? enqueueImmediatePurgeInDb({ db, idGen: deps.idGen, scope, documentId, nowIso }) : null
   reconcileCorpusStatsInDb(db, scope.workspaceId, nowIso)
   recordTrashAuditInDb({ db, idGen: deps.idGen, scope, documentId, purgeJobId, nowIso })
-  return { documentId, deletedAt: effectiveDeletedAt, purgeAt, purgeJobId, canceledJobs, itemVersionIds }
+  return { documentId, deletedAt: effectiveDeletedAt, purgeAt, purgeJobId, canceledJobs, versionIds: verIds, itemVersionIds }
 }
 
 export async function trashDocument(
@@ -191,9 +191,14 @@ export async function trashDocument(
       ),
     )
     if (!txOutcome) return null
-    if (txOutcome.itemVersionIds.length > 0) {
+    if (txOutcome.itemVersionIds.length > 0 || txOutcome.versionIds.length > 0) {
       await deps.searchIndex.ensure()
-      await deps.searchIndex.deleteDocs(txOutcome.itemVersionIds)
+      if (txOutcome.itemVersionIds.length > 0) {
+        await deps.searchIndex.deleteDocs(txOutcome.itemVersionIds)
+      }
+      if (txOutcome.versionIds.length > 0) {
+        await deps.searchIndex.deletePageSpansByVersions?.(scope.workspaceId, txOutcome.versionIds)
+      }
     }
     return {
       documentId: txOutcome.documentId, deletedAt: txOutcome.deletedAt, purgeAt: txOutcome.purgeAt,

@@ -7,6 +7,7 @@ import { createSseHub } from "../../../core/application/local/sse-hub"
 import type { AuditEventInput, WorkspaceScope } from "../../../core/application/ports/catalog"
 import { classifyRoute, route } from "../../../http/route"
 import { V1_ROUTES } from "../../../http/routes"
+import type { ConversationService } from "../../../core/application/chat/conversations"
 import type { DashboardService } from "../../../core/application/dashboards/generate"
 
 describe("http/audit", () => {
@@ -375,6 +376,7 @@ describe("http/audit", () => {
           runRenderJob: () => Promise.reject(new Error("unused")),
         },
         dashboards: dashboardAuditDouble(fakeAudit.append),
+        conversations: conversationAuditDouble(fakeAudit.append),
       }
 
       const sampleBodies: Record<string, unknown> = {
@@ -384,6 +386,11 @@ describe("http/audit", () => {
         createComment: {targetType:"item",targetId:"itm_01ARZ3NDEKTSV4RRFFQ69G5FAV",body:"Draft"},
         updateComment: {body:"Edited"},
         createAsk: { question: "What does the table show?" },
+        createConversation: {
+          title: "Macro thread",
+          sources: [{ documentId: "doc_01ARZ3NDEKTSV4RRFFQ69G5FAV", documentVersionId: "dv_01ARZ3NDEKTSV4RRFFQ69G5FAV" }],
+        },
+        appendConversationTurn: { question: "What does the report show?" },
         createUpload: { filename: "a.pdf", bytes: 100, sha256: "a".repeat(64) },
         completeUpload: {},
         createSource: { kind: "local_folder", name: "f", rootPath: "/tmp" },
@@ -402,7 +409,7 @@ describe("http/audit", () => {
       await def.handler({
         principal,
         params: {
-          id: def.operationId === "deleteAsk" ? askId : "job_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+          id: routeParamId(def.operationId, askId),
           vid: "dv_01ARZ3NDEKTSV4RRFFQ69G5FAV",
         },
         query: {},
@@ -461,4 +468,119 @@ function dashboardAuditDouble(append: (scope: WorkspaceScope, event: AuditEventI
 
 function unexpectedDashboardCall(): never {
   throw new Error("Unexpected dashboard read or worker call in HTTP audit test")
+}
+
+const CONVERSATION_PARAM_OPS = new Set([
+  "appendConversationTurn",
+  "stopConversation",
+  "deleteConversation",
+])
+
+function routeParamId(operationId: string, askId: string): string {
+  if (operationId === "deleteAsk") return askId
+  if (CONVERSATION_PARAM_OPS.has(operationId)) return "cnv_01ARZ3NDEKTSV4RRFFQ69G5FAV"
+  return "job_01ARZ3NDEKTSV4RRFFQ69G5FAV"
+}
+
+function conversationAuditDouble(
+  append: (scope: WorkspaceScope, event: AuditEventInput) => Promise<void>,
+): ConversationService {
+  const cnvId = "cnv_01ARZ3NDEKTSV4RRFFQ69G5FAV" as const
+  const trnId = "trn_01ARZ3NDEKTSV4RRFFQ69G5FAV" as const
+  const askId = "ask_01ARZ3NDEKTSV4RRFFQ69G5FAV" as const
+  const jobId = "job_01ARZ3NDEKTSV4RRFFQ69G5FAV" as const
+  const docId = "doc_01ARZ3NDEKTSV4RRFFQ69G5FAV" as const
+  const dvId = "dv_01ARZ3NDEKTSV4RRFFQ69G5FAV" as const
+  const nowIso = "2026-12-31T00:00:00.000Z"
+
+  return {
+    create: async (p, input, requestId) => {
+      await append(toWorkspaceScope(p, requestId), {
+        action: "conversation.create",
+        targetType: "conversation",
+        targetId: cnvId,
+        detailsJson: JSON.stringify({ conversationId: cnvId }),
+      })
+      return {
+        id: cnvId,
+        title: input.title ?? null,
+        scopeStatus: "valid",
+        scopeFingerprint: "fp_audit_1",
+        sources: [
+          {
+            documentId: docId,
+            documentVersionId: dvId,
+            versionNo: 1,
+            title: "Audit Doc",
+            locator: "audit.pdf",
+            contentRevision: "rev_1",
+            status: "valid",
+          },
+        ],
+        turnCount: 0,
+        totalSettledCostMicros: 0,
+        totalQuarantinedMicros: 0,
+        activeTurnId: null,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      }
+    },
+    appendTurn: async (p, req) => {
+      await append(toWorkspaceScope(p, req.requestId), {
+        action: "conversation.turn.create",
+        targetType: "conversation_turn",
+        targetId: trnId,
+        detailsJson: JSON.stringify({ conversationId: req.conversationId, turnId: trnId, askId, jobId }),
+      })
+      return {
+        id: trnId,
+        conversationId: cnvId,
+        seq: 1,
+        question: req.input.question,
+        state: "queued",
+        askId,
+        jobId,
+        retryOfTurnId: null,
+        answer: null,
+        coverage: null,
+        exhibits: [],
+        cost: {
+          settledMicros: 0,
+          quarantinedMicros: 0,
+          turnLimitMicros: 50_000,
+          threadLimitMicros: 500_000,
+          reconciliationState: "none",
+        },
+        error: null,
+        createdAt: nowIso,
+        startedAt: null,
+        finishedAt: null,
+      }
+    },
+    stop: async (p, id, requestId) => {
+      await append(toWorkspaceScope(p, requestId), {
+        action: "conversation.stop",
+        targetType: "conversation",
+        targetId: id,
+        detailsJson: JSON.stringify({ conversationId: id, turnId: trnId, askId }),
+      })
+      return { conversationId: cnvId, stopped: true, turnId: trnId, askId, state: "canceled" }
+    },
+    remove: async (p, id, requestId) => {
+      await append(toWorkspaceScope(p, requestId), {
+        action: "conversation.delete",
+        targetType: "conversation",
+        targetId: id,
+        detailsJson: JSON.stringify({ conversationId: id }),
+      })
+      return { id: cnvId }
+    },
+    list: unexpectedConversationCall,
+    get: unexpectedConversationCall,
+    repairStranded: unexpectedConversationCall,
+  }
+}
+
+function unexpectedConversationCall(): never {
+  throw new Error("Unexpected conversation read or worker call in HTTP audit test")
 }

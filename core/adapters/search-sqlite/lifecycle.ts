@@ -5,6 +5,7 @@ import BetterSqlite3 from "better-sqlite3"
 import * as sqliteVec from "sqlite-vec"
 
 import type { Id } from "../../domain/ids"
+import { dropPageSpanGenerationTables } from "./page-spans"
 import { applyIndexPragmas, ensureBaseIndexSchema } from "./schema"
 
 export function openIndexDatabase(options: {
@@ -54,6 +55,7 @@ export function dropGenerationTables(
   db.exec(`DROP TABLE IF EXISTS "${vecTable}"`)
   db.prepare("DELETE FROM search_fts_registry WHERE generation = ?").run(generation)
   db.prepare("DELETE FROM search_doc WHERE generation = ?").run(generation)
+  dropPageSpanGenerationTables(db, generation)
   db.prepare("DELETE FROM search_generation_meta WHERE generation = ?").run(generation)
 }
 

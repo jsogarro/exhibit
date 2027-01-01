@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url"
 
 import { checkAttestDir, type CriteriaConfig } from "./check-criteria"
 import { checkSecrets } from "./check-secrets"
+import { checkShippedRuleTableProof } from "./lib/check-route-proof"
 
 export interface PdfManifestRow { readonly path: string; readonly sha256: string; readonly origin: string; readonly rightsBasis: string }
 export interface SampleManifestRow { readonly path: string; readonly title: string; readonly publisher: string; readonly url: string; readonly retrievedAt: string; readonly licence: string; readonly sha256: string }
@@ -126,18 +127,6 @@ function validateCleanRoomInputs(options: ReleaseCheckOptions, env: Readonly<Rec
   if (!options.sourceRepo || !existsSync(options.sourceRepo)) { out.errors.push("Missing required --source-repo in release mode"); return { allowedAuthors, excludedNameRegex, validatedCommits: [] } }
   return { allowedAuthors, excludedNameRegex, validatedCommits: validateExcludedCommitIds(options.sourceRepo, commitsRaw, out.errors) }
 }
-function checkRuleTableJson(rel: string, fullPath: string, errors: string[]): void {
-  try {
-    const table = JSON.parse(readFileSync(fullPath, "utf8")) as { readonly candidate?: boolean; readonly measure?: unknown; readonly rules?: readonly { readonly task?: string; readonly gate?: unknown; readonly measure?: unknown }[] }
-    if (table.candidate === true) errors.push(`Shipped rule table has candidate: true: ${rel}`)
-    if (table.measure !== undefined) errors.push(`Shipped rule table carries measure field: ${rel}`)
-    for (const rule of table.rules ?? []) {
-      if (rule.measure !== undefined) errors.push(`Shipped rule row carries measure field in ${rel}`)
-      const gated = rule.task === "extract.chart.series" || rule.task === "extract.table.cells" || Boolean(rule.task?.startsWith("answer."))
-      if (gated && !rule.gate) errors.push(`Gated task "${rule.task ?? ""}" missing gate record in ${rel}`)
-    }
-  } catch { errors.push(`Malformed rule table JSON: ${rel}`) }
-}
 function checkFilePathRules(rel: string, allowlist: readonly RegExp[], errors: string[]): void {
   const base = path.posix.basename(rel)
   if (EXERCISE_FILES.has(rel) || EXERCISE_FILES.has(base)) errors.push(`Forbidden exercise-only file: ${rel}`)
@@ -151,7 +140,7 @@ function checkEvalPlaceholder(rel: string, fullPath: string, ctx: { readonly smo
   const parsed = JSON.parse(readFileSync(fullPath, "utf8")) as { readonly placeholder?: boolean }
   if (parsed.placeholder === true) (ctx.smoke ? ctx.warnings : ctx.errors).push(`Placeholder eval data file: ${rel}`)
 }
-function checkFileContentRules(rel: string, fullPath: string, ctx: { readonly denylist: Set<string>; readonly creds: readonly string[]; readonly nameRe: RegExp | null; readonly smoke: boolean; readonly errors: string[]; readonly warnings: string[] }): void {
+function checkFileContentRules(rel: string, fullPath: string, ctx: { readonly exportDir: string; readonly denylist: Set<string>; readonly creds: readonly string[]; readonly nameRe: RegExp | null; readonly smoke: boolean; readonly errors: string[]; readonly warnings: string[] }): void {
   if (ctx.denylist.size > 0 && ctx.denylist.has(sha256File(fullPath))) ctx.errors.push(`File matches denylisted hash: ${rel}`)
   if (!BINARY_EXTS.has(path.extname(rel).toLowerCase())) {
     const text = readFileSync(fullPath, "utf8")
@@ -159,7 +148,7 @@ function checkFileContentRules(rel: string, fullPath: string, ctx: { readonly de
     if (ctx.creds.some((c) => text.includes(c))) ctx.errors.push(`Literal credential value detected in file: ${rel}`)
   }
   checkEvalPlaceholder(rel, fullPath, ctx)
-  if (rel.startsWith("config/routes/") && rel.endsWith(".json")) checkRuleTableJson(rel, fullPath, ctx.errors)
+  if (rel.startsWith("config/routes/") && rel.endsWith(".json")) checkShippedRuleTableProof({ rel, fullPath, exportDir: ctx.exportDir, errors: ctx.errors })
 }
 function checkCommitLogEntry(entry: string, ctx: CleanRoomCtx & { readonly errors: string[] }): void {
   const [author, committer, body] = entry.split("\x1f")
@@ -220,7 +209,7 @@ function runTreeChecks(exportDir: string, options: ReleaseCheckOptions, ctx: { r
   for (const n of nestedGitDirs) ctx.errors.push(`Nested .git directory found: ${n}`)
   const denylist = new Set(ctx.env.CS_RELEASE_DENYLIST && existsSync(ctx.env.CS_RELEASE_DENYLIST) ? readFileSync(ctx.env.CS_RELEASE_DENYLIST, "utf8").split(/\r?\n/).map((s) => s.trim().toLowerCase()).filter((s) => /^[0-9a-f]{64}$/.test(s)) : [])
   const creds = Object.entries(ctx.env).filter(([k, v]) => Boolean(v && v.trim().length >= 8 && (k === "OPENROUTER_API_KEY" || (k.startsWith("CS_") && /(SECRET|KEY|TOKEN|PASSWORD)/i.test(k))))).map(([, v]) => (v ?? "").trim())
-  for (const rel of files) { checkFilePathRules(rel, allowlist, ctx.errors); checkFileContentRules(rel, path.join(exportDir, rel), { denylist, creds, nameRe: ctx.cr.excludedNameRegex, smoke: Boolean(options.smoke), errors: ctx.errors, warnings: ctx.warnings }) }
+  for (const rel of files) { checkFilePathRules(rel, allowlist, ctx.errors); checkFileContentRules(rel, path.join(exportDir, rel), { exportDir, denylist, creds, nameRe: ctx.cr.excludedNameRegex, smoke: Boolean(options.smoke), errors: ctx.errors, warnings: ctx.warnings }) }
   return files
 }
 function runPostTreeChecks(exportDir: string, options: ReleaseCheckOptions, ctx: { readonly files: readonly string[]; readonly cr: CleanRoomCtx; readonly errors: string[]; readonly skips: string[] }): void {

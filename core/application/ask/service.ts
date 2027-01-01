@@ -45,7 +45,7 @@ export function createAskService(deps: AskDeps, runtime: () => ModelDeps & Retri
         constraints: { privacy: deps.config.CS_PRIVACY_LEVEL, maxCostUsd: Number.MAX_VALUE }, jobId: null }
       const plan = deps.gateway.route(req)
       deps.gateway.route({ ...req, task: "answer.write" })
-      return store.start(p, input, { ...options, tableVersion:plan.tableVersion })
+      return store.start(p, input, { ...options, budgetMicros: options.budgetMicros ?? null, tableVersion: plan.tableVersion })
     },
   }
 }
