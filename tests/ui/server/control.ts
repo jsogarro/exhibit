@@ -6,6 +6,7 @@ import BetterSqlite3 from "better-sqlite3"
 
 import type { AppContainer } from "../../../core/compose"
 import type { Task } from "../../../core/domain/ai/tasks"
+import { closeHttpServer, listenLoopback } from "./listen"
 
 export interface CatalogDigestSnapshot {
   readonly hash: string
@@ -200,11 +201,12 @@ async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, u
 export async function startControlServer(
   port: number,
   runtime: ControlRuntime,
-): Promise<{ readonly server: http.Server; readonly url: string; readonly close: () => Promise<void> }> {
+): Promise<{ readonly server: http.Server; readonly port: number; readonly url: string; readonly close: () => Promise<void> }> {
+  let boundPort = port
   const server = http.createServer((req, res) => {
     void (async () => {
       try {
-        const reqPath = new URL(req.url ?? "/", `http://127.0.0.1:${String(port)}`).pathname
+        const reqPath = new URL(req.url ?? "/", `http://127.0.0.1:${String(boundPort)}`).pathname
         const result = await dispatchControlRoute(reqPath, await readJsonBody(req), runtime)
         res.writeHead(result.status, { "Content-Type": "application/json" })
         res.end(JSON.stringify(result.payload))
@@ -215,15 +217,16 @@ export async function startControlServer(
     })()
   })
 
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject)
-    server.listen(port, "127.0.0.1", () => { resolve() })
+  boundPort = await listenLoopback(server, port, "Control server")
+  server.on("error", (err) => {
+    console.error("Control server error:", err)
   })
 
   return {
     server,
-    url: `http://127.0.0.1:${String(port)}`,
-    close: () => new Promise<void>((resolve) => { server.close(() => { resolve() }) }),
+    port: boundPort,
+    url: `http://127.0.0.1:${String(boundPort)}`,
+    close: () => closeHttpServer(server),
   }
 }
 
